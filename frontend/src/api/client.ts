@@ -56,6 +56,8 @@ export interface ItemDetail {
   /** Exact per-occurrence acquisition: preset stock, owned copy, or the offer bought. */
   acquisition?: ItemAcquisition;
   name: string;
+  /** In-game short icon label from Tarkov.dev (e.g. `SpecterDR`, `ПТ-1`, `DD VFG`). */
+  short_name?: string;
   price: number;
   icon?: string;
   source?: string;

@@ -14,6 +14,8 @@ interface OptimizeResultProps {
   run: OptimizeRun
   viewMode: 'detailed' | 'compact' | 'table'
   onViewModeChange: (v: 'detailed' | 'compact' | 'table') => void
+  treeView?: boolean
+  onTreeViewChange?: (v: boolean) => void
   onOptimize: () => void
   onCancel?: () => void
   cancelling?: boolean
@@ -28,7 +30,7 @@ interface OptimizeResultProps {
   onToggleExclude?: (id: string) => void
 }
 
-export function OptimizeResult({ run, viewMode, onViewModeChange, onOptimize, onCancel, cancelling, onCopy, disabled, weaponId, weaponName, weaponImage, lockedIds, excludedIds, onToggleLock, onToggleExclude }: OptimizeResultProps) {
+export function OptimizeResult({ run, viewMode, onViewModeChange, treeView, onTreeViewChange, onOptimize, onCancel, cancelling, onCopy, disabled, weaponId, weaponName, weaponImage, lockedIds, excludedIds, onToggleLock, onToggleExclude }: OptimizeResultProps) {
   const { t } = useTranslation()
   const { result, failure } = run
   const optimizing = run.phase === 'running'
@@ -87,7 +89,7 @@ export function OptimizeResult({ run, viewMode, onViewModeChange, onOptimize, on
               viewMode={viewMode}
             />
           )}
-          <BuildManifest result={result} viewMode={viewMode} onViewModeChange={onViewModeChange} onCopy={onCopy} weaponId={weaponId} lockedIds={lockedIds} excludedIds={excludedIds} onToggleLock={onToggleLock} onToggleExclude={onToggleExclude} />
+          <BuildManifest result={result} viewMode={viewMode} onViewModeChange={onViewModeChange} treeView={treeView} onTreeViewChange={onTreeViewChange} onCopy={onCopy} weaponId={weaponId} lockedIds={lockedIds} excludedIds={excludedIds} onToggleLock={onToggleLock} onToggleExclude={onToggleExclude} />
         </>
       )}
     </div>

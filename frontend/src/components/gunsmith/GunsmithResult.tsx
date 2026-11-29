@@ -14,6 +14,8 @@ interface GunsmithResultProps {
   run: OptimizeRun
   viewMode: 'detailed' | 'compact' | 'table'
   onViewModeChange: (v: 'detailed' | 'compact' | 'table') => void
+  treeView?: boolean
+  onTreeViewChange?: (v: boolean) => void
   onOptimize: () => void
   onCancel?: () => void
   cancelling?: boolean
@@ -24,7 +26,7 @@ interface GunsmithResultProps {
   weaponImage?: string
 }
 
-export function GunsmithResult({ run, viewMode, onViewModeChange, onOptimize, onCancel, cancelling, onCopy, disabled, weaponId, weaponName, weaponImage }: GunsmithResultProps) {
+export function GunsmithResult({ run, viewMode, onViewModeChange, treeView, onTreeViewChange, onOptimize, onCancel, cancelling, onCopy, disabled, weaponId, weaponName, weaponImage }: GunsmithResultProps) {
   const { t } = useTranslation()
   const { result, failure } = run
   const optimizing = run.phase === 'running'
@@ -82,7 +84,7 @@ export function GunsmithResult({ run, viewMode, onViewModeChange, onOptimize, on
               viewMode={viewMode}
             />
           )}
-          <BuildManifest result={result} viewMode={viewMode} onViewModeChange={onViewModeChange} onCopy={onCopy} weaponId={weaponId} />
+          <BuildManifest result={result} viewMode={viewMode} onViewModeChange={onViewModeChange} treeView={treeView} onTreeViewChange={onTreeViewChange} onCopy={onCopy} weaponId={weaponId} />
         </>
       )}
     </div>
