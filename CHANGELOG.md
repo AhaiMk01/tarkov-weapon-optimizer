@@ -2,6 +2,12 @@
 
 All notable changes to the Tarkov Weapon Mod Optimizer.
 
+## [v3.6.0] — 2026-11-30
+
+### Added
+- **Assembly tree**: Tick "Tree" above the build list to see parts in the order they attach: receiver, then barrel, then muzzle device, and so on. Branches fold open and closed, and parts that come with the preset are marked. Works in the Detailed, Compact and Table views. Thanks to @el1xz.
+- **Short names on icons**: Part icons now show the short name the game prints on them (such as `CQB 556` or `GS-5B`), so you can find the same part in your stash faster.
+
 ## [v3.5.0] — 2026-11-30
 
 ### Changed
