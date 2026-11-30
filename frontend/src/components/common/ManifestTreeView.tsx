@@ -46,7 +46,6 @@ function BranchList({
 
   return (
     <div
-      role={depth === 0 ? 'tree' : 'group'}
       style={{ display: 'flex', flexDirection: 'column', gap: depth === 0 ? rowGap : 0 }}
     >
       {nodes.map((node, index) => {
@@ -59,8 +58,6 @@ function BranchList({
         return (
           <div
             key={node.instanceId}
-            role="treeitem"
-            aria-expanded={hasChildren ? isExpanded : undefined}
             style={{
               position: 'relative',
               paddingTop: showConnector ? rowGap : 0,

@@ -162,3 +162,16 @@ test('falls back cleanly without losing items when slot_pairs is empty or cyclic
   collect(cyclicTree);
   assert.deepEqual(visitedIds.sort(), ['inst_a', 'inst_b']);
 });
+
+test('orders branches before leaves below a part that has only one child', () => {
+  const mkItem = (id: string): ItemDetail => ({ id, instanceId: `inst_${id}`, name: id, price: 100, ergonomics: 1, recoil_modifier: 0 });
+  const pair = (parent: string, child: string) => ({ parentInstanceId: parent, childInstanceId: `inst_${child}`, slotId: `s_${child}`, itemId: child });
+  // receiver -> handguard -> mount -> [light, rail -> grip]: the mount sits under a single-child handguard.
+  const tree = buildManifestTree({
+    selected_items: ['handguard', 'mount', 'light', 'rail', 'grip'].map(mkItem),
+    slot_pairs: [pair('receiver', 'handguard'), pair('inst_handguard', 'mount'), pair('inst_mount', 'light'), pair('inst_mount', 'rail'), pair('inst_rail', 'grip')],
+  });
+  const mount = tree[0].children[0];
+  assert.equal(mount.item.id, 'mount');
+  assert.deepEqual(mount.children.map(n => n.item.id), ['rail', 'light']);
+});

@@ -1,6 +1,6 @@
 import { cloneElement, type CSSProperties } from 'react'
 import { SettingOutlined, LockOutlined, UnlockOutlined, StopOutlined } from '@ant-design/icons'
-import { Typography, theme, App, Tooltip, Button, Grid, Tag } from 'antd'
+import { Typography, theme, App, Tooltip, Button, Grid, Tag, type GlobalToken } from 'antd'
 import { useTranslation } from 'react-i18next'
 import type { ItemDetail } from '../api/client'
 import { priceCell } from './priceCell'
@@ -112,7 +112,7 @@ export function TraderIcon({ source, unknownLabel: _unknownLabel, compact, barte
   return <Text type="secondary">{source}</Text>
 }
 
-const shortNameOverlayStyle: CSSProperties = {
+const shortNameOverlayStyle = (token: GlobalToken): CSSProperties => ({
   position: 'absolute',
   top: 1,
   right: 2,
@@ -125,14 +125,15 @@ const shortNameOverlayStyle: CSSProperties = {
   lineHeight: '11px',
   padding: '1px 3px',
   borderRadius: 2,
-  background: 'rgba(0, 0, 0, 0.62)',
-  color: '#f0f0f0',
+  background: token.colorBgSpotlight,
+  color: token.colorTextLightSolid,
   pointerEvents: 'none',
   letterSpacing: '-0.01em',
-}
+})
 
 export function ItemTooltip({ item, children }: { item: ItemDetail; children: React.ReactElement }) {
   const { t } = useTranslation()
+  const { token } = theme.useToken()
   const lines: React.ReactNode[] = []
   if (item.capacity) lines.push(<div key="cap">{t('ui.capacity_label')}: {item.capacity} {t('ui.rounds_unit')}</div>)
   const tooltipImg = item.image_large ?? item.icon
@@ -142,7 +143,7 @@ export function ItemTooltip({ item, children }: { item: ItemDetail; children: Re
       {tooltipImg && (
         <div style={{ position: 'relative', width: 200, height: 140, margin: '0 auto 6px' }}>
           <img src={tooltipImg} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} />
-          {item.short_name && <span style={{ ...shortNameOverlayStyle, top: 2, right: 2, fontSize: 11, lineHeight: '14px', padding: '1px 5px' }}>{item.short_name}</span>}
+          {item.short_name && <span style={{ ...shortNameOverlayStyle(token), top: 2, right: 2, fontSize: 11, lineHeight: '14px', padding: '1px 5px' }}>{item.short_name}</span>}
         </div>
       )}
       {lines}
@@ -329,7 +330,7 @@ export function ItemRow({ item, hidePrice = false, compactMode = false, fromPres
               ) : (
                 <SettingOutlined style={{ fontSize: 20, color: token.colorTextQuaternary }} />
               )}
-              {item.short_name && <span style={{ ...shortNameOverlayStyle, fontSize: 8, lineHeight: '10px', padding: '1px 2px' }}>{item.short_name}</span>}
+              {item.short_name && <span style={{ ...shortNameOverlayStyle(token), fontSize: 8, lineHeight: '10px', padding: '1px 2px' }}>{item.short_name}</span>}
             </div>
           </ItemTooltip>
           {hasActions && (
@@ -376,7 +377,7 @@ export function ItemRow({ item, hidePrice = false, compactMode = false, fromPres
           ) : (
             <SettingOutlined style={{ fontSize: 24, color: token.colorTextQuaternary }} />
           )}
-          {item.short_name && <span style={shortNameOverlayStyle}>{item.short_name}</span>}
+          {item.short_name && <span style={shortNameOverlayStyle(token)}>{item.short_name}</span>}
         </div>
       </ItemTooltip>
       <div style={{ flex: 1, minWidth: 0 }}>

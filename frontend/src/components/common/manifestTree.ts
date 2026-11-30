@@ -116,7 +116,7 @@ export function buildManifestTree(result: ManifestTreeInput): ManifestTreeNode[]
   // Show multi-part assembly chains before standalone leaves (largest subtrees first); ties keep native slot order.
   const sortBranchesFirst = (nodes: ManifestTreeNode[]) => {
     for (const node of nodes) {
-      if (node.children.length > 1) sortBranchesFirst(node.children);
+      sortBranchesFirst(node.children);
     }
     if (nodes.length > 1) {
       nodes.sort((a, b) => b.descendantCount - a.descendantCount);
