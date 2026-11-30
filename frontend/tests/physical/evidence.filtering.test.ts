@@ -7,13 +7,15 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ModelReadError } from '../../src/solver/native';
 import { buildCompatibilityMap } from '../../src/solver/compatibilityMap';
-import { preparePhysicalWeapon, prepareSubproblemDomain, specializeCount } from '../../src/solver/physical';
+import { preparePhysicalWeapon, prepareSubproblemDomain, specializeCount, specializeFast } from '../../src/solver/physical';
 import { nextDown, nextUp } from '../../src/solver/physical/numeric';
 import { HIGHS_LARGE_MATRIX_VALUE, HIGHS_SMALL_MATRIX_VALUE } from '../../src/solver/physical/proof';
 import { solvePrecise } from '../../src/solver/physical/solvePrecise';
+import { solveFast } from '../../src/solver/physical/solveFast';
 import type { PreciseResult } from '../../src/solver/physical/solvePrecise';
 import type { ItemLookup, SolveParams } from '../../src/solver/types';
 import { gun, gunWith, lookupOf, mod, modWith, slot, trader, WEAPON } from './lpFixtures';
+import { assertReadbackMatches } from './lpHarness';
 
 const paramsOf = (lookup: ItemLookup, extra: Partial<SolveParams> = {}): SolveParams => ({
   weaponId: WEAPON, itemLookup: lookup, compatibilityMap: buildCompatibilityMap(WEAPON, lookup),
@@ -73,6 +75,27 @@ const priceTie = (pb = 1000) => lookupOf(
   ['a', mod('a', { weight: 0, ergo: 5, offers: [trader('prapor', 1, 100)] })],
   ['b', mod('b', { weight: 0, ergo: 5, offers: [trader('prapor', 1, pb)] })],
 );
+
+test('Fast Sweet Spot retains both the price tie-break and the binding price deviation at an exact weight', async () => {
+  const lookup = priceTie(1_000_000);
+  const bp = preparePhysicalWeapon(lookup, WEAPON);
+  // Both parts have fE = 50. With zE = 100, price only breaks the tie; with zE = 50, the price deviation binds.
+  for (const [zE, nadP] of [[100, 1e8], [50, 1e9]]) {
+    const params = paramsOf(lookup, {
+      priceWeight: 1, useTrueErgo: true, useTchebycheff: true,
+      idealPoint: { zE, nadE: 0, zR: 0, nadR: 0, zP: 0, nadP },
+    });
+    const model = specializeFast(bp, prepareSubproblemDomain(bp, lookup, params), params);
+    await assertReadbackMatches(model.lpRelaxedEdges());
+    await assertReadbackMatches(model.lp());
+
+    const result = await solveFast({ params, deadline: performance.now() + 20_000 });
+    assert.ok(result.kind === 'build' && result.optimal);
+    assert.deepEqual(result.best.build.placements.map(part => part.itemId), ['a']);
+    assert.ok(result.summary.modelObjective !== null);
+    assert.ok(Math.abs(result.summary.modelObjective - result.best.score) < 1e-10);
+  }
+});
 
 test('item 3, very wide Tchebycheff price normalization (nadir price 1e4 .. 1e30): exact power-of-two rescaling certifies the true optimum up to 1e14, beyond that the proof is withheld at construction; never a wrong certificate', async t => {
   const rows: string[] = [];

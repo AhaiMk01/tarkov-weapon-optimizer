@@ -164,6 +164,41 @@ test('a world where every build needs a repeated part is a Fast emptiness with o
   assert.ok(!('single_copy' in widened));
 });
 
+test('Sweet Spot charges a single installed copy only when the chosen base and inventory do not supply it', async () => {
+  const lookup = lookupOf(
+    gun(WEAPON, {
+      offers: [trader('prapor', 1, 1000)],
+      slots: [slot('first', ['a']), slot('second', ['a'])],
+      presets: [{ id: 'P', items: [{ itemId: 'a', count: 2 }], offers: [trader('prapor', 1, 1300)] }],
+    }),
+    ['a', mod('a', { ergo: 5, offers: [trader('prapor', 1, 450), barter('mechanic', 1, 200, false, 3)] })],
+  );
+  const run = (maxPrice: number, extra: Partial<SolveParams> = {}) => solveFast({
+    params: paramsOf(lookup, {
+      useTchebycheff: true, idealPoint: { zE: 100, nadE: 0, zR: 0, nadR: 100, zP: 0, nadP: 2000 },
+      includeItems: ['a'], maxPrice, barterAvailable: false, ...extra,
+    }),
+    deadline: FAR(),
+  });
+
+  const supplied = await run(1300);
+  assert.deepEqual(installed(supplied), ['a']);
+  assert.equal(spendOf(supplied), 1300);
+  assert.equal((await run(1299)).kind, 'empty');
+
+  const purchased = await run(1200, { barterAvailable: true });
+  assert.deepEqual(installed(purchased), ['a']);
+  assert.equal(spendOf(purchased), 1200);
+  assert.equal((await run(1199, { barterAvailable: true })).kind, 'empty');
+
+  const owned = await run(1000, { ownedItems: ['a'] });
+  assert.deepEqual(installed(owned), ['a']);
+  assert.equal(spendOf(owned), 1000);
+  const omitted = await run(1000, { includeItems: [] });
+  assert.deepEqual(installed(omitted), []);
+  assert.equal(spendOf(omitted), 1000);
+});
+
 test('preset supply, owned stock and whole lots with one copy: only one copy is installed, nothing extra is bought', async () => {
   // A preset that supplies two `a` and three slots for `a`: one copy rides on the preset, the second preset copy stays unused.
   const preset = lookupOf(

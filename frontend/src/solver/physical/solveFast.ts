@@ -27,11 +27,9 @@
  * rejected only for overswinging is no fault: the node's penalty line is a relaxation, so its optimum may overswing exactly; the node is refined at that
  * build's weight instead (as in Precise). When the rejections reach the limit, or the time runs out, with no accepted point the outcome is `incomplete`.
  *
- * Continuous slot edges first. Every node is solved first with the slot-edge counts e_s_c continuous (`FastModel.lpRelaxedEdges`, a relaxation):
- * once the template counts are integer, the slot assignment is a flow over the template graph, and on every pinned gun its optimum came out integral,
- * which then IS an optimum of the integer model. A fractional edge, a non-optimal stop or a point that must be cut falls back to the integer model of
- * the node (the loop above, unchanged). HiGHS then works with about a tenth of the integer columns on the largest weapons. The integrality of that flow
- * is measured, not proved: the fallback keeps every answer correct either way, and a certificate built on it needs the proof (Stage 4).
+ * Try continuous slot assignments first. Sweet Spot combines interchangeable slots and eligibility sets when this reduces the model.
+ * An integral flow is expanded into individual placements before decoding and validation. The original integer model handles the fallback
+ * and every no-good cut, so rejecting one placement never removes another placement with the same group totals.
  *
  * Every result carries its `outcome` (ADR 0013 section 6, `outcome.ts`). Fast has no proof frame: its native bound is the bound of the
  * approximate model, not a qualified bound of the physical problem, so a Fast result NEVER carries a physical certificate beyond
@@ -286,7 +284,7 @@ export async function solveFast(context: FastContext): Promise<FastResult> {
    * must be cut out and the node solved again (a decoded build the validator refused, or a count point that is no rooted tree).
    */
   type Judged = { evaluation: NodeEvaluation<FastVerifiedBuild> } | { reject: { values: ColumnValues; evidence: BoundEvidence; finished: boolean } };
-  const judge = (model: FastModel, result: NativeResult): Judged => {
+  const judge = (model: FastModel, result: NativeResult, values: ColumnValues = columnValuesFromStructured(result.colNames, result.colValues)): Judged => {
     const status = result.modelStatus.name;
     const optimal = status === 'Optimal';
     summary.modelObjective = result.objectiveValue;
@@ -298,8 +296,6 @@ export async function solveFast(context: FastContext): Promise<FastResult> {
     if (result.colValues === null) {
       return { evaluation: { verdict: 'unresolved', evidence, candidate: null, exact: model.exact, reason: stopReason, finished } };
     }
-    const values = columnValuesFromStructured(result.colNames, result.colValues);
-
     // A decision column that cannot be read as an integer is a solver fault: there is nothing to cut the point out by.
     let decoded: ReturnType<typeof decodeFast>;
     try {
@@ -335,40 +331,52 @@ export async function solveFast(context: FastContext): Promise<FastResult> {
   };
 
   /**
-   * First try of a node with continuous slot-edge counts (`FastModel.lpRelaxedEdges`), a relaxation of the node's model. When its optimum has every
-   * edge integral, that point is feasible for the integer model and therefore optimal for it (the relaxation's optimum is at least the integer
+   * First try of a node with continuous slot assignments. When an optimum lifts to an integral placement, that point is feasible for the
+   * integer model and therefore optimal for it (the relaxation's optimum is at least the integer
    * optimum), so the answer is judged exactly as an integer answer; its dual bound is still a valid bound of the node. A native limit stop whose primal
    * has every edge integral and validates is a verified build of the node: it is returned as the node's witness with the stop's reason, as the integer
    * model's own limit stop would be (ADR 0013 section 6; the Fast side of defect D1). Anything else (a fractional edge, a limit stop with no primal or
    * no verified build) returns `null` and the caller solves the integer model as before; a point that must be cut returns `rejected` (the caller
    * solves the integer model too, but the observed rejection outranks a coincident interrupt, ADR 0013 section 6). Only the deadline is final.
    */
-  type RelaxedTry = NodeEvaluation<FastVerifiedBuild> | { rejected: BoundEvidence } | null;
+  type RelaxedTry = NodeEvaluation<FastVerifiedBuild> | { rejected: BoundEvidence | null } | null;
   const tryRelaxedEdges = async (model: FastModel): Promise<RelaxedTry> => {
     if (model.edges.length === 0) return null;
-    const outcome = await solveText(model.lpRelaxedEdges());
+    const grouped = model.groupedSlotRelaxation();
+    const outcome = await solveText(grouped?.text ?? model.lpRelaxedEdges());
     summary.relaxedEdgeSolves++;
     if (outcome.kind === 'unresolved') {
       if (outcome.cause === 'deadline') return { verdict: 'unresolved', evidence: null, candidate: null, exact: model.exact, reason: PUBLIC_REASONS.timeLimitReached };
       summary.relaxedEdgeFallbacks++;
       return null;
     }
-    // The relaxation has no point, so the integer model has none either.
-    if (outcome.kind === 'infeasible') return { verdict: 'infeasible', evidence: null, candidate: null, exact: model.exact };
-    const result = outcome.result;
-    const fractional = result.colValues === null || result.colNames === null
-      || model.edges.some(edge => {
-        const j = result.colIndexByName.get(edge.column);
-        const v = j === undefined ? Number.NaN : (result.colValues as Float64Array)[j];
-        return !(Math.abs(v - Math.round(v)) <= NATIVE_FEASIBILITY_TOLERANCE);
-      });
-    if (fractional) {
+    if (outcome.kind === 'infeasible') {
+      if (grouped === null) return { verdict: 'infeasible', evidence: null, candidate: null, exact: model.exact };
+      // Confirm a grouped native infeasibility on the original integer formulation.
       summary.relaxedEdgeFallbacks++;
       return null;
     }
-    const judged = judge(model, result);
+    const result = outcome.result;
+    if (result.colValues === null || result.colNames === null || result.colNames.length !== result.colValues.length) {
+      summary.relaxedEdgeFallbacks++;
+      return null;
+    }
+    const nativeValues = columnValuesFromStructured(result.colNames, result.colValues);
+    const values = grouped === null ? nativeValues : grouped.expand(nativeValues, NATIVE_FEASIBILITY_TOLERANCE);
+    if (values === null || (grouped === null && !model.edges.every(edge => {
+      const v = values[edge.column];
+      return Math.abs(v - Math.round(v)) <= NATIVE_FEASIBILITY_TOLERANCE;
+    }))) {
+      summary.relaxedEdgeFallbacks++;
+      return null;
+    }
+    const judged = judge(model, result, values);
     if ('evaluation' in judged) {
       // A limit stop counts only with a verified build (a witness); without one it proves nothing about the integer model, which is solved next.
+      if (grouped !== null && judged.evaluation.verdict === 'failed') {
+        summary.relaxedEdgeFallbacks++;
+        return { rejected: judged.evaluation.evidence };
+      }
       if (result.modelStatus.name === 'Optimal' || judged.evaluation.candidate !== null) return judged.evaluation;
       summary.relaxedEdgeFallbacks++;
       return null;
