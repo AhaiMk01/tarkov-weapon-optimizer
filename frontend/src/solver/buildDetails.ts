@@ -34,6 +34,7 @@ export function itemDetails(params: SolveParams, build: PhysicalBuild, stats: Ph
       id: placement.itemId,
       instanceId: placement.childInstanceId,
       name: (data.name as string | undefined) ?? 'Unknown',
+      short_name: (data.shortName as string | undefined) || undefined,
       price: occurrence?.price ?? 0,
       icon,
       image_large: large || undefined,

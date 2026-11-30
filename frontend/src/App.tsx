@@ -295,6 +295,7 @@ function AppContent({
     if (localStorage.getItem('compactMode') === 'true') return 'compact'
     return 'detailed'
   })
+  const [treeView, setTreeView] = useState<boolean>(() => localStorage.getItem('manifestTreeView') === 'true')
   const [exploreTradeoff, setExploreTradeoff] = useState<ExploreTradeoff>('price')
   /** Sweep granularity per weapon. Costs roughly one solve per step, per weapon,
    *  so it multiplies with the number of weapons being compared. */
@@ -356,6 +357,7 @@ function AppContent({
     localStorage.removeItem(GAME_MODE_LEGACY_KEY)
   }, [gameMode])
   useEffect(() => { localStorage.setItem('viewMode', viewMode) }, [viewMode])
+  useEffect(() => { localStorage.setItem('manifestTreeView', String(treeView)) }, [treeView])
   useEffect(() => { localStorage.setItem('solverPrecision', solverPrecision) }, [solverPrecision])
   useEffect(() => { localStorage.setItem(ALLOW_REPEATED_PARTS_STORAGE_KEY, String(allowRepeatedParts)) }, [allowRepeatedParts])
   useEffect(() => { localStorage.setItem('useExactMOAFloor', String(useExactMOAFloor)) }, [useExactMOAFloor])
@@ -838,6 +840,8 @@ function AppContent({
               run={optimizeRun}
               viewMode={viewMode}
               onViewModeChange={setViewMode}
+              treeView={treeView}
+              onTreeViewChange={setTreeView}
               onOptimize={handleOptimize}
               onCancel={optimizeCtl.cancel}
               cancelling={optimizeCtl.cancelling}
@@ -891,6 +895,8 @@ function AppContent({
                 cancellingExplore={exploreCtl.cancelling}
                 disabled={exploreWeaponIds.length === 0}
                 weaponId={exploreWeaponIds[0]}
+                treeView={treeView}
+                onTreeViewChange={setTreeView}
               />
             </Suspense>
           }
@@ -926,6 +932,8 @@ function AppContent({
               run={gunsmithRun}
               viewMode={viewMode}
               onViewModeChange={setViewMode}
+              treeView={treeView}
+              onTreeViewChange={setTreeView}
               onOptimize={handleGunsmithOptimize}
               onCancel={gunsmithCtl.cancel}
               cancelling={gunsmithCtl.cancelling}

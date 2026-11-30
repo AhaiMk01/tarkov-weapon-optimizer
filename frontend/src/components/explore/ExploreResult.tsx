@@ -32,6 +32,8 @@ interface ExploreResultProps {
   cancellingExplore?: boolean
   disabled: boolean
   weaponId?: string
+  treeView?: boolean
+  onTreeViewChange?: (v: boolean) => void
 }
 
 /**
@@ -79,6 +81,8 @@ export function ExploreResult({
   cancellingExplore,
   disabled,
   weaponId,
+  treeView,
+  onTreeViewChange,
 }: ExploreResultProps) {
   const { t } = useTranslation()
   const { runs, tradeoff: resultTradeoff, weaponIds: runWeaponIds } = run
@@ -632,6 +636,8 @@ export function ExploreResult({
               result={detailBuild}
               viewMode={manifestView}
               onViewModeChange={setManifestView}
+              treeView={treeView}
+              onTreeViewChange={onTreeViewChange}
               weaponId={detailPoint.weapon_id || weaponId}
             />
           </div>

@@ -1,26 +1,45 @@
+import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Table, Card, Space, Segmented, Button, Typography, Tag, theme } from 'antd'
-import { CopyOutlined, LockOutlined, UnlockOutlined, StopOutlined } from '@ant-design/icons'
+import { Table, Card, Space, Segmented, Button, Typography, Tag, Checkbox, Tooltip, theme } from 'antd'
+import {
+  CopyOutlined,
+  LockOutlined,
+  UnlockOutlined,
+  StopOutlined,
+  ApartmentOutlined,
+  PlusSquareOutlined,
+  MinusSquareOutlined,
+} from '@ant-design/icons'
 import { ItemRow, ItemTooltip, TraderIcon } from '../ItemRow'
 import { priceCell } from '../priceCell'
 import { TedTag } from '../TedTag'
 import { EftforgeButton } from './EftforgeButton'
 import { partitionManifest } from './manifest'
+import { buildManifestTree, collectExpandableKeys, toTableTreeData } from './manifestTree'
+import type { ManifestTableTreeRow } from './manifestTree'
+import { ManifestTree } from './ManifestTreeView'
 import type { OptimizeResponse, ItemDetail } from '../../api/client'
-import { useMemo } from 'react'
 
 const { Text } = Typography
+const EMPTY_SET: ReadonlySet<string> = new Set()
 
 interface BuildManifestProps {
   result: OptimizeResponse
   viewMode: 'detailed' | 'compact' | 'table'
   onViewModeChange: (v: 'detailed' | 'compact' | 'table') => void
+  treeView?: boolean
+  onTreeViewChange?: (v: boolean) => void
   onCopy?: () => void
   weaponId?: string
   lockedIds?: string[]
   excludedIds?: string[]
   onToggleLock?: (id: string) => void
   onToggleExclude?: (id: string) => void
+}
+
+type ManifestTableRow = ItemDetail & {
+  fromPreset?: boolean
+  children?: ManifestTableTreeRow[]
 }
 
 const itemGridStyle = (viewMode: 'detailed' | 'compact' | 'table'): React.CSSProperties => ({
@@ -32,21 +51,79 @@ const itemGridStyle = (viewMode: 'detailed' | 'compact' | 'table'): React.CSSPro
 /**
  * The instance-aware build manifest: one row per installed OCCURRENCE (repeated templates are separate rows, keyed by `instanceId`), split by the
  * occurrence's own acquisition: the occurrences the base preset supplies are on the preset card, everything else (purchased and owned) is listed
- * here. The external EFTForge export is a checked projection that is disabled, with its reason, when the build cannot be represented in v1; the
- * manifest itself is never affected.
+ * here. When Tree view is toggled on, the full assembly hierarchy from `slot_pairs` is shown across Detailed, Compact, and Table views with
+ * preset-supplied parents badged in place so attachment chains never break.
  */
-export function BuildManifest({ result, viewMode, onViewModeChange, onCopy, weaponId, lockedIds, excludedIds, onToggleLock, onToggleExclude }: BuildManifestProps) {
+export function BuildManifest({
+  result,
+  viewMode,
+  onViewModeChange,
+  treeView,
+  onTreeViewChange,
+  onCopy,
+  weaponId,
+  lockedIds,
+  excludedIds,
+  onToggleLock,
+  onToggleExclude,
+}: BuildManifestProps) {
   const { t } = useTranslation()
   const { token } = theme.useToken()
+  const [internalTreeView, setInternalTreeView] = useState(false)
+  const isTreeView = treeView ?? internalTreeView
+  const setTreeView = onTreeViewChange ?? setInternalTreeView
+
+  const [collapseState, setCollapseState] = useState<{ forResult: OptimizeResponse; ids: ReadonlySet<string> }>(() => ({
+    forResult: result,
+    ids: EMPTY_SET,
+  }))
+  const collapsedIds = collapseState.forResult === result ? collapseState.ids : EMPTY_SET
+
   const gridStyle = useMemo(() => itemGridStyle(viewMode), [viewMode])
+  const listedItems = useMemo(() => partitionManifest(result).listed, [result])
+  const treeNodes = useMemo(() => (isTreeView ? buildManifestTree(result) : []), [isTreeView, result])
+  const expandableKeys = useMemo(() => (isTreeView ? collectExpandableKeys(treeNodes) : []), [isTreeView, treeNodes])
+  const tableTreeData = useMemo(() => (isTreeView && viewMode === 'table' ? toTableTreeData(treeNodes) : []), [isTreeView, viewMode, treeNodes])
+  const expandedRowKeys = useMemo(
+    () => expandableKeys.filter(key => !collapsedIds.has(key)),
+    [expandableKeys, collapsedIds],
+  )
+  const allCollapsed = expandableKeys.length > 0 && expandedRowKeys.length === 0
+
+  const toggleCollapse = useCallback((instanceId: string) => {
+    setCollapseState(prev => {
+      const base = prev.forResult === result ? prev.ids : EMPTY_SET
+      const next = new Set(base)
+      if (next.has(instanceId)) next.delete(instanceId)
+      else next.add(instanceId)
+      return { forResult: result, ids: next }
+    })
+  }, [result])
+
+  const handleTableExpand = useCallback((expanded: boolean, record: ManifestTableRow) => {
+    setCollapseState(prev => {
+      const base = prev.forResult === result ? prev.ids : EMPTY_SET
+      const next = new Set(base)
+      if (expanded) next.delete(record.instanceId)
+      else next.add(record.instanceId)
+      return { forResult: result, ids: next }
+    })
+  }, [result])
+
+  const handleToggleExpandAll = useCallback(() => {
+    setCollapseState({
+      forResult: result,
+      ids: allCollapsed ? EMPTY_SET : new Set(expandableKeys),
+    })
+  }, [result, allCollapsed, expandableKeys])
 
   const columns = useMemo(() => [
     {
       title: t('ui.table_item'),
       dataIndex: 'name',
       key: 'name',
-      render: (text: string, record: ItemDetail) => (
-        <Space size={8}>
+      render: (text: string, record: ManifestTableRow) => (
+        <Space size={8} wrap>
           <div style={{ display: 'flex', gap: 4 }}>
             <Button
               size="small"
@@ -69,8 +146,13 @@ export function BuildManifest({ result, viewMode, onViewModeChange, onCopy, weap
             />
           </div>
           <ItemTooltip item={record}>
-             <Text strong style={{ fontSize: 13, cursor: 'pointer' }}>{text}</Text>
+            <Text strong style={{ fontSize: 13, cursor: 'pointer' }}>{text}</Text>
           </ItemTooltip>
+          {record.fromPreset && (
+            <Tag color="blue" title={t('ui.acq_preset_tooltip')} style={{ margin: 0, fontSize: 11, lineHeight: '18px' }}>
+              {t('ui.acq_preset')}
+            </Tag>
+          )}
         </Space>
       )
     },
@@ -78,7 +160,7 @@ export function BuildManifest({ result, viewMode, onViewModeChange, onCopy, weap
       title: t('ui.table_category'),
       dataIndex: 'category',
       key: 'category',
-      render: (_: string, record: ItemDetail) => <Text type="secondary" style={{ fontSize: 12 }}>{record.handbook_categories?.[0] ?? record.category?.split(/->|>|\//).pop()?.trim()}</Text>
+      render: (_: string, record: ManifestTableRow) => <Text type="secondary" style={{ fontSize: 12 }}>{record.handbook_categories?.[0] ?? record.category?.split(/->|>|\//).pop()?.trim()}</Text>
     },
     {
       title: t('sidebar.ergonomics'),
@@ -93,7 +175,7 @@ export function BuildManifest({ result, viewMode, onViewModeChange, onCopy, weap
       key: 'ted_delta',
       width: 100,
       align: 'right' as const,
-      render: (_: unknown, record: ItemDetail) => <TedTag item={record} style={{ margin: 0 }} />
+      render: (_: unknown, record: ManifestTableRow) => <TedTag item={record} style={{ margin: 0 }} />
     },
     {
       title: t('ui.vert_recoil'),
@@ -108,14 +190,14 @@ export function BuildManifest({ result, viewMode, onViewModeChange, onCopy, weap
       dataIndex: 'source',
       key: 'trader',
       width: 120,
-      render: (source: string, record: ItemDetail) => <TraderIcon source={source} unknownLabel="..." compact size={24} barterRequirements={record.barter_requirements} />
+      render: (source: string, record: ManifestTableRow) => <TraderIcon source={source} unknownLabel="..." compact size={24} barterRequirements={record.barter_requirements} />
     },
     {
       title: t('ui.total_cost'),
       key: 'price',
       width: 140,
       align: 'right' as const,
-      render: (_: unknown, record: ItemDetail) => <Tag color="gold" style={{ margin: 0, fontWeight: 600 }}>{priceCell(record)}</Tag>
+      render: (_: unknown, record: ManifestTableRow) => <Tag color="gold" style={{ margin: 0, fontWeight: 600 }}>{priceCell(record)}</Tag>
     },
     {
       title: t('ui.weight_label'),
@@ -128,11 +210,34 @@ export function BuildManifest({ result, viewMode, onViewModeChange, onCopy, weap
   ], [t, token, lockedIds, excludedIds, onToggleLock, onToggleExclude])
 
   const titleContent = (
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', flexWrap: 'wrap', gap: 8 }}>
       <span style={{ userSelect: 'none' }}>{t('ui.build_manifest')}</span>
-      <Space>
+      <Space wrap size="small">
         <EftforgeButton weaponId={weaponId} placements={result.slot_pairs} />
         {onCopy && <Button size="small" icon={<CopyOutlined />} onClick={onCopy}>{t('ui.copy_btn')}</Button>}
+        <Tooltip title={t('ui.tree_view_tooltip')}>
+          <Checkbox
+            checked={isTreeView}
+            onChange={(e) => setTreeView(e.target.checked)}
+            style={{ userSelect: 'none', fontWeight: 400, fontSize: 12, marginInlineEnd: 0 }}
+          >
+            <Space size={4}>
+              <ApartmentOutlined />
+              <span>{t('ui.tree_view')}</span>
+            </Space>
+          </Checkbox>
+        </Tooltip>
+        {isTreeView && expandableKeys.length > 0 && (
+          <Tooltip title={allCollapsed ? t('ui.expand_all') : t('ui.collapse_all')}>
+            <Button
+              size="small"
+              type="text"
+              icon={allCollapsed ? <PlusSquareOutlined /> : <MinusSquareOutlined />}
+              onClick={handleToggleExpandAll}
+              aria-label={allCollapsed ? t('ui.expand_all') : t('ui.collapse_all')}
+            />
+          </Tooltip>
+        )}
         <Segmented
           size="small"
           aria-label={t('ui.build_manifest')}
@@ -147,22 +252,42 @@ export function BuildManifest({ result, viewMode, onViewModeChange, onCopy, weap
       </Space>
     </div>
   )
-  const renderContent = (items: ItemDetail[]) => {
+
+  const renderContent = () => {
     if (viewMode === 'table') {
       return (
-        <Table
-          dataSource={items}
+        <Table<ManifestTableRow>
+          dataSource={isTreeView ? tableTreeData : listedItems}
           columns={columns}
           rowKey="instanceId"
           pagination={false}
           size="small"
           scroll={{ x: 'max-content' }}
+          expandable={isTreeView ? {
+            expandedRowKeys,
+            onExpand: handleTableExpand,
+            indentSize: 20,
+          } : undefined}
+        />
+      )
+    }
+    if (isTreeView) {
+      return (
+        <ManifestTree
+          nodes={treeNodes}
+          compactMode={viewMode === 'compact'}
+          collapsedIds={collapsedIds}
+          onToggleCollapse={toggleCollapse}
+          lockedIds={lockedIds}
+          excludedIds={excludedIds}
+          onToggleLock={onToggleLock}
+          onToggleExclude={onToggleExclude}
         />
       )
     }
     return (
       <div style={gridStyle}>
-        {items.map(item => (
+        {listedItems.map(item => (
           <ItemRow
             key={item.instanceId}
             item={item}
@@ -177,14 +302,13 @@ export function BuildManifest({ result, viewMode, onViewModeChange, onCopy, weap
     )
   }
 
-  // The manifest lists every occurrence the preset does not supply (purchased and owned); the preset's own parts are on its card.
-  const itemsToRender = partitionManifest(result).listed
+  const isEmpty = isTreeView ? treeNodes.length === 0 : listedItems.length === 0
 
   return (
     <Card title={titleContent} size="small" styles={{ body: { padding: viewMode === 'table' ? 0 : undefined } }}>
       <div>
-        {renderContent(itemsToRender)}
-        {itemsToRender.length === 0 && <Text type="secondary" style={{ padding: '16px 24px', display: 'block' }}>{t('ui.none')}</Text>}
+        {!isEmpty && renderContent()}
+        {isEmpty && <Text type="secondary" style={{ padding: '16px 24px', display: 'block' }}>{t('ui.none')}</Text>}
       </div>
     </Card>
   )

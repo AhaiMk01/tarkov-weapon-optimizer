@@ -1,6 +1,6 @@
 import { cloneElement, type CSSProperties } from 'react'
 import { SettingOutlined, LockOutlined, UnlockOutlined, StopOutlined } from '@ant-design/icons'
-import { Typography, theme, App, Tooltip, Button, Grid } from 'antd'
+import { Typography, theme, App, Tooltip, Button, Grid, Tag, type GlobalToken } from 'antd'
 import { useTranslation } from 'react-i18next'
 import type { ItemDetail } from '../api/client'
 import { priceCell } from './priceCell'
@@ -112,15 +112,40 @@ export function TraderIcon({ source, unknownLabel: _unknownLabel, compact, barte
   return <Text type="secondary">{source}</Text>
 }
 
+const shortNameOverlayStyle = (token: GlobalToken): CSSProperties => ({
+  position: 'absolute',
+  top: 1,
+  right: 2,
+  maxWidth: 'calc(100% - 4px)',
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
+  fontSize: 9,
+  fontWeight: 600,
+  lineHeight: '11px',
+  padding: '1px 3px',
+  borderRadius: 2,
+  background: token.colorBgSpotlight,
+  color: token.colorTextLightSolid,
+  pointerEvents: 'none',
+  letterSpacing: '-0.01em',
+})
+
 export function ItemTooltip({ item, children }: { item: ItemDetail; children: React.ReactElement }) {
   const { t } = useTranslation()
+  const { token } = theme.useToken()
   const lines: React.ReactNode[] = []
   if (item.capacity) lines.push(<div key="cap">{t('ui.capacity_label')}: {item.capacity} {t('ui.rounds_unit')}</div>)
   const tooltipImg = item.image_large ?? item.icon
   if (!lines.length && !tooltipImg) return children
   const content = (
     <div style={{ fontSize: 12 }}>
-      {tooltipImg && <img src={tooltipImg} alt="" style={{ width: 200, height: 140, objectFit: 'contain', display: 'block', margin: '0 auto 6px' }} />}
+      {tooltipImg && (
+        <div style={{ position: 'relative', width: 200, height: 140, margin: '0 auto 6px' }}>
+          <img src={tooltipImg} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} />
+          {item.short_name && <span style={{ ...shortNameOverlayStyle(token), top: 2, right: 2, fontSize: 11, lineHeight: '14px', padding: '1px 5px' }}>{item.short_name}</span>}
+        </div>
+      )}
       {lines}
     </div>
   )
@@ -164,13 +189,14 @@ interface ItemRowProps {
   item: ItemDetail
   hidePrice?: boolean
   compactMode?: boolean
+  fromPreset?: boolean
   lockedIds?: string[]
   excludedIds?: string[]
   onToggleLock?: (id: string) => void
   onToggleExclude?: (id: string) => void
 }
 
-export function ItemRow({ item, hidePrice = false, compactMode = false, lockedIds, excludedIds, onToggleLock, onToggleExclude }: ItemRowProps) {
+export function ItemRow({ item, hidePrice = false, compactMode = false, fromPreset = false, lockedIds, excludedIds, onToggleLock, onToggleExclude }: ItemRowProps) {
   const screens = Grid.useBreakpoint()
   const isMobile = !screens.sm
   const { t } = useTranslation()
@@ -209,6 +235,15 @@ export function ItemRow({ item, hidePrice = false, compactMode = false, lockedId
   const isLocked = lockedIds?.includes(item.id) ?? false
   const isExcluded = excludedIds?.includes(item.id) ?? false
   const hasActions = !!(onToggleLock || onToggleExclude)
+  const presetBadge = fromPreset ? (
+    <Tag
+      color="blue"
+      title={t('ui.acq_preset_tooltip')}
+      style={{ margin: 0, fontSize: 11, lineHeight: '18px', padding: '0 6px', flexShrink: 0 }}
+    >
+      {t('ui.acq_preset')}
+    </Tag>
+  ) : null
   const actionBtns = hasActions ? (
     <div style={{ display: 'flex', flexDirection: compactMode ? 'row' : 'column', gap: 0, flexShrink: 0 }}>
       {onToggleLock && (
@@ -244,13 +279,16 @@ export function ItemRow({ item, hidePrice = false, compactMode = false, lockedId
   if (compactMode) {
     if (isMobile) {
       return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '8px', borderBottom: `1px solid ${token.colorBorderSecondary}` }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '8px', borderBottom: `1px solid ${token.colorBorderSecondary}`, background: fromPreset ? token.colorFillAlter : undefined }}>
            <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
              {actionBtns}
              <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
-               <ItemTooltip item={item}>
-                 <CopyName name={item.name} copy={copyToClipboard} style={{ ...nameStyle, fontSize: 13, lineHeight: 1.3 }} />
-               </ItemTooltip>
+               <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                 <ItemTooltip item={item}>
+                   <CopyName name={item.name} copy={copyToClipboard} style={{ ...nameStyle, fontSize: 13, lineHeight: 1.3 }} />
+                 </ItemTooltip>
+                 {presetBadge}
+               </div>
                <ItemStats item={item} />
              </div>
            </div>
@@ -262,12 +300,15 @@ export function ItemRow({ item, hidePrice = false, compactMode = false, lockedId
       )
     }
     return (
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '6px 8px', borderBottom: `1px solid ${token.colorBorderSecondary}` }}>
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '6px 8px', borderBottom: `1px solid ${token.colorBorderSecondary}`, background: fromPreset ? token.colorFillAlter : undefined }}>
         {actionBtns}
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <ItemTooltip item={item}>
-            <CopyName name={item.name} copy={copyToClipboard} style={{ ...nameStyle, fontSize: 13, lineHeight: 1.3 }} />
-          </ItemTooltip>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+            <ItemTooltip item={item}>
+              <CopyName name={item.name} copy={copyToClipboard} style={{ ...nameStyle, fontSize: 13, lineHeight: 1.3 }} />
+            </ItemTooltip>
+            {presetBadge}
+          </div>
           <ItemStats item={item} />
         </div>
         <div style={{ width: 80, textAlign: 'left', flexShrink: 0 }}>
@@ -280,15 +321,16 @@ export function ItemRow({ item, hidePrice = false, compactMode = false, lockedId
 
   if (isMobile) {
     return (
-      <div style={{ padding: '10px 12px', borderBottom: `1px solid ${token.colorBorderSecondary}`, display: 'flex', gap: 12, background: 'transparent', alignItems: 'flex-start' }}>
+      <div style={{ padding: '10px 12px', borderBottom: `1px solid ${token.colorBorderSecondary}`, display: 'flex', gap: 12, background: fromPreset ? token.colorFillAlter : 'transparent', alignItems: 'flex-start' }}>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, flexShrink: 0 }}>
           <ItemTooltip item={item}>
-            <div style={{ width: 48, height: 48, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', background: token.colorFillQuaternary, borderRadius: 6 }}>
+            <div style={{ position: 'relative', width: 48, height: 48, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', background: token.colorFillQuaternary, borderRadius: 6 }}>
               {item.icon ? (
                 <img src={item.icon} alt={item.name} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
               ) : (
                 <SettingOutlined style={{ fontSize: 20, color: token.colorTextQuaternary }} />
               )}
+              {item.short_name && <span style={{ ...shortNameOverlayStyle(token), fontSize: 8, lineHeight: '10px', padding: '1px 2px' }}>{item.short_name}</span>}
             </div>
           </ItemTooltip>
           {hasActions && (
@@ -306,6 +348,7 @@ export function ItemRow({ item, hidePrice = false, compactMode = false, lockedId
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, flexWrap: 'wrap' }}>
               <CopyName name={item.name} copy={copyToClipboard} style={{ ...nameStyle, fontSize: 13, lineHeight: 1.3 }} />
+              {presetBadge}
             </div>
             {!hidePrice && <PriceText item={item} style={{ flexShrink: 0 }} />}
           </div>
@@ -325,20 +368,22 @@ export function ItemRow({ item, hidePrice = false, compactMode = false, lockedId
   }
 
   return (
-    <div style={{ border: `1px solid ${token.colorBorderSecondary}`, borderRadius: 8, padding: '8px 12px', background: token.colorBgElevated, display: 'flex', gap: 10, alignItems: 'center' }}>
+    <div style={{ border: `1px ${fromPreset ? 'dashed' : 'solid'} ${token.colorBorderSecondary}`, borderRadius: 8, padding: '8px 12px', background: fromPreset ? token.colorFillAlter : token.colorBgElevated, display: 'flex', gap: 10, alignItems: 'center' }}>
       {actionBtns}
       <ItemTooltip item={item}>
-        <div style={{ width: 64, height: 64, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', flexShrink: 0, background: token.colorFillQuaternary, borderRadius: 4 }}>
+        <div style={{ position: 'relative', width: 64, height: 64, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', flexShrink: 0, background: token.colorFillQuaternary, borderRadius: 4 }}>
           {item.icon ? (
             <img src={item.icon} alt={item.name} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
           ) : (
             <SettingOutlined style={{ fontSize: 24, color: token.colorTextQuaternary }} />
           )}
+          {item.short_name && <span style={shortNameOverlayStyle(token)}>{item.short_name}</span>}
         </div>
       </ItemTooltip>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, flexWrap: 'wrap' }}>
           <CopyName name={item.name} copy={copyToClipboard} style={{ ...nameStyle, fontSize: 14, lineHeight: 1.3 }} />
+          {presetBadge}
         </div>
         {(item.handbook_categories?.[0] || item.category) && <Text type="secondary" style={{ fontSize: 11, ...truncateStyle, display: 'block' }} title={item.handbook_categories?.length ? item.handbook_categories.toReversed().join(' > ') : item.category}>{item.handbook_categories?.length ? item.handbook_categories.toReversed().join(' > ') : item.category}</Text>}
         <ItemStats item={item} full style={{ marginTop: 4 }} />
@@ -347,7 +392,7 @@ export function ItemRow({ item, hidePrice = false, compactMode = false, lockedId
         <div style={{ width: 64, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
           <TraderIcon source={item.source} unknownLabel={unknownLabel} barterRequirements={item.barter_requirements} />
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6, width: 80 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6, minWidth: 80, flexShrink: 0 }}>
           {!hidePrice && <PriceText item={item} style={{ fontSize: 14 }} />}
           {item.weight ? <Text type="secondary" style={{ fontSize: 12, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{item.weight.toFixed(2)} {t('ui.weight_unit')}</Text> : null}
         </div>
