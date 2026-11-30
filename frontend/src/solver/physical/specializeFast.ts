@@ -24,7 +24,7 @@
  *   e_s_c       copies of template c installed directly in a slot of raw id s, over all copies of the slot's owner (binary when <= 1)
  *   base_b      the accessible base b (binary)
  * Auxiliary columns: z_t presence of a template that can repeat and takes part in a conflict or MOA row (binary, linked to n_t both ways),
- * lot_t_k whole lots bought of a non-dominated legal offer (integer), and the same
+ * lot_t_k whole lots bought of a non-dominated legal offer (integer, or fixed to 0/1 by the installation and base decisions), and the same
  * statistic, frame, clamp and objective columns as the Precise model (raw_ergo, capped_ergo, rec_mod, rec_axis, price_axis, weight, acc_total,
  * ergo_axis, tch_t, total_obj).
  *
@@ -39,8 +39,9 @@
  *               with n_t in place of the sum over the occurrences of t
  *
  * Acquisition. Per template: a capped template (no standalone offer) is limited by preset plus owned supply; a standalone template covers
- * its paid deficit max(0, n_t - preset supply - owned) with whole lots at the exact minimum cost. Two exact reductions keep the model small:
- * an offer that another offer matches or beats in both lot size and price is dropped (the minimum whole-lot cover of every deficit is unchanged),
+ * its paid deficit max(0, n_t - preset supply - owned) with whole lots at the exact minimum cost. In Fast Sweet Spot, a single copy supplied
+ * by some accessible bases costs one cheapest legal lot exactly when installed on a base that lacks it and the inventory has none.
+ * An offer that another offer matches or beats in both lot size and price is dropped (the minimum whole-lot cover of every deficit is unchanged),
  * and a template with no supply and one unit-lot offer (or at most one copy) is priced as a linear term on n_t. The deficit surrogate of
  * `specializeLP` is substituted into the cover row (`sum size_k lot_k - n_t + sum q_b base_b >= -owned`: lots are nonnegative, so a negative
  * deficit costs nothing, which is what the surrogate's own lower bound said).
@@ -82,9 +83,10 @@ import type { AccessibleBase, SubproblemDomain } from './domain';
 import { PhysicalModelError } from './errors';
 import { appendCuts, type DecisionColumn, type IntegerNoGood } from './fastCut';
 import { LpWriter, mergeTerms, type RowSense } from './lpText';
+import { countName, edgeName, groupedSlotsOf, type GroupedSlots } from './groupedSlots';
 import { iAdd, iScale, nextUp, sumEnclosure, type Interval } from './numeric';
 import {
-  EMPTY_MODEL_PROOF, differenceEnclosure, gearEnclosure, gearFactor, moaFallbackRow, moaReplacementRow, paddedRhs, planObjective, ratEnclosure, rowProof,
+  EMPTY_MODEL_PROOF, chooseAxisScale, differenceEnclosure, gearEnclosure, gearFactor, moaFallbackRow, moaReplacementRow, paddedRhs, planObjective, ratEnclosure, rowProof,
   tchebycheffCoefficients,
   type GearFactor, type ModelProof, type ObjectivePlan, type PaddedRhs, type RowProof, type SecantProof,
 } from './proof';
@@ -226,10 +228,11 @@ export interface FastModel {
   lp(cuts?: readonly IntegerNoGood[]): string;
   /**
    * The same model with every slot-edge count `e_s_c` continuous over its domain (counts, bases, lots and presence stay integer): a relaxation.
-   * Once the template counts are integer, the slot assignment is a flow over the template graph, and its optimum came out integral on every pinned
-   * gun, so `solveFast` tries this text first and falls back to {@link lp} when an edge is fractional or the point is rejected.
+   * Fast uses this formulation when no grouped relaxation is available. A fractional edge or a rejected placement falls back to {@link lp}.
    */
   lpRelaxedEdges(): string;
+  /** The smaller slot-flow formulation and its lift back to the original decision columns, when available. */
+  groupedSlotRelaxation(): { text: string; expand: GroupedSlots['expand'] } | null;
   readonly edges: readonly FastEdge[];
   /** Name of the template-count column of an active template, or null. */
   count(t: number): string | null;
@@ -432,8 +435,6 @@ const clampErgo = (x: number): number => Math.min(ERGO_CLAMP_MAX, Math.max(0, x)
 // Names
 // ---------------------------------------------------------------------------------------------
 
-const countName = (t: number): string => `n_${t}`;
-const edgeName = (rawIdx: number, child: number): string => `e_${rawIdx}_${child}`;
 const baseName = (b: number): string => `base_${b}`;
 const presenceName = (t: number): string => `z_${t}`;
 const lotName = (t: number, k: number): string => `lot_${t}_${k}`;
@@ -525,9 +526,7 @@ class FastSpecializer {
   /** The linear price coefficient of each template priced as `unitPrice` x n_t. */
   private readonly linearPrices: [number, number][] = [];
   private readonly lotPrices: { column: string; price: number }[] = [];
-  /** Edge columns of a slot, by slot index. */
-  private readonly edgeColumns: { child: number; column: string; max: number }[][];
-  private readonly edgeByKey = new Map<string, FastEdge>();
+  private readonly groups: GroupedSlots | null;
   /** The weight interval the node leaves on the active weight domain (the whole domain without a node). */
   weightInterval: Interval = { lo: 0, hi: 0 };
   /** The weight-penalty line of a TED request on this node. */
@@ -556,14 +555,14 @@ class FastSpecializer {
   readonly bounds: ActiveBounds;
   readonly node: SpatialNode | undefined;
 
-  constructor(bp: PhysicalBlueprint, domain: SubproblemDomain, graph: TemplateGraph, req: ResolvedFast, bounds: ActiveBounds, node: SpatialNode | undefined) {
+  constructor(bp: PhysicalBlueprint, domain: SubproblemDomain, graph: TemplateGraph, req: ResolvedFast, bounds: ActiveBounds, node: SpatialNode | undefined, groups: GroupedSlots | null = null) {
     this.bp = bp;
     this.domain = domain;
     this.graph = graph;
     this.req = req;
     this.bounds = bounds;
     this.node = node;
-    this.edgeColumns = graph.slots.map(() => []);
+    this.groups = groups;
   }
 
   private get copies(): Int32Array {
@@ -645,6 +644,10 @@ class FastSpecializer {
       if (!graph.active[t]) continue;
       this.w.addColumn(countName(t), this.copies[t] === 1 ? 'binary' : 'integer', 0, this.copies[t], false);
     }
+    if (this.groups) {
+      this.groups.declareFlows(this.w);
+      return;
+    }
     for (const slot of graph.slots) {
       const ownerCopies = this.copies[slot.owner];
       for (const child of slot.candidates) {
@@ -653,8 +656,6 @@ class FastSpecializer {
         this.integerColumn(column, max);
         const edge: FastEdge = { column, slot, child, max };
         this.edges.push(edge);
-        this.edgeColumns[slot.index].push({ child, column, max });
-        this.edgeByKey.set(`${slot.index}:${child}`, edge);
       }
     }
   }
@@ -716,6 +717,25 @@ class FastSpecializer {
         this.plans.set(t, { ...base, mode: 'linear', lots: lots.map(l => ({ offerIndex: l.index, source: l.source, lotSize: l.lotSize, price: l.price, maxLots: maxCopies })), unitPrice });
         continue;
       }
+      const presetSupply = acquisition.presetSupply;
+      if (!this.req.certified && this.req.tchebycheff !== null && maxCopies === 1
+        && presetSupply.length > 0 && presetSupply.length < domain.bases.length) {
+        // Owned stock has already been handled. Exactly one base is selected, so the sum of supplying bases is 0 or 1.
+        // The three bounds force bought = installed AND NOT supplied, even when price has zero objective weight.
+        const supplies = presetSupply.map(({ base }): [string, number] => [baseName(base), 1]);
+        const bought = lotName(t, 0);
+        const item = countName(t);
+        const lot = lots[0];
+        this.w.addColumn(bought, 'continuous', 0, 1);
+        this.emit(`cover_${t}`, [[bought, 1], [item, -1], ...supplies], '>=', 0, 'installed copy needs supply');
+        this.emit(`buy_install_${t}`, [[bought, 1], [item, -1]], '<=', 0, 'only buy an installed copy');
+        this.emit(`buy_base_${t}`, [[bought, 1], ...supplies], '<=', 1, 'selected base covers the copy');
+        this.lotPrices.push({ column: bought, price: lot.price });
+        priceUpper += lot.price;
+        priceTerms++;
+        this.plans.set(t, { ...base, mode: 'lots', lots: [{ offerIndex: lot.index, source: lot.source, lotSize: lot.lotSize, price: lot.price, maxLots: 1 }], unitPrice: null });
+        continue;
+      }
       const planned = lots.map(l => ({ offerIndex: l.index, source: l.source, lotSize: l.lotSize, price: l.price, maxLots: Math.ceil(surrogateMax / l.lotSize) }));
       planned.forEach((lot, k) => {
         this.w.addColumn(lotName(t, k), 'integer', 0, lot.maxLots);
@@ -744,12 +764,12 @@ class FastSpecializer {
     for (let t = 1; t < graph.templateCount; t++) {
       if (!graph.active[t]) continue;
       const terms: [string, number][] = [[countName(t), 1]];
-      for (const slot of graph.slotsHolding[t]) terms.push([(this.edgeByKey.get(`${slot.index}:${t}`) as FastEdge).column, -1]);
+      for (const slot of graph.slotsHolding[t]) terms.push([edgeName(slot.rawIdx, t), -1]);
       this.emit(`in_${t}`, terms, '=', 0, `parentage of ${this.bp.templateIds[t]}`);
     }
     // slot_s: one child per physical slot; required occupancy.
     for (const slot of graph.slots) {
-      const occupancy = this.edgeColumns[slot.index].map(({ column }) => [column, 1] as [string, number]);
+      const occupancy = slot.candidates.map((t): [string, number] => [edgeName(slot.rawIdx, t), 1]);
       if (slot.owner === 0) {
         if (slot.required) this.emit(`req_${slot.index}`, occupancy, '=', 1, `required root slot ${slot.slotId}`);
         else if (occupancy.length > 1) this.emit(`slot_${slot.index}`, occupancy, '<=', 1, `root slot ${slot.slotId}`);
@@ -762,7 +782,7 @@ class FastSpecializer {
   /** The most copies any slot of raw id `slot` can hold: one per copy of its owner, and no more than its edges can supply. */
   private occupancyBound(slot: TemplateSlot): number {
     let sum = 0;
-    for (const { max } of this.edgeColumns[slot.index]) sum += max;
+    for (const child of slot.candidates) sum += Math.min(this.copies[slot.owner], this.copies[child]);
     return Math.min(this.copies[slot.owner], sum);
   }
 
@@ -781,7 +801,8 @@ class FastSpecializer {
         const slot = slotByRaw.get(raw);
         if (!slot) continue; // no active candidate can occupy a slot of that id
         const bound = this.occupancyBound(slot);
-        const occupancy = this.edgeColumns[slot.index].map(({ column }) => [column, 1] as [string, number]);
+        const columns = this.groups?.blockedSlotColumns(slot) ?? slot.candidates.map(child => edgeName(slot.rawIdx, child));
+        const occupancy = columns.map((column): [string, number] => [column, 1]);
         // occupancy(raw id) + U z_t <= U, U the most the id can hold: z_t = 1 forces every physical slot of that id empty, the blocker's own included.
         this.emit(`sconf_${t}_${slot.index}`, [...occupancy, [this.presenceOf(t), bound]], '<=', bound, `slot conflict ${bp.templateIds[t]}/${slot.slotId}`);
       }
@@ -1268,6 +1289,20 @@ class FastSpecializer {
       const ce = e / (sum * Math.max(zE - nadE, 1));
       const cr = r / (sum * Math.max(nadR - zR, 1));
       const cp = p / (sum * Math.max(nadP - zP, 1));
+      // A filtered price term makes the native upper bound optimistic even at an exact weight.
+      // Express both price coefficients in the same scaled units, keeping the score and its tolerance in the original frame.
+      const augmentedPrice = AUGMENTATION * cp;
+      const scale = augmentedPrice > 0 && augmentedPrice <= HIGHS_SMALL_MATRIX_VALUE
+        ? chooseAxisScale('price_axis', [augmentedPrice, cp]).factor : 1;
+      const priceColumn = scale === 1 ? 'price_axis' : 'price_n';
+      let priceRange = ranges.priceAxis;
+      if (scale !== 1) {
+        // Spend is nonnegative. Round the upper endpoint outward if division underflows.
+        const hi = priceRange.hi / scale;
+        priceRange = { lo: 0, hi: hi * scale < priceRange.hi ? nextUp(hi) : hi };
+        this.declareAux(priceColumn, priceRange.lo, priceRange.hi);
+        this.emit('price_n_def', [['price_axis', 1], [priceColumn, -scale]], '=', 0, 'scaled price');
+      }
       const active: ('e' | 'r' | 'p')[] = [];
       if (e > 0) active.push('e');
       if (r > 0) active.push('r');
@@ -1275,12 +1310,12 @@ class FastSpecializer {
       tch = { ideal: req.tchebycheff, ce, cr, cp, active };
       objective = add('ergo_axis', AUGMENTATION * ce, 'AUGMENTATION c_e', ranges.ergoAxis);
       objective = iAdd(objective, add('rec_axis', -(AUGMENTATION * cr), '-AUGMENTATION c_r', ranges.recAxis));
-      objective = iAdd(objective, add('price_axis', -(AUGMENTATION * cp), '-AUGMENTATION c_p', ranges.priceAxis));
+      objective = iAdd(objective, add(priceColumn, -augmentedPrice * scale, '-AUGMENTATION c_p', priceRange));
       // t >= every active deviation d_a: d_e = c_e (zE - fE), d_r = c_r (fR - zR), d_p = c_p (fP - zP)
       const deviations: { name: string; terms: [string, number][]; rhs: number; range: Interval }[] = [];
       if (e > 0) deviations.push({ name: 'tch_e', terms: [['tch_t', 1], ['ergo_axis', ce]], rhs: ce * zE, range: iScale(ce, { lo: zE - ranges.ergoAxis.hi, hi: zE - ranges.ergoAxis.lo }) });
       if (r > 0) deviations.push({ name: 'tch_r', terms: [['tch_t', 1], ['rec_axis', -cr]], rhs: -(cr * zR), range: iScale(cr, { lo: ranges.recAxis.lo - zR, hi: ranges.recAxis.hi - zR }) });
-      if (p > 0) deviations.push({ name: 'tch_p', terms: [['tch_t', 1], ['price_axis', -cp]], rhs: -(cp * zP), range: iScale(cp, { lo: ranges.priceAxis.lo - zP, hi: ranges.priceAxis.hi - zP }) });
+      if (p > 0) deviations.push({ name: 'tch_p', terms: [['tch_t', 1], [priceColumn, -cp * scale]], rhs: -(cp * zP), range: iScale(cp, { lo: ranges.priceAxis.lo - zP, hi: ranges.priceAxis.hi - zP }) });
       const tRange: Interval = deviations.length === 0
         ? { lo: 0, hi: 0 }
         : { lo: Math.max(...deviations.map(d => d.range.lo)), hi: Math.max(...deviations.map(d => d.range.hi)) };
@@ -1311,13 +1346,15 @@ class FastSpecializer {
     this.declareDecisionColumns();
     const priceUpper = this.emitSupply();
     this.emitBase();
-    this.emitStructure();
+    if (!this.groups) this.emitStructure();
     this.emitConflicts();
     this.emitIncludes();
     const ranges = this.emitStatistics(priceUpper);
     this.emitCaps();
     this.emitMoa();
-    return this.emitObjective(ranges);
+    const objective = this.emitObjective(ranges);
+    this.groups?.writeAssignmentRows(this.w);
+    return objective;
   }
 }
 
@@ -1347,6 +1384,7 @@ function emptyModel(blueprint: PhysicalBlueprint, domain: SubproblemDomain, sing
     provedEmpty: { source: 'domain', reasons },
     lp: () => lp,
     lpRelaxedEdges: () => lp,
+    groupedSlotRelaxation: () => null,
     edges: [],
     count: () => null,
     base: baseName,
@@ -1422,6 +1460,7 @@ export function specializeFast(
   const w = specializer.w;
   const lpBase = w.toString();
   let relaxedEdgesText: string | undefined;
+  let grouped: ReturnType<FastModel['groupedSlotRelaxation']> | undefined;
   const proved = specializer.contradictionDetails.length > 0;
   const tedMode = resolved.useTrueErgo || resolved.preventOverswing;
   const penalty = specializer.penalty;
@@ -1434,6 +1473,16 @@ export function specializeFast(
     provedEmpty: proved ? { source: 'request', reasons: specializer.contradictionDetails } : null,
     lp: (cuts = []) => appendCuts(lpBase, cuts),
     lpRelaxedEdges: () => (relaxedEdgesText ??= w.toStringRelaxing(new Set(specializer.edges.map(edge => edge.column)))),
+    groupedSlotRelaxation: () => {
+      if (resolved.certified || resolved.tchebycheff === null || proved) return null;
+      if (grouped !== undefined) return grouped;
+      const groups = groupedSlotsOf(blueprint, graph);
+      if (!groups) return (grouped = null);
+      const projected = new FastSpecializer(blueprint, domain, graph, resolved, bounds, node, groups);
+      projected.build();
+      grouped = { text: projected.w.toString(), expand: groups.expand };
+      return grouped;
+    },
     edges: specializer.edges,
     count: t => (t > 0 && t < graph.templateCount && graph.active[t] ? countName(t) : null),
     base: baseName,

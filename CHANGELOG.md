@@ -2,6 +2,16 @@
 
 All notable changes to the Tarkov Weapon Mod Optimizer.
 
+## [v3.5.0] — 2026-11-30
+
+### Changed
+- **Faster Sweet Spot in Fast mode**: Sweet Spot in Fast mode (also used automatically for the largest guns) now solves a smaller model. Slow requests run about 2 to 3 times faster: one that used to stop at the 60 second limit now finishes in about 20 seconds. Most builds are unchanged; a few are a different build with an almost equal score. Precise mode is unchanged.
+
+### Fixed
+- **Fewer time-outs**: Some Fast Sweet Spot requests with certain trader levels, flea market or barter settings ran until the time limit. They now finish, and often find a better build.
+- **Honest result labels**: If a request's prices are so extreme that Fast can't compare builds reliably, the result is no longer labelled the best build.
+- **Translations**: 14 texts that still showed English in 14 languages are translated, and two help texts read more plainly.
+
 ## [v3.4.0] — 2026-11-17
 
 ### Changed
