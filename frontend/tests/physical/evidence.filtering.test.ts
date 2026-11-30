@@ -12,6 +12,7 @@ import { nextDown, nextUp } from '../../src/solver/physical/numeric';
 import { HIGHS_LARGE_MATRIX_VALUE, HIGHS_SMALL_MATRIX_VALUE } from '../../src/solver/physical/proof';
 import { solvePrecise } from '../../src/solver/physical/solvePrecise';
 import { solveFast } from '../../src/solver/physical/solveFast';
+import { PUBLIC_REASONS } from '../../src/solver/physical/reasons';
 import type { PreciseResult } from '../../src/solver/physical/solvePrecise';
 import type { ItemLookup, SolveParams } from '../../src/solver/types';
 import { gun, gunWith, lookupOf, mod, modWith, slot, trader, WEAPON } from './lpFixtures';
@@ -152,5 +153,43 @@ test('item 3, at large_matrix_value: a coefficient of 1e15 is flagged on the mod
     const model = specializeCount(blueprint, prepareSubproblemDomain(blueprint, params.itemLookup, params), params);
     assert.equal(model.matrixFilterRisk, true, `price ${pb}: the model flags a coefficient at the large-value filter`);
     await assert.rejects(run(params), (error: unknown) => error instanceof ModelReadError && /greater than 1e\+15/.test(error.message), `price ${pb}`);
+  }
+});
+
+/** One required slot: `cheap` (ergo 5, price 100) beats `pricey` (ergo 5.001, price `pricey`) by far more than the tolerance under any sane normalization. */
+const wideFast = (pricey: number, nadP: number, useTrueErgo: boolean): SolveParams => {
+  const lookup = lookupOf(
+    gun(WEAPON, { weight: 1, ergo: 0, slots: [slot('s', ['a', 'b'], true)] }),
+    ['a', mod('a', { weight: 0, ergo: 5, offers: [trader('prapor', 1, 100)] })],
+    ['b', mod('b', { weight: 0, ergo: 5.001, offers: [trader('prapor', 1, pricey)] })],
+  );
+  return paramsOf(lookup, {
+    priceWeight: 1, useTrueErgo, useTchebycheff: true, objectiveTolerance: 1e-4,
+    idealPoint: { zE: 50, nadE: 0, zR: 0, nadR: 0, zP: 0, nadP },
+  });
+};
+
+test('Fast numeric guard: a filtered price coefficient (no legal scale) or a coefficient of 1e10 or more is never reported approximate_optimal; a sane range still is', async () => {
+  const cases = [
+    { label: 'filtered (TrueErgo, nadP 1e16, price 1e14)', params: wideFast(1e14, 1e16, true), risky: true },
+    { label: 'wide (Sweet Spot, nadP 1e13, price 1e11)', params: wideFast(1e11, 1e13, false), risky: true },
+    { label: 'control (Sweet Spot, nadP 1e11, price 1e9)', params: wideFast(1e9, 1e11, false), risky: false },
+  ];
+  for (const { label, params, risky } of cases) {
+    const result = await solveFast({ params, deadline: performance.now() + 20_000 });
+    assert.equal(result.kind, 'build', label);
+    if (result.kind !== 'build') continue;
+    assert.equal(result.summary.numericRisk, risky, label);
+    if (risky) {
+      assert.equal(result.optimal, false, label);
+      assert.equal(result.outcome.status, 'feasible', label);
+      assert.equal(result.outcome.physical_certificate, 'feasible', label);
+      assert.equal(result.outcome.termination, 'optimal', `${label}: the search finished`);
+      assert.equal(result.outcome.reason, PUBLIC_REASONS.requiredProofPrerequisiteUnavailable, label);
+    } else {
+      assert.equal(result.optimal, true, label);
+      assert.equal(result.outcome.physical_certificate, 'approximate_optimal', label);
+      assert.deepEqual(result.best.build.placements.map(p => p.itemId), ['a'], label);
+    }
   }
 });

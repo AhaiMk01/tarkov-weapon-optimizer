@@ -146,7 +146,18 @@ export interface FastSummary {
   relaxedEdgeFallbacks: number;
   /** The model allowed at most one copy of each part (`allowRepeatedParts` was not true). */
   singleCopy: boolean;
+  /**
+   * Some node model had a coefficient HiGHS filters on read (`matrixFilterRisk`) or one at or above {@link FAST_WIDE_COEFFICIENT}. Its native
+   * optimum is then not trusted: a finished search reports `feasible`, never `approximate_optimal`.
+   */
+  numericRisk: boolean;
 }
+
+/**
+ * The largest model coefficient at which a Fast native optimum is still reported as `approximate_optimal`. Every Fast Sweet Spot model of the pinned
+ * capture stays below 1e6 (largest 949,940); on the pinned build a 1e11 price picked a build 0.005 below a feasible one while HiGHS reported Optimal.
+ */
+export const FAST_WIDE_COEFFICIENT = 1e10;
 
 export type FastResult =
   /** The model has no point: the domain, a constant row of the request, or native infeasibility. Fast emptiness is never a proof of infeasibility. */
@@ -208,7 +219,7 @@ export async function solveFast(context: FastContext): Promise<FastResult> {
   const request: SpecializeRequest = { ...params, singleCopy };
   const summary: FastSummary = {
     nativeSolves: 0, inconclusiveSolves: 0, rejectedPoints: 0, columns: 0, rows: 0, edges: 0, presolve, modelObjective: null, tolerance, nodes: 0, aprioriFathomedNodes: 0, spatial: tedRequest, modelBound: null,
-    relaxedEdgeSolves: 0, relaxedEdgeFallbacks: 0, singleCopy,
+    relaxedEdgeSolves: 0, relaxedEdgeFallbacks: 0, singleCopy, numericRisk: false,
   };
   const moaDependent = isMoaDependent(params);
   /** A completed model search with no point: a Fast emptiness is never a physical proof (the classifier fences it). */
@@ -242,6 +253,7 @@ export async function solveFast(context: FastContext): Promise<FastResult> {
     return model;
   };
   const measure = (model: FastModel): void => {
+    if (model.matrixFilterRisk || model.stats.maxAbsCoefficient >= FAST_WIDE_COEFFICIENT) summary.numericRisk = true;
     summary.columns = Math.max(summary.columns, model.stats.columns);
     summary.rows = Math.max(summary.rows, model.stats.rows);
     summary.edges = Math.max(summary.edges, model.edges.length);
@@ -454,8 +466,10 @@ export async function solveFast(context: FastContext): Promise<FastResult> {
   const facts = { mode: 'fast', moaDependent, witness: search.incumbent !== null, searchFinished: search.finished, observed: observationsOfReason(search.stopReason) } as const;
   if (search.incumbent !== null) {
     // `completed`: every node was settled (exact and solved to the native gap, proved empty, or bounded within the tolerance of this very incumbent).
-    const optimal = search.completed;
-    const outcome = classifyOptimize({ ...facts, end: optimal ? 'optimum' : 'unproved' });
+    // A model HiGHS may have read differently, or solved with a wide coefficient, finishes as a verified build without the optimum qualification.
+    const optimal = search.completed && !summary.numericRisk;
+    const outcome = classifyOptimize(optimal ? { ...facts, end: 'optimum' }
+      : { ...facts, end: 'unproved', observed: search.completed ? { proofPrerequisiteUnavailable: true } : facts.observed });
     return { kind: 'build', best: search.incumbent.payload, optimal, ...(outcome.reason === undefined ? {} : { reason: outcome.reason }), outcome, summary };
   }
   if (search.empty) {

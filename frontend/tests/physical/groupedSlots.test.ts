@@ -75,3 +75,34 @@ test('a fractional flow or grouped infeasibility is retried on the original inte
     assert.equal(result.best.stats.spend, 5400);
   }
 });
+
+test('a grouped placement the validator rejects is retried on the original integer model without a cut', async () => {
+  let calls = 0;
+  const solve: SolveFn = async (lp, options, extras) => {
+    const real = await nativeSolve(lp, options, extras);
+    if (++calls === 2) {
+      assert.doesNotMatch(lp, /gf_in_/);
+      assert.doesNotMatch(lp, /nogood_/, 'a grouped rejection never becomes a cut');
+      return real;
+    }
+    assert.match(lp, /gf_in_/);
+    assert.ok(real.colNames && real.colValues);
+    // An integral flow that lifts to `a` in the slot the lock blocks: the lift succeeds and the validator rejects the build.
+    const colValues = real.colValues.slice();
+    const set = (name: string, value: number) => {
+      const j = (real.colNames as string[]).indexOf(name);
+      assert.ok(j >= 0, name);
+      colValues[j] = value;
+    };
+    set('n_2', 1);
+    set('gf_0_0', 1);
+    return { ...real, colValues };
+  };
+  const result = await solveFast({ params: { ...request, allowRepeatedParts: true }, solve, deadline: performance.now() + 20_000 });
+  assert.ok(result.kind === 'build' && result.optimal);
+  assert.equal(calls, 2);
+  assert.equal(result.summary.relaxedEdgeFallbacks, 1);
+  assert.equal(result.summary.rejectedPoints, 0);
+  assert.equal(result.best.stats.spend, 5300);
+  assert.ok(!result.best.build.placements.some(p => p.slotId === 'blocked'));
+});
