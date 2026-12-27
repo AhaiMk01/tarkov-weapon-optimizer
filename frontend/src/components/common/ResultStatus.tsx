@@ -6,7 +6,7 @@ import {
   CheckCircleOutlined, CloseCircleOutlined, ExclamationCircleOutlined, InfoCircleOutlined, StopOutlined, WarningOutlined,
 } from '@ant-design/icons'
 import type { OptimizeResponse } from '../../api/client'
-import { authorityOf, qualifierKey, resultViewOf, TONE_TAG_COLOR } from './resultView'
+import { authorityOf, qualifierKey, resultViewOf, shownReason, TONE_TAG_COLOR } from './resultView'
 import type { AuthorityInput, BoundsView, MetaView, Qualifier, ReasonView, ResultView, Tone } from './resultView'
 import type { Failure } from './failureView'
 
@@ -185,7 +185,7 @@ export function ResultDetails({ view }: { view: ResultView }) {
         {view.singleCopy && <OneCopyTag />}
       </Space>
       <Text type="secondary">{t(`${authority.titleKey}_detail`)}</Text>
-      <ReasonText reason={view.reason} />
+      <ReasonText reason={shownReason(view.reason, authority.hasBuild)} />
       <BoundsLine bounds={view.bounds} />
     </div>
   )

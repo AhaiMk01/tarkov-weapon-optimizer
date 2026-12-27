@@ -8,6 +8,7 @@ import { ResetButton } from './ResetButton'
 import { HelpTip } from './HelpTip'
 import { floorLineOf } from './floorView'
 import type { FloorView } from './floorView'
+import { shownReason } from './resultView'
 import type { FloorState } from '../../runs/runState'
 
 const { Text } = Typography
@@ -77,11 +78,12 @@ function MoaFloorStatus({ computing, view, error, onCancel, cancelling, onRetry 
   }
   const line = floorLineOf(view, error)
   if (line === null) return null
+  const reason = view === null ? null : shownReason(view.reason, view.display !== null)
   const tooltip = (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
       <div>{t('moa_floor.provisional_note')}</div>
       {view !== null && view.provedLower !== null && view.kind !== 'proved' && <div>{t('moa_floor.proved_lower', { lower: view.provedLower })}</div>}
-      {view !== null && view.reason !== null && <div>{view.reason.key !== null ? t(view.reason.key) : view.reason.text}</div>}
+      {reason !== null && <div>{reason.key !== null ? t(reason.key) : reason.text}</div>}
       {error !== null && <div>{t('moa_floor.error', { message: error })}</div>}
     </div>
   )

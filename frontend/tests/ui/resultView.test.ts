@@ -11,7 +11,7 @@ import { CancellationError, SolverError } from '../../src/solver/runtimeErrors';
 import { classifyFailure } from '../../src/components/common/failureView';
 import {
   BADGE_KEY, NOTICE_IDS, adviceKey, allReasonKeys, authorityOf, authorityOfStep, boundsViewOf, headlineOf, levelOf, metaOf, noticeKey, noticeOf, qualifierKey, qualifiersOf,
-  reasonKey, reasonViewOf, resultViewOf, toastOf,
+  reasonKey, reasonViewOf, resultViewOf, shownReason, toastOf,
 } from '../../src/components/common/resultView';
 import type { AuthorityInput, NoticeId } from '../../src/components/common/resultView';
 
@@ -175,6 +175,15 @@ test('"limit" termination alone never produces timeout advice: only the factual 
   assert.equal(timed.reason?.adviceKey, 'reasons.advice_timeLimitReached');
   const solution = resultViewOf({ ...base, reason: PUBLIC_REASONS.nativeSolutionLimitReached });
   assert.equal(solution.reason?.adviceKey, 'reasons.advice_nativeSolutionLimitReached', 'a native solution limit has its own advice, not the timeout one');
+});
+
+test('an unavailable proof input is not shown next to a build; without a build, and for every other reason, the reason is shown', () => {
+  for (const text of Object.values(PUBLIC_REASONS)) {
+    const reason = reasonViewOf(text);
+    assert.equal(shownReason(reason, false), reason, text);
+    assert.equal(shownReason(reason, true), text === PUBLIC_REASONS.requiredProofPrerequisiteUnavailable ? null : reason, text);
+  }
+  assert.equal(shownReason(null, true), null);
 });
 
 test('Cancelled by user is a cancel, not an error: informational whatever the level, and no failure toast', () => {

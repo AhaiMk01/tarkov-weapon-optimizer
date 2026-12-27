@@ -4,7 +4,7 @@ import { Alert, Button, Space, Table, Tag, Tooltip, Typography } from 'antd'
 import { BarChartOutlined, CheckCircleOutlined, CloseCircleOutlined, ExclamationCircleOutlined, InfoCircleOutlined, LoadingOutlined } from '@ant-design/icons'
 import type { ExploreResponse } from '../../api/client'
 import { CancelButton, DetailsPanel, MetaText, OneCopyTag, QualifierTags, ReasonText } from '../common/ResultStatus'
-import { TONE_TAG_COLOR, reasonViewOf } from '../common/resultView'
+import { TONE_TAG_COLOR, reasonViewOf, shownReason } from '../common/resultView'
 import type { Tone } from '../common/resultView'
 import { CURVE_TONE, authorityCounts, cancelReasonOf, coverageOf, curveMeaningKey, curveStatusKey, exploreLineOf, exploreMetaOf, runQualifiers, runSingleCopy, settledResponseOf, summarizeRuns } from './exploreView'
 import type { CurveStatus, ExploreWeaponRun, UnresolvedTarget } from './exploreView'
@@ -111,7 +111,7 @@ function ExploreDetails({ runs, runTotal }: { runs: readonly ExploreWeaponRun[];
           {t('explore.points_authority', { proved: counts.certified_optimal, approximate: counts.approximate_optimal, feasible: counts.feasible })}
         </Text>
       )}
-      <ReasonText reason={reason} />
+      <ReasonText reason={shownReason(reason, points.length > 0)} />
       {failures.map(r => (
         <Text key={r.weaponId} type="secondary">{single ? r.error : `${r.weaponName}: ${r.error}`}</Text>
       ))}
