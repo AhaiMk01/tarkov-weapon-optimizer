@@ -2,6 +2,15 @@
 
 All notable changes to the Tarkov Weapon Mod Optimizer.
 
+## [v3.6.3] — 2026-12-27
+
+### Fixed
+- **Sweet Spot on some guns**: In Precise mode (also used automatically for most requests), Sweet Spot could run until the time limit and find no build on a few guns, such as the FN SCAR-H and SCAR-L. It now finishes in a few seconds.
+- **Best builds labelled as unproven**: On the same guns, a build with the recoil weight close to 100 could be labelled "not proven optimal" although it was the best one, sometimes after a long wait. It is now labelled the best build, and the result comes faster.
+
+### Changed
+- **Clearer result texts**: Result labels, reasons and help texts now say what you got, without long disclaimers about what was not proved. Updated in all 16 languages.
+
 ## [v3.6.2] — 2026-12-27
 
 ### Changed
