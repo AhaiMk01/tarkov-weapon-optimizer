@@ -409,10 +409,11 @@ for (const op of SEARCH_OPERATIONS) {
 for (const op of SEARCH_OPERATIONS) {
   test(`${op.name}: precedence — an observed validation failure outranks a coincident deadline and a coincident cancel`, async () => {
     for (const interrupt of ['deadline', 'cancel'] as const) {
+      let rejections = 0;
       const { response } = await run(op, {
         setup: r => async (call, real) => {
           const result = overfilled(await real());
-          if (call.index === 0) {
+          if (!call.grouped && rejections++ === 0) {
             if (interrupt === 'deadline') r.clock.t = LATE;
             else r.send(cancelOf(1));
           }

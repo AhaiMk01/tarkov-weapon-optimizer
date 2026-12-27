@@ -170,6 +170,8 @@ export interface NativeCall {
   /** The `random_seed` option (Precise first / second / third opinion: 0, 11, 29), NaN when the call sets none (Fast). */
   seed: number;
   options: HighsOptions;
+  /** The text groups interchangeable slots: a tampered flow of it decodes to no build, so there is none for the validator to reject. */
+  grouped: boolean;
 }
 
 export type NativeHook = (call: NativeCall, real: () => Promise<NativeResult>) => Promise<NativeResult>;
@@ -183,7 +185,7 @@ export async function withNative<T>(hook: NativeHook, body: () => Promise<T>): P
   const original = instance.solveStructured;
   let index = 0;
   instance.solveStructured = (lp, options = {}, extras) => {
-    const call: NativeCall = { index: index++, seed: Number(options.random_seed ?? Number.NaN), options };
+    const call: NativeCall = { index: index++, seed: Number(options.random_seed ?? Number.NaN), options, grouped: lp.includes('gf_in_') };
     return hook(call, () => original.call(instance, lp, options, extras));
   };
   try {
@@ -203,12 +205,13 @@ export const asTimeLimit = (result: NativeResult, keepPrimal = true): NativeResu
 /** The real result with a read warning: the parsed model may differ from the text, so the proof layer withholds every bound and verdict of it. */
 export const withheld = (result: NativeResult): NativeResult => ({ ...result, readStatus: 'warning' }) as NativeResult;
 
-/** The real result with every slot-edge column raised to at least 1: an integer point the decoder cannot place, so the validator rejects it (tests/physical/tamper.ts). */
+/** The real result with every slot-edge column raised to at least 1 (a grouped flow: by 1): an integer point the decoder cannot place, so the validator rejects it (tests/physical/tamper.ts). */
 export function overfilled(result: NativeResult): NativeResult {
   if (result.colValues === null || result.colNames === null) return result;
   const colValues = Float64Array.from(result.colValues);
   result.colNames.forEach((name, j) => {
     if (name.startsWith('e_')) colValues[j] = Math.max(1, Math.round(colValues[j]));
+    else if (name.startsWith('gf_')) colValues[j] = Math.round(colValues[j]) + 1;
   });
   return { ...result, colValues };
 }

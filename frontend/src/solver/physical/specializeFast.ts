@@ -232,7 +232,8 @@ export interface FastModel {
    */
   lpRelaxedEdges(): string;
   /**
-   * The smaller slot-flow formulation and its lift back to the original decision columns, for a Tchebycheff or TED request whose slots group; else null.
+   * The smaller slot-flow formulation and its lift back to the original decision columns, when the slots group: for a certified model, or a Fast
+   * Tchebycheff or TED request; else null.
    * It has the same optimum value, but HiGHS may return a different tied build: a caller that depends on WHICH optimum it gets must not use it.
    */
   groupedSlotRelaxation(): { text: string; expand: GroupedSlots['expand'] } | null;
@@ -1477,7 +1478,7 @@ export function specializeFast(
     lp: (cuts = []) => appendCuts(lpBase, cuts),
     lpRelaxedEdges: () => (relaxedEdgesText ??= w.toStringRelaxing(new Set(specializer.edges.map(edge => edge.column)))),
     groupedSlotRelaxation: () => {
-      if (resolved.certified || proved || (resolved.tchebycheff === null && !tedMode)) return null;
+      if (proved || (!resolved.certified && resolved.tchebycheff === null && !tedMode)) return null;
       if (grouped !== undefined) return grouped;
       const groups = groupedSlotsOf(blueprint, graph);
       if (!groups) return (grouped = null);

@@ -25,10 +25,10 @@ const request: SolveParams = {
   ergoWeight: 0, recoilWeight: 0, priceWeight: 1,
 };
 
-test('the certified and plain weighted models retain their original placement formulation', () => {
+test('a certified model groups its slots; a plain weighted Fast model keeps its original placement formulation', () => {
   const bp = preparePhysicalWeapon(lookup, WEAPON);
   const domain = prepareSubproblemDomain(bp, lookup, request);
-  assert.equal(specializeCount(bp, domain, request).groupedSlotRelaxation(), null);
+  assert.match(specializeCount(bp, domain, request).groupedSlotRelaxation()?.text ?? '', /gf_in_/);
   assert.equal(specializeFast(bp, domain, { ...request, useTchebycheff: false }).groupedSlotRelaxation(), null);
 });
 

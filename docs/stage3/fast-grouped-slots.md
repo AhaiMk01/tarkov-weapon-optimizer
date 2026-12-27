@@ -45,8 +45,7 @@ answers and times are unchanged.
 
 - **Fast on the solve pool** (`parallel-pool.md`). Built and tested on this branch (commit `bb9e9f0`), then removed: the owner does not want the pool for
   Fast now (2026-12-26). It cut Fast Sweet Spot TrueErgo by about a third (14 guns, 93.8 s to 64.6 s) and added little to TrueErgo once slots are grouped.
-- **Grouped slots in Precise.** A prototype was about 3 times faster on TrueErgo. It needs a proof section, a check at uneven weights (above) and its own
-  decision.
+- **Grouped slots in Precise.** Done later under its own rules: `precise-grouped-slots.md`.
 
 ## Tests
 

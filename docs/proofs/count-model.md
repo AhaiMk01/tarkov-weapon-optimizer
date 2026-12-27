@@ -4,6 +4,7 @@ Status: **Revision 1 (2026-10-12)**, after the adversarial review (`docs/proofs/
 2026-10-12 (F1, G1, G2, GAP 8a; section 12 maps every review finding to its change). Stage 3, workstream 3.2; ADR 0013 section 7; refs #40.
 **Amendment 2026-10-13** (owner, F1 extended to first opinions with a verified build): Proposition F1' in section 4.2, section 13.
 **Amendment 2026-10-18** (owner, G1 amended: the a-priori cap bound): Proposition A, section 16.
+**Amendment 2026-12-27** (grouped slots before the relaxed edges): Lemma G and Theorem G, section 17.
 **Amendment 2026-10-18.** The shared Fast and Precise clamp emitter now specializes on the original enclosed bounds.
 Section 3.2 proves the leaf-only formulations, finite auxiliary domains, and tiny-endpoint protection. Its symbol references supersede the historical clamp line citations below. Historical run counts in section 11 are unchanged and are not evidence for this amendment.
 Written against branch `impl/stage2-correctness-cutover` at commit `a19041c`; Revision 1 re-cites every `file:line` at the working tree of
@@ -1266,3 +1267,69 @@ made heavy, with three ergonomics weights, with and without Prevent Overswing. O
 published upper bound at least the optimum, and the bound is off with a recoil weight. `tests/physical/search.test.ts` checks that an interval
 proved hopeless is never evaluated while the answer and certificate are kept, and that a stopped search publishes the a-priori bound of an
 unevaluated node. No oracle, ledger or baseline file changed.
+
+## 17. Amendment of 2026-12-27: grouped slots before the relaxed edges
+
+Production Precise now solves a third text of a node before the two of section 7: the *grouped* text (`CountModel.groupedSlotRelaxation`,
+`src/solver/physical/groupedSlots.ts`). It may settle or split the node on an optimum and nothing else. Payoff-table endpoints
+(`PreciseContext.payoffEndpoint`) and MOA floor queries never use it. This section names symbols, not lines. Measurement and reasons:
+`docs/stage3/precise-grouped-slots.md`.
+
+**The text.** Call a graph slot *blocked* when an active template conflicts with it. Two unblocked graph slots are in the same slot group `S` when they
+have the same candidates and the same required flag; a blocked slot is a group of its own. Two active templates are in the same child group `K`
+when the same slot groups hold them. The grouped text is the relaxed-edge text with the columns `e_rho_t` replaced by one continuous column
+`f_K_S` (written `gf_K_S`) for every child group `K` that `S` holds, `0 <= f_K_S <= min(sum over t in K of U_t, sum over rho in S of U_owner(rho))`, and
+the three families that read an edge replaced as follows:
+
+- parentage, one row per `K`: `sum_{t in K} n_t - sum_S f_K_S = 0`;
+- capacity, one row per `S`: `sum_K f_K_S - sum_{rho in S} n_owner(rho) (<= | =) 0`, a root slot counting 1 on the right-hand side;
+- slot conflict: `sum_K f_K_{rho} + V_rho pres_t <= V_rho`, with the same `V_rho`.
+
+Every other column, bound and row is the same line of text, the padded rows and the objective included, so the proof record of the model describes the
+grouped text too (`tests/physical/solvePrecise.groupedSlots.test.ts` compares the lines on seeded worlds). `assessNativeResult` compares the
+readback with the text that was solved, whichever it is.
+
+**Lemma G (the grouped text is the projection of the relaxed-edge text).** *Let `x` be values of all columns except the edges, with every `n_t` real
+and `>= 0`. There are edges `e` with `(x, e)` in the uncut relaxed-edge text iff there are flows `f` with `(x, f)` in the grouped text. In
+particular both texts have the same optimal value.*
+
+*Proof.* The rows and bounds that read neither are common, so only the assignment rows matter.
+
+*From edges to flows.* Put `f_K_S = sum_{t in K, rho in S} e_rho_t`. Summing `in_t` over `K` gives the parentage row, because every slot that holds
+`t` lies in one group. Summing the capacity rows (or, for an optional root slot with one candidate, its column bound) over `S` gives the capacity
+row, because every candidate of a slot of `S` lies in a child group that `S` holds. A blocked slot is its own group, so its conflict row is the same
+sum. The column bounds of the edges and the capacity of each slot give the bound of `f_K_S`.
+
+*From flows to edges.* Let `N_K = sum_{t in K} n_t` and `F_S = sum_K f_K_S`. The capacity row lets us pick occupancies `a_rho >= 0`, `rho in S`, with sum `F_S`
+and `a_rho <= n_owner(rho)` (1 for a root), with equality when the slots are required. Put `e_rho_t = f_K_S (n_t / N_K) (a_rho / F_S)`, and 0 where `N_K` or
+`F_S` is 0. The edge exists: some slot of `S` holds `t`, and all slots of `S` have the same candidates. Summing over the slots of `t` gives
+`(n_t / N_K) sum_S f_K_S = n_t`. Summing over the candidates of `rho` gives `(a_rho / F_S) sum_K f_K_S = a_rho`, so the capacity and conflict rows hold.
+`e_rho_t <= min(a_rho, n_t) <= min(U_owner(rho), U_t)` gives the column bound. QED
+
+**Theorem G (the grouped stage keeps every certificate sound).**
+
+1. *Its bound is a bound of the node.* Every physical build of the node lifts into the integer text (Theorem L), so into the relaxed-edge text, so by the
+   first half of Lemma G into the grouped text with the same objective. Theorem B then applies to the grouped text word for word: same padded rows, same
+   objective frame, same qualification, same second opinion on the same text.
+2. *Its witness is a physical build.* An integral flow is expanded to edges (`GroupedSlots.expand`), and the result is decoded, validated and scored exactly
+   like any other point. The proof does not rest on the expansion: one that fails leaves the node to the texts of section 7. A point the validator
+   rejects is not cut out of anything; the node goes on without it.
+3. *It proves no emptiness.* An Infeasible verdict of the grouped text is discarded. Theorem I still rests on the relaxed-edge and integer texts alone.
+   By Lemma G nothing would be lost on paper by accepting it. In floating point something is: ledger case
+   `F04-near-cap-min-ergonomics-gap-2e-20` has a build within 2e-20 of its cap, and HiGHS calls its grouped text Infeasible under two seeds.
+4. *It is accepted only when it moves the search on.* A `split` carries no bound (Proposition F1'). A settled optimum is returned when its bound closes the
+   node (within `tau` of the incumbent or of the node's build) or the node can still be split (`usefulBound`). Otherwise the later texts may still prove a
+   tighter bound, so they are solved. A disagreement, a withheld proof or an inconclusive solve is a fallback too.
+5. *What it found counts against the later texts.* Its verified build, and a qualified point of its first opinion, veto a later Infeasible (G2; by Lemma G the
+   point is one of the relaxed-edge text). A verified build whose exact score is above the settled bound of a later text, by more than the
+   shortfall limit of section 5, refutes that bound: the node is `unresolved`, and no bound is published. This only withholds certificates.
+
+So S.1 to S.5 hold as stated, with "a text of the node" ranging over three texts instead of two. No native assumption is added. A1 and A3 are now also
+read for the grouped texts, which are different inputs to the same solver; the evidence that HiGHS does not fail more often on them is in the stage 3 note,
+and it is evidence, not proof.
+
+**Completeness.** The stage loses no certificate the later texts would have reached, time apart: every case in which it does not return falls through to
+them. Time can be lost: a node whose grouped text does not settle has spent those solves.
+
+**Order of solves.** The grouped text is the first text of a node, so it is the one prefetched on a pool (`firstText`). That changes when a solve
+starts, not what it returns.
