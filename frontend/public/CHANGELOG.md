@@ -2,6 +2,14 @@
 
 All notable changes to the Tarkov Weapon Mod Optimizer.
 
+## [v3.6.5] — 2026-12-27
+
+### Fixed
+- **Much cheaper builds when stats tie**: With the price weight at 0, such as the "Recoil" and "Ergo" buttons, many builds have equally good stats, and the optimizer could return any of them. It now picks the cheaper one. An MP5 with only recoil weighted went from about 1.44 million to 105,000 roubles at the same recoil. With either button, more than half of the guns get a cheaper build. The stat you asked for is never worse, but the other one can change. With TrueErgo on, some of these requests take longer, usually a second or two and up to about 10 seconds. Sweet Spot is unchanged.
+
+### Changed
+- **Fuller Explore curves with TrueErgo**: On the largest guns (the AK and M4 families), Explore with TrueErgo or Prevent Overswing now uses Precise mode when precision is set to Auto. Far fewer curves stop at the 60 second limit with points missing, and most finish sooner. An AKMN curve that used to stop with 2 points now shows 10 in about 40 seconds. A few curves take longer, and devices with one or two processor cores see little difference.
+
 ## [v3.6.4] — 2026-12-27
 
 ### Fixed
