@@ -282,11 +282,12 @@ test('real pool workers (worker_threads): a cancel during the solves of a slow T
   const { acquireNativePool, configureNativePool, nativePoolStats, shutdownNativePool } = await import('../../src/solver/native/pool');
   const snapshot = JSON.parse(readFileSync(snapshotPath, 'utf8')) as { guns: { id: string; shortName: string }[]; mods: unknown[] };
   const lookup = buildItemLookup(snapshot.guns as never, snapshot.mods as never);
-  const akms = snapshot.guns.find(g => g.shortName === 'AKMS') as { id: string };
+  // About 40 s of native work on one weight leaf at these weights (docs/stage3/precise-grouped-slots.md).
+  const slow = snapshot.guns.find(g => g.shortName === 'AK-103') as { id: string };
   const isAmmo = (id: string): boolean => !Object.hasOwn(lookup, id);
   const params: SolveParams = {
-    weaponId: akms.id, itemLookup: lookup, compatibilityMap: buildCompatibilityMap(akms.id, lookup), physicalOptions: { isAmmo },
-    ergoWeight: 1, recoilWeight: 1, priceWeight: 0.1, fleaAvailable: true, playerLevel: 50, useTrueErgo: true,
+    weaponId: slow.id, itemLookup: lookup, compatibilityMap: buildCompatibilityMap(slow.id, lookup), physicalOptions: { isAmmo },
+    ergoWeight: 1, recoilWeight: 1e-4, priceWeight: 1e-4, fleaAvailable: true, playerLevel: 50, useTrueErgo: true,
     traderLevels: { prapor: 4, skier: 4, peacekeeper: 4, mechanic: 4, jaeger: 4, ref: 4 },
   };
   configureNativePool({ size: 3 });

@@ -6,8 +6,9 @@ import type { SolveFn } from '../../src/solver/physical/nativeSolve';
 
 /**
  * The pinned solve, with every slot-edge column (`e_*`) of its primal answer raised to at least 1 on the first `times` calls: an integer point that
- * puts more children in a slot than the slot holds, which the decoder cannot place, so the pipeline rejects it and cuts it out. The status, the bound
- * and the readback are the real ones, so the solve stays qualified.
+ * puts more children in a slot than the slot holds, which the decoder cannot place, so the pipeline rejects it and cuts it out. A grouped flow (`gf_*`)
+ * is raised by 1: it expands to no placement, so the pipeline moves on to the ungrouped text. The status, the bound and the readback are the real ones,
+ * so the solve stays qualified.
  */
 export function overfillEdges(times = Number.POSITIVE_INFINITY): SolveFn & { calls: () => number } {
   let calls = 0;
@@ -17,6 +18,7 @@ export function overfillEdges(times = Number.POSITIVE_INFINITY): SolveFn & { cal
     const colValues = Float64Array.from(real.colValues);
     real.colNames.forEach((name, j) => {
       if (name.startsWith('e_')) colValues[j] = Math.max(1, Math.round(colValues[j]));
+      else if (name.startsWith('gf_')) colValues[j] = Math.round(colValues[j]) + 1;
     });
     return { ...real, colValues };
   };

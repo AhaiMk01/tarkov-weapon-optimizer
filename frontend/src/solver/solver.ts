@@ -430,8 +430,8 @@ function buildResponse(
 // Precise
 // ---------------------------------------------------------------------------------------------
 
-async function solveExact(params: SolveParams, guard: RuntimeGuard, assembly: Assembly): Promise<Detailed> {
-  const result = await solvePrecise({ params, guard });
+async function solveExact(params: SolveParams, guard: RuntimeGuard, assembly: Assembly, payoffEndpoint: boolean): Promise<Detailed> {
+  const result = await solvePrecise({ params, guard, payoffEndpoint });
   const { outcome, summary } = result;
   if (result.kind !== 'build') return noBuildResponse(assembly, outcome, preciseOptimization(summary, outcome));
   const { best } = result;
@@ -459,7 +459,7 @@ async function solveApproximate(params: SolveParams, guard: RuntimeGuard, assemb
 // Request driver
 // ---------------------------------------------------------------------------------------------
 
-/** `payoffEndpoint`: this solve is one endpoint of a payoff table (`FastContext.payoffEndpoint`), not a request of its own. */
+/** `payoffEndpoint`: this solve is one endpoint of a payoff table (`payoffEndpoint` of `PreciseContext` and `FastContext`), not a request of its own. */
 async function solveDetailed(input: SolveParams, { payoffEndpoint = false }: { payoffEndpoint?: boolean } = {}): Promise<Detailed> {
   const guard = guardOfParams(input);
   const now = guard.now;
@@ -512,6 +512,6 @@ async function solveDetailed(input: SolveParams, { payoffEndpoint = false }: { p
   const midStop = guardStop(guard);
   if (midStop !== null) return unstarted(guardObservation(midStop), idealPoint);
   const assembly: Assembly = { precisionRequest, start, now, idealPoint, singleCopy };
-  const detailed = await (params.preciseMode ? solveExact(params, guard, assembly) : solveApproximate(params, guard, assembly, payoffEndpoint));
+  const detailed = await (params.preciseMode ? solveExact(params, guard, assembly, payoffEndpoint) : solveApproximate(params, guard, assembly, payoffEndpoint));
   return payoff === undefined ? detailed : { ...detailed, payoff };
 }

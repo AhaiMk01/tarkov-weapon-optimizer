@@ -175,7 +175,7 @@ test('three solves that all disagree: no certificate (two agreeing solves are ne
   assert.equal(outcome.physical_certificate, 'feasible');
   assert.equal(outcome.reason, PUBLIC_REASONS.requiredProofPrerequisiteUnavailable);
   assert.equal(outcome.termination, 'optimal', 'every native search finished; only the certificate is withheld');
-  assert.equal(summary.telemetry.unsettledDisagreements, 1);
+  assert.equal(summary.telemetry.unsettledDisagreements, 2, 'the grouped text, then the relaxed text');
   assert.equal(summary.bounds.upper, null, 'G1: no two solves agreed, so no checked bound exists and none is published');
   assert.equal(summary.bounds.gap, null);
   assert.ok(summary.bounds.lower !== null && summary.bounds.lower <= 25, 'the lower bound is the verified build');
@@ -278,7 +278,7 @@ test('every seed inconclusive: the request never throws; it is unresolved with t
   assert.equal(result.outcome.status, 'incomplete');
   assert.equal(result.outcome.reason, PUBLIC_REASONS.requiredProofPrerequisiteUnavailable);
   assert.equal(result.summary.telemetry.inconclusiveSolves, solve.seeds.length, 'every solve was inconclusive');
-  assert.ok(solve.seeds.length <= 2 * PRECISE_RANDOM_SEEDS.length, 'a bounded number of tries: the relaxed text and the integer text, each over the seed list');
+  assert.ok(solve.seeds.length <= 3 * PRECISE_RANDOM_SEEDS.length, 'a bounded number of tries: the grouped, the relaxed and the integer text, each over the seed list');
   // An infeasible request whose solves are all inconclusive is not proved empty either.
   const capped = await solvePrecise({ params: paramsOf(lookup, { maxPrice: 1 }), deadline: FAR(), solve: inconclusiveOn([...PRECISE_RANDOM_SEEDS]) });
   assert.notEqual(capped.kind, 'empty');

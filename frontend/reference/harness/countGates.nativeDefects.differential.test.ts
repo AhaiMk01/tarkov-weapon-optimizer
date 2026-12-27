@@ -270,7 +270,7 @@ test('relaxation must agree: an integer-text Infeasible after a FRACTIONAL relax
   // Every relaxed answer gets one slot edge set to 0.5: a fractional relaxation (still a valid bound), so every node falls back to the lying integer text.
   const fractional = (r: NativeResultLike): NativeResultLike => {
     if (r.modelStatus.name !== 'Optimal' || r.colValues === null || r.colNames === null) return r;
-    const j = r.colNames.findIndex(name => /^e_\d+_\d+$/.test(name));
+    const j = r.colNames.findIndex(name => /^(e|gf)_\d+_\d+$/.test(name));
     if (j < 0) return r;
     const colValues = Float64Array.from(r.colValues);
     colValues[j] = 0.5;

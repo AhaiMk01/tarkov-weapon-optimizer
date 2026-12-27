@@ -25,6 +25,13 @@
  * of the integer model; its dual bound is a valid bound either way (a relaxation). A fractional edge, a stop or a rejected point falls back to the integer
  * model of the node. Both texts go through the same qualification and the same second opinion.
  *
+ * Grouped slots before that (`CountModel.groupedSlotRelaxation`): slots with the same candidates share flow columns, about 5,800 to 1,100 columns on a
+ * large gun. The text is the exact projection of the relaxed-edge text (`docs/proofs/count-model.md` section 17), so its bound is as valid, and an integral
+ * flow expands to placements. It is an accelerator only: it may settle or split a node on an optimum, under the same qualification and second opinion.
+ * Anything else, an Infeasible verdict above all, leaves the node to the relaxed-edge and integer texts as if it had never run, except that a verified
+ * build or a point it found still counts. (Ledger case F04-near-cap-min-ergonomics-gap-2e-20: HiGHS calls its grouped text Infeasible under two seeds, and
+ * it has a build.) Payoff endpoints (`PreciseContext.payoffEndpoint`) and MOA floor queries do not use it (`docs/stage3/precise-grouped-slots.md`).
+ *
  * Every request runs through the one spatial search (`search.ts`). A request that reads no TED (no TrueErgo, no Prevent Overswing) has a
  * single root with no weight interval and an exact model, so the search is one node. A TED request starts from the active weight range split
  * at the 3 kg knee and refines nodes until the gap is within the requested tolerance or a limit is reached. The count model carries the weight
@@ -254,6 +261,9 @@ export interface SearchTelemetry {
   /** Node solves tried first with continuous slot-edge counts, and how many of them fell back to the integer model (`edgeIntegrality`). */
   relaxedEdgeSolves: number;
   relaxedEdgeFallbacks: number;
+  /** Node solves tried first with grouped slots, and how many of them left the node to its ungrouped texts. */
+  groupedSlotSolves: number;
+  groupedSlotFallbacks: number;
   /** Solves that reached no verdict (`SolveError`, `PresolveError`, `PostsolveError`): each was followed by the next seed while seeds remained. */
   inconclusiveSolves: number;
   /** Solves of a text made after an inconclusive solve of the same text (retries with the following seeds); 0 when nothing was inconclusive. */
@@ -348,6 +358,12 @@ export interface PreciseContext {
    * `PRECISE_EDGE_INTEGRALITY` ('relaxed-first', decided by the Phase 2.10 measurement).
    */
   edgeIntegrality?: 'relaxed-first' | 'integer';
+  /**
+   * The solve is an endpoint of a payoff table. An endpoint leaves two axes unpriced, so tied optima differ on them, and the table's worst values are
+   * read from the build returned. Grouped slots may return another tied build, which changes the final Sweet Spot answer, so an endpoint is solved
+   * without them (as `FastContext.payoffEndpoint`). Default false.
+   */
+  payoffEndpoint?: boolean;
   /** The split-only shortcut (`leadsOnlyToSplit`); default `PRECISE_SPLIT_SHORTCUT`. A floor query (`stopAtFirstWitness` or `nativeStop`) always uses 'f1'. */
   splitShortcut?: SplitShortcut;
   /**
@@ -489,6 +505,24 @@ export interface Opinion {
   nativeStatus?: string;
 }
 
+/** One LP text of a node, and how a native point of it becomes a point of the node's integer text (`null`: it is none, and only its bound counts). */
+interface NodeText {
+  text: string;
+  lift: (values: ColumnValues) => ColumnValues | null;
+}
+
+const integerText = (model: CountModel, cuts: readonly IntegerNoGood[]): NodeText => ({ text: model.lp(cuts), lift: values => values });
+
+const relaxedEdgeText = (model: CountModel, cuts: readonly IntegerNoGood[]): NodeText => ({
+  text: appendCuts(model.lpRelaxedEdges(), cuts),
+  lift: values => (model.edges.every(edge => Math.abs(values[edge.column] - Math.round(values[edge.column])) <= NATIVE_FEASIBILITY_TOLERANCE) ? values : null),
+});
+
+const groupedSlotText = (model: CountModel): NodeText | null => {
+  const grouped = model.groupedSlotRelaxation();
+  return grouped === null ? null : { text: grouped.text, lift: values => grouped.expand(values, NATIVE_FEASIBILITY_TOLERANCE) };
+};
+
 /**
  * A qualified opinion found a point of its text (G2): an Optimal verdict (always with a point), or a qualified solve of any other status that returned a
  * primal point (a limit stop with a point). Unqualified points prove nothing.
@@ -604,7 +638,8 @@ export async function solvePrecise(context: PreciseContext): Promise<PreciseResu
     nativeSolves: 0, presolveRescues: 0, confirmedInfeasible: 0, provedEmptyNodes: 0, aprioriFathomedNodes: 0, rejectedCandidates: 0,
     readbackChecks: 0, unqualifiedSolves: 0, readbackMs: 0, unqualifiedReasons: [], boundShortfall: 0,
     secondOpinions: 0, thirdOpinions: 0, disagreements: 0, unsettledDisagreements: 0, secondOpinionMs: 0,
-    relaxedEdgeSolves: 0, relaxedEdgeFallbacks: 0, inconclusiveSolves: 0, extraSeedSolves: 0, relaxationChecks: 0, relaxationVetoes: 0, relaxationRescues: 0,
+    relaxedEdgeSolves: 0, relaxedEdgeFallbacks: 0, groupedSlotSolves: 0, groupedSlotFallbacks: 0,
+    inconclusiveSolves: 0, extraSeedSolves: 0, relaxationChecks: 0, relaxationVetoes: 0, relaxationRescues: 0,
     splitOnlyNodes: 0, splitWitnessNodes: 0, columns: 0, rows: 0,
   };
   const moaDependent = isMoaDependent(params);
@@ -676,6 +711,11 @@ export async function solvePrecise(context: PreciseContext): Promise<PreciseResu
   /** A MOA floor query: its first witness ends a node without a second opinion, so nothing is started early for it. */
   const floorQuery = context.stopAtFirstWitness === true || context.nativeStop !== undefined;
   const speculation: Speculation = requests === null || floorQuery ? 'off' : (context.speculation ?? PRECISE_SPECULATION);
+  const groupSlots = relaxEdges && context.payoffEndpoint !== true && !floorQuery;
+  const groupedText = (model: CountModel): NodeText | null => (groupSlots && model.edges.length > 0 ? timed('lpTextMs', () => groupedSlotText(model)) : null);
+  /** The first text `evaluateNative` solves for a node. */
+  const firstText = (model: CountModel): NodeText =>
+    groupedText(model) ?? (relaxEdges && model.edges.length > 0 ? relaxedEdgeText(model, []) : integerText(model, []));
   const prefetchDepth = requests === null || floorQuery ? 0 : Math.max(0, Math.floor(context.prefetchNodes ?? requests.size - 2));
   /** Exactly the options and structured-result requests `solveWithPresolvePolicy` passes for the FIRST solve of a text with this seed (the time limit aside). */
   const earlyStart = (tag: string, lpText: string, seed: number, priority: number): void => {
@@ -690,7 +730,7 @@ export async function solvePrecise(context: PreciseContext): Promise<PreciseResu
     if (speculation === 'unsplittable') return model.exact || node.interval === null;
     return false;
   };
-  /** Start the first solve of an upcoming node (its relaxed-edge text, or its integer text when it has no slot edge), as `evaluateNative` will ask for it. */
+  /** Start the first solve of an upcoming node (`firstText`), as `evaluateNative` will ask for it. */
   const prefetchNode = (node: SearchNode, rank: number): void => {
     const tag = tagOf(node.interval);
     let model = prefetchedModels.get(tag);
@@ -699,8 +739,7 @@ export async function solvePrecise(context: PreciseContext): Promise<PreciseResu
       prefetchedModels.set(tag, model);
     }
     if (model.provedEmpty !== null) return;
-    const lpText = relaxEdges && model.edges.length > 0 ? model.lpRelaxedEdges() : model.lp([]);
-    earlyStart(tag, lpText, PRECISE_RANDOM_SEEDS[0], PRIORITY_PREFETCH + rank);
+    earlyStart(tag, firstText(model).text, PRECISE_RANDOM_SEEDS[0], PRIORITY_PREFETCH + rank);
   };
   /** The search's lookahead (a pool only): abandon the early solves of nodes no longer live, start those of the next `prefetchDepth` upcoming nodes. */
   const lookahead = requests === null ? undefined : (current: SearchNode, upcoming: readonly SearchNode[]): void => {
@@ -752,9 +791,9 @@ export async function solvePrecise(context: PreciseContext): Promise<PreciseResu
   };
 
   /** Judge one solved (Optimal or limit) native answer: decode, validate exactly, score, and check the bound against the build. */
-  const judge = (model: CountModel, lpText: string, result: NativeResult, relaxed: boolean): Opinion => {
+  const judge = (model: CountModel, nodeText: NodeText, result: NativeResult): Opinion => {
     const status = result.modelStatus.name;
-    const assessment = assess(model, lpText, result);
+    const assessment = assess(model, nodeText.text, result);
     const trusted = assessment.qualified;
     // The bound of this solve: its dual bound, qualified or not (unqualified evidence proves nothing), plus the model's proved frame error.
     const evidence = boundEvidenceOf(model.proof, result, assessment);
@@ -767,15 +806,9 @@ export async function solvePrecise(context: PreciseContext): Promise<PreciseResu
     const point = result.colValues !== null;
     const none = (extra: Partial<Opinion> = {}): Opinion => ({ verdict: 'none', evidence, candidate: null, reason: stopReason, finished, point, ...extra });
     if (result.colValues === null) return none();
-    // A relaxed-edge solve whose edges are not integral is no point of the integer model: its bound is still valid (a relaxation), its point is not judged.
-    if (relaxed && model.edges.some(edge => {
-      const j = result.colIndexByName.get(edge.column);
-      const v = j === undefined ? Number.NaN : (result.colValues as Float64Array)[j];
-      return !(Math.abs(v - Math.round(v)) <= NATIVE_FEASIBILITY_TOLERANCE);
-    })) {
-      return qualifiedOptimal ? { verdict: 'optimal', evidence, candidate: null, finished, point } : none();
-    }
-    const values = columnValuesFromStructured(result.colNames, result.colValues);
+    // A relaxed solve whose slot assignment is not integral is no point of the integer model: its bound is still valid (a relaxation), its point is not judged.
+    const values = nodeText.lift(columnValuesFromStructured(result.colNames, result.colValues));
+    if (values === null) return qualifiedOptimal ? { verdict: 'optimal', evidence, candidate: null, finished, point } : none();
     let decoded: ReturnType<typeof decodeFast>;
     try {
       decoded = decodeFast(model, values);
@@ -833,11 +866,11 @@ export async function solvePrecise(context: PreciseContext): Promise<PreciseResu
   };
 
   /** One native solve of a node's text with a given seed, judged. Never cuts. */
-  const opinionOf = async (model: CountModel, lpText: string, seed: number, relaxed: boolean): Promise<Opinion> => {
+  const opinionOf = async (model: CountModel, nodeText: NodeText, seed: number): Promise<Opinion> => {
     telemetry.nativeSolves++;
     let outcome: PolicyOutcome;
     try {
-      outcome = await solveWithPresolvePolicy(lpText, {
+      outcome = await solveWithPresolvePolicy(nodeText.text, {
         options: optionsOf(seed), deadline, now, solve: solveFn, presolve: context.presolve, includeReadback: true,
       });
     } catch (error) {
@@ -863,14 +896,14 @@ export async function solvePrecise(context: PreciseContext): Promise<PreciseResu
       // dominating, declared tolerances, presolve off), so a filtered coefficient can never prove emptiness.
       const deciding = outcome.confirmation ?? outcome.first;
       // The native search finished (it said Infeasible); an unqualified one only has its proof withheld.
-      if (!assess(model, lpText, deciding).qualified) return { verdict: 'none', evidence: null, candidate: null, finished: true, reason: PUBLIC_REASONS.requiredProofPrerequisiteUnavailable };
+      if (!assess(model, nodeText.text, deciding).qualified) return { verdict: 'none', evidence: null, candidate: null, finished: true, reason: PUBLIC_REASONS.requiredProofPrerequisiteUnavailable };
       return { verdict: 'infeasible', evidence: null, candidate: null, finished: true };
     }
     if (outcome.presolveRescue) telemetry.presolveRescues++;
-    if (timing === undefined) return { ...judge(model, lpText, outcome.result, relaxed), nativeStatus: outcome.result.modelStatus.name };
+    if (timing === undefined) return { ...judge(model, nodeText, outcome.result), nativeStatus: outcome.result.modelStatus.name };
     const started = now();
     const readbackBefore = telemetry.readbackMs;
-    const judged = judge(model, lpText, outcome.result, relaxed);
+    const judged = judge(model, nodeText, outcome.result);
     timing.judgeMs += now() - started - (telemetry.readbackMs - readbackBefore);
     return { ...judged, nativeStatus: outcome.result.modelStatus.name };
   };
@@ -880,14 +913,14 @@ export async function solvePrecise(context: PreciseContext): Promise<PreciseResu
    * throw). `next` is the index of the first seed not yet used, where the second opinion starts. When every seed is inconclusive the last (inconclusive)
    * opinion is returned: it proves nothing and its reason is `Required proof prerequisite unavailable`.
    */
-  const firstOpinion = async (model: CountModel, lpText: string, relaxed: boolean, node: SearchNode): Promise<{ opinion: Opinion; next: number }> => {
+  const firstOpinion = async (model: CountModel, nodeText: NodeText, node: SearchNode): Promise<{ opinion: Opinion; next: number }> => {
     // On a pool, the seed the second opinion would start from runs at the same time as this one (`Speculation`); it is read only if `confirm` asks.
     const speculate = speculateFor(model, node);
     for (let i = 0; ; i++) {
       if (i > 0) telemetry.extraSeedSolves++;
       // The solve read now is queued first (it reaches `solve` synchronously), so the early one never takes the lane it needs.
-      const pending = opinionOf(model, lpText, PRECISE_RANDOM_SEEDS[i], relaxed);
-      if (speculate && i + 1 < PRECISE_RANDOM_SEEDS.length) earlyStart(tagOf(node.interval), lpText, PRECISE_RANDOM_SEEDS[i + 1], PRIORITY_SECOND_OPINION);
+      const pending = opinionOf(model, nodeText, PRECISE_RANDOM_SEEDS[i]);
+      if (speculate && i + 1 < PRECISE_RANDOM_SEEDS.length) earlyStart(tagOf(node.interval), nodeText.text, PRECISE_RANDOM_SEEDS[i + 1], PRIORITY_SECOND_OPINION);
       const opinion = await pending;
       if (opinion.inconclusive !== true || i + 1 >= PRECISE_RANDOM_SEEDS.length) return { opinion, next: i + 1 };
     }
@@ -898,7 +931,7 @@ export async function solvePrecise(context: PreciseContext): Promise<PreciseResu
    * (at most `MAX_QUALIFIED_OPINIONS` qualified opinions), then `settleOpinions`. An inconclusive solve is no opinion: it is skipped and the next seed is
    * tried while seeds remain. Seeds that run out before two verdicts agree withhold the certificate (`Required proof prerequisite unavailable`).
    */
-  const confirm = async (model: CountModel, lpText: string, first: Opinion, relaxed: boolean, next: number): Promise<NodeEvaluation<VerifiedBuild>> => {
+  const confirm = async (model: CountModel, nodeText: NodeText, first: Opinion, next: number): Promise<NodeEvaluation<VerifiedBuild>> => {
     // The first-witness policy of a MOA floor query takes the first verified build and stops: no certificate is asked of it, so no second opinion is
     // spent on it (ADR 0013 section 6), and its single solve gives the node no bound (G1). Its reason is the solve's real native stop (F2): a native
     // limit's own reason, or, for a native Optimal, the withheld certificate (the second opinion was not run). An infeasibility verdict of a floor query
@@ -918,7 +951,7 @@ export async function solvePrecise(context: PreciseContext): Promise<PreciseResu
     let lastInconclusive = false;
     for (let i = next; i < PRECISE_RANDOM_SEEDS.length; i++) {
       if (skipped > 0) telemetry.extraSeedSolves++;
-      const opinion = await opinionOf(model, lpText, PRECISE_RANDOM_SEEDS[i], relaxed);
+      const opinion = await opinionOf(model, nodeText, PRECISE_RANDOM_SEEDS[i]);
       lastInconclusive = opinion.inconclusive === true;
       if (lastInconclusive) {
         skipped++;
@@ -959,6 +992,12 @@ export async function solvePrecise(context: PreciseContext): Promise<PreciseResu
     verdict: 'unresolved', evidence: null, candidate: null, exact: model.exact, reason: stop === 'cancelled' ? PUBLIC_REASONS.cancelledByUser : PUBLIC_REASONS.timeLimitReached,
   });
 
+  /** An Infeasible verdict another text of the node refutes. The native searches of an exact node ran to completion; only the infeasibility is withheld. */
+  const vetoed = (model: CountModel): NodeEvaluation<VerifiedBuild> => {
+    telemetry.relaxationVetoes++;
+    return { verdict: 'unresolved', evidence: null, candidate: null, exact: model.exact, reason: PUBLIC_REASONS.requiredProofPrerequisiteUnavailable, finished: model.exact };
+  };
+
   /**
    * "Relaxation must agree" (owner, 2026-10-12; see the header). `integerInfeasible` is the settled Infeasible evaluation of the INTEGER text of a node with
    * `cuts`; the node is infeasible only when the relaxed-edge text with the same cuts is settled Infeasible too. `knownPoint`: the relaxed text with these
@@ -971,15 +1010,13 @@ export async function solvePrecise(context: PreciseContext): Promise<PreciseResu
     // A model with no slot edge: its relaxed-edge text IS its integer text, so the settled verdict already is the relaxation's.
     if (model.edges.length === 0) return integerInfeasible;
     if (knownPoint) {
-      telemetry.relaxationVetoes++;
-      // Both native searches of an exact node ran to completion; only the infeasibility is withheld. An inexact node still needs refining.
-      return { verdict: 'unresolved', evidence: null, candidate: null, exact: model.exact, reason: PUBLIC_REASONS.requiredProofPrerequisiteUnavailable, finished: model.exact };
+      return vetoed(model);
     }
     telemetry.relaxationChecks++;
-    const lpText = timed('lpTextMs', () => appendCuts(model.lpRelaxedEdges(), cuts));
-    const { opinion: first, next } = await firstOpinion(model, lpText, true, node);
+    const nodeText = timed('lpTextMs', () => relaxedEdgeText(model, cuts));
+    const { opinion: first, next } = await firstOpinion(model, nodeText, node);
     if (first.verdict === 'infeasible') {
-      const evaluation = await confirm(model, lpText, first, true, next);
+      const evaluation = await confirm(model, nodeText, first, next);
       if (evaluation.verdict !== 'infeasible') {
         telemetry.relaxationVetoes++;
         if (evaluation.candidate !== null) telemetry.relaxationRescues++;
@@ -990,7 +1027,7 @@ export async function solvePrecise(context: PreciseContext): Promise<PreciseResu
       // An integral relaxed optimum is a point of the integer text: its Infeasible verdict was false. The point is settled like any relaxed optimum, or
       // only splits the node (decision F1).
       telemetry.relaxationRescues++;
-      return splitOnly(model, first, node) ?? confirm(model, lpText, first, true, next);
+      return splitOnly(model, first, node) ?? confirm(model, nodeText, first, next);
     }
     telemetry.relaxationVetoes++;
     if (first.candidate !== null) telemetry.relaxationRescues++;
@@ -1037,49 +1074,42 @@ export async function solvePrecise(context: PreciseContext): Promise<PreciseResu
     return evaluation;
   };
 
+  /**
+   * The settled bound of a grouped text moves the search on: it closes the node (within the tolerance of the incumbent or the node's own build), or the
+   * node can still be split. Any other settled bound would end the request uncertified, where an ungrouped text may still prove a tighter one.
+   */
+  const usefulBound = (evaluation: NodeEvaluation<VerifiedBuild>, node: SearchNode): boolean => {
+    if (!evaluation.exact && node.interval !== null && evaluation.splitAt !== undefined && splitInterval(node.interval, evaluation.splitAt) !== null) return true;
+    const proved = upperBoundExact(evaluation.evidence);
+    if (proved === null) return false;
+    const builds = [node.incumbentExact, evaluation.candidate === null ? null : candidateExact(evaluation.candidate)];
+    return builds.some(score => score !== null && ratCmp(ratSub(proved, score), ratFromDouble(tolerance)) <= 0);
+  };
+
   const evaluateNative = async (model: CountModel, node: SearchNode): Promise<NodeEvaluation<VerifiedBuild>> => {
-    // Relaxed slot edges first: an integral optimum of the relaxation is an optimum of the integer model, judged and confirmed exactly as one, and an
-    // infeasible relaxation leaves the integer model nothing either. Anything else falls back to the integer model of the node.
-    let relaxedRejection: Opinion | null = null;
+    let rejection: Opinion | null = null;
     /**
-     * What the relaxed first try observed that must survive the fallback (defect D1, ADR 0013 section 6): a verified build of the node, or a factual
+     * What the relaxed tries observed that must survive the fallback (defect D1, ADR 0013 section 6): the best verified build of the node, or a factual
      * reason that is not an interrupt (an observed proof-prerequisite failure outranks a coincident interrupt).
      */
     let kept: Opinion | null = null;
-    /**
-     * The relaxed-edge text WITHOUT cuts was solved and did not settle Infeasible (it had a point, or no verdict): an Infeasible verdict of the uncut
-     * integer text cannot be confirmed by it, and solving the same text with the same seeds again would only repeat the answer.
-     */
-    let relaxedUncut = false;
-    if (relaxEdges && model.edges.length > 0) {
-      const lpText = timed('lpTextMs', () => model.lpRelaxedEdges());
-      telemetry.relaxedEdgeSolves++;
-      const { opinion: first, next } = await firstOpinion(model, lpText, true, node);
-      if (first.verdict === 'infeasible') return confirm(model, lpText, first, true, next);
-      if (first.verdict === 'optimal' && first.rejected === undefined && (first.candidate !== null || first.splitAt !== undefined)) {
-        return splitOnly(model, first, node) ?? confirm(model, lpText, first, true, next);
-      }
-      if (first.verdict === 'none' && first.reason === PUBLIC_REASONS.timeLimitReached && first.evidence === null) return unconfirmed(model, first);
-      telemetry.relaxedEdgeFallbacks++;
-      relaxedUncut = true;
-      if (first.rejected !== undefined) relaxedRejection = first;
-      else if (first.candidate !== null || (first.reason !== undefined && !INTERRUPT_REASONS.has(first.reason))) kept = first;
-      // The integer re-solve is a stage of its own: yield so a cancel message is dispatched, then guard. What the relaxed solve observed outranks the
-      // coincident interrupt (section 6): a rejected point (a validation failure), or a verified build and a withheld proof (D1: the build is kept and the
-      // status follows it); the integer model was never solved (unfinished).
-      await guard.yieldMacrotask();
-      const stop = guardStop(guard);
-      if (stop !== null) {
-        if (relaxedRejection !== null) return { ...failed(model, relaxedRejection), finished: false };
-        if (kept !== null) return { ...unconfirmed(model, kept), finished: false };
-        return interrupted(model, stop);
-      }
-    }
-
-    /** The integer model's evaluation, with what the relaxed try kept: the better verified build, and its observed prerequisite failure over an interrupt. */
+    const keep = (seen: Opinion): void => {
+      if (seen.candidate === null && (seen.reason === undefined || INTERRUPT_REASONS.has(seen.reason))) return;
+      kept = { ...seen, candidate: betterCandidate(kept?.candidate ?? null, seen.candidate) };
+    };
+    const keptCandidate = (): Candidate<VerifiedBuild> | null => kept?.candidate ?? null;
+    /** An evaluation with what the relaxed tries kept: the better verified build, and their observed prerequisite failure over an interrupt. */
     const withKept = (evaluation: NodeEvaluation<VerifiedBuild>): NodeEvaluation<VerifiedBuild> => {
       if (kept === null || evaluation.verdict === 'infeasible') return evaluation;
       const candidate = betterCandidate(evaluation.candidate, kept.candidate);
+      // A verified build above the settled bound refutes that bound, however many solves agreed on it.
+      const proved = evaluation.verdict === 'solved' ? upperBoundExact(evaluation.evidence) : null;
+      if (proved !== null && candidate !== null && ratRoundUp(ratSub(candidateExact(candidate), proved)) > boundShortfallLimit(proved, tolerance)) {
+        return {
+          verdict: 'unresolved', evidence: null, candidate, exact: model.exact, reason: PUBLIC_REASONS.requiredProofPrerequisiteUnavailable,
+          finished: model.exact, splitAt: candidate.payload.stats.weight,
+        };
+      }
       const overrides = evaluation.verdict === 'unresolved' && kept.reason === PUBLIC_REASONS.requiredProofPrerequisiteUnavailable
         && (evaluation.reason === undefined || INTERRUPT_REASONS.has(evaluation.reason));
       return {
@@ -1089,6 +1119,69 @@ export async function solvePrecise(context: PreciseContext): Promise<PreciseResu
         ...(evaluation.splitAt === undefined && candidate !== null ? { splitAt: candidate.payload.stats.weight } : {}),
       };
     };
+    /**
+     * The fallback to the node's next text is a stage of its own: yield so a cancel message is dispatched, then guard. What a relaxed try observed
+     * outranks the coincident interrupt (section 6): a rejected point (a validation failure), or a verified build and a withheld proof (D1: the build is
+     * kept and the status follows it); the next text was never solved (unfinished).
+     */
+    const stoppedBeforeNextText = async (): Promise<NodeEvaluation<VerifiedBuild> | null> => {
+      await guard.yieldMacrotask();
+      const stop = guardStop(guard);
+      if (stop === null) return null;
+      if (rejection !== null) return { ...failed(model, rejection), finished: false };
+      if (kept !== null) return { ...unconfirmed(model, kept), finished: false };
+      return interrupted(model, stop);
+    };
+
+    // Grouped slots first: they may only settle or split the node on an optimum. An Infeasible verdict, a disagreement, a withheld proof or a rejected
+    // point leaves the node to the ungrouped texts below.
+    const grouped = groupedText(model);
+    let groupedPoint = false;
+    if (grouped !== null) {
+      telemetry.groupedSlotSolves++;
+      const { opinion: first, next } = await firstOpinion(model, grouped, node);
+      let seen: Opinion = first;
+      if (first.verdict === 'optimal' && first.rejected === undefined && (first.candidate !== null || first.splitAt !== undefined)) {
+        const evaluation = splitOnly(model, first, node) ?? await confirm(model, grouped, first, next);
+        if (evaluation.verdict === 'split' || (evaluation.verdict === 'solved' && usefulBound(evaluation, node))) return evaluation;
+        seen = { ...first, candidate: evaluation.candidate, ...(evaluation.reason === undefined ? {} : { reason: evaluation.reason }) };
+      }
+      if (first.verdict === 'none' && first.reason === PUBLIC_REASONS.timeLimitReached && first.evidence === null) return unconfirmed(model, first);
+      telemetry.groupedSlotFallbacks++;
+      groupedPoint = foundPoint(first);
+      if (first.rejected !== undefined) rejection = first;
+      else keep(seen);
+      const stopped = await stoppedBeforeNextText();
+      if (stopped !== null) return stopped;
+    }
+
+    // Relaxed slot edges next: an integral optimum of the relaxation is an optimum of the integer model, judged and confirmed exactly as one, and an
+    // infeasible relaxation leaves the integer model nothing either. Anything else falls back to the integer model of the node.
+    /**
+     * The relaxed-edge text WITHOUT cuts was solved and did not settle Infeasible (it had a point, or no verdict): an Infeasible verdict of the uncut
+     * integer text cannot be confirmed by it, and solving the same text with the same seeds again would only repeat the answer.
+     */
+    let relaxedUncut = false;
+    if (relaxEdges && model.edges.length > 0) {
+      const nodeText = timed('lpTextMs', () => relaxedEdgeText(model, []));
+      telemetry.relaxedEdgeSolves++;
+      const { opinion: first, next } = await firstOpinion(model, nodeText, node);
+      if (first.verdict === 'infeasible') {
+        // The grouped text is the projection of this one, so a point it found refutes the verdict (G2).
+        if (groupedPoint || keptCandidate() !== null) return withKept(vetoed(model));
+        return withKept(await confirm(model, nodeText, first, next));
+      }
+      if (first.verdict === 'optimal' && first.rejected === undefined && (first.candidate !== null || first.splitAt !== undefined)) {
+        return withKept(splitOnly(model, first, node, [keptCandidate()]) ?? await confirm(model, nodeText, first, next));
+      }
+      if (first.verdict === 'none' && first.reason === PUBLIC_REASONS.timeLimitReached && first.evidence === null) return withKept(unconfirmed(model, first));
+      telemetry.relaxedEdgeFallbacks++;
+      relaxedUncut = true;
+      if (first.rejected !== undefined) rejection = first;
+      else keep(first);
+      const stopped = await stoppedBeforeNextText();
+      if (stopped !== null) return stopped;
+    }
 
     const cuts: IntegerNoGood[] = [];
     for (;;) {
@@ -1098,8 +1191,8 @@ export async function solvePrecise(context: PreciseContext): Promise<PreciseResu
         const stop = guardStop(guard);
         if (stop !== null) return withKept(interrupted(model, stop));
       }
-      const lpText = timed('lpTextMs', () => model.lp(cuts));
-      const { opinion: first, next } = await firstOpinion(model, lpText, false, node);
+      const nodeText = timed('lpTextMs', () => integerText(model, cuts));
+      const { opinion: first, next } = await firstOpinion(model, nodeText, node);
       if (first.rejected !== undefined) {
         // The rejected point is cut out and the node solved again, so the valid builds beside it are still found; only a repeated rejection
         // (or no time to try again) fails the node.
@@ -1112,14 +1205,14 @@ export async function solvePrecise(context: PreciseContext): Promise<PreciseResu
       }
       if (first.verdict === 'none' && first.reason === PUBLIC_REASONS.independentBuildValidationFailed) return withKept(failed(model, first));
       if (first.verdict === 'none') return withKept(unconfirmed(model, first));
-      const split = splitOnly(model, first, node, [kept?.candidate ?? null]);
+      const split = splitOnly(model, first, node, [keptCandidate()]);
       if (split !== null) return withKept(split);
-      const evaluation = await confirm(model, lpText, first, false, next);
+      const evaluation = await confirm(model, nodeText, first, next);
       if (evaluation.verdict !== 'infeasible') return withKept(evaluation);
       // A settled Infeasible of the INTEGER text: only the relaxation can make it the node's verdict. A verified build of the node (kept from the relaxed
       // try; cuts only ever remove rejected points) refutes the agreement, and so does the uncut relaxed text that was already solved without settling
       // Infeasible (production's relaxed-first try: its point, or its lack of a verdict, would only be repeated).
-      const knownPoint = kept?.candidate != null || (cuts.length === 0 && relaxedUncut);
+      const knownPoint = keptCandidate() !== null || (cuts.length === 0 && relaxedUncut);
       return withKept(await relaxationAgrees(model, cuts, evaluation, knownPoint, node));
     }
   };
