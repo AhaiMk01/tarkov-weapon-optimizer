@@ -119,6 +119,7 @@ import type { HighsOptions, NativeResult } from '../native';
 import { guardOfContext } from '../requestGuard';
 import { guardStop } from '../runtimeGuard';
 import type { RuntimeGuard } from '../runtimeGuard';
+import { objectiveWeights } from '../trueErgo';
 import type { ObjectiveAxes } from '../trueErgo';
 import type { ItemLookup, PhysicalClassifiers, SolveParams } from '../types';
 import { preparePhysicalWeapon } from './blueprint';
@@ -399,6 +400,8 @@ export const emptyPreciseTiming = (): PreciseTiming => ({
 // ---------------------------------------------------------------------------------------------
 
 export const DEFAULT_OBJECTIVE_TOLERANCE = 1e-5;
+/** Default Precise tolerance per unit of the largest objective weight, once that exceeds {@link DEFAULT_OBJECTIVE_TOLERANCE} (weights above 50). */
+export const PRECISE_TOLERANCE_PER_WEIGHT = 2e-7;
 /**
  * How far a qualified node's proved upper bound may fall below the exact score of a build verified in that node before the bound is judged
  * WRONG rather than noisy: the larger of the request tolerance and one part in 10^9 of the bound's magnitude (the observed solver noise is
@@ -465,6 +468,18 @@ export function isRequestedTolerance(requested: number | null | undefined): requ
 /** The tolerance as requested; only a missing, non-finite or negative value falls back to the default. */
 export function resolveTolerance(requested: number | null | undefined): number {
   return isRequestedTolerance(requested) ? requested : DEFAULT_OBJECTIVE_TOLERANCE;
+}
+
+/**
+ * The tolerance of a Precise solve (owner decision 2026-12-27, `docs/stage3/precise-weight-tolerance.md`). A valid `objectiveTolerance` is used as
+ * requested. Without one a weighted request gets the larger of {@link DEFAULT_OBJECTIVE_TOLERANCE} and {@link PRECISE_TOLERANCE_PER_WEIGHT} times its
+ * largest weight: the native integrality slack (1e-7, decision 5b) raises a dual bound in proportion to the weight, and at a weight near 100 that
+ * alone passed 1e-5 and withheld the certificate of a proved optimum. A Tchebycheff score is divided by the weight sum, so it keeps the shared default.
+ */
+export function resolvePreciseTolerance(params: Pick<SolveParams, 'objectiveTolerance' | 'useTchebycheff' | 'ergoWeight' | 'recoilWeight' | 'priceWeight'>): number {
+  if (isRequestedTolerance(params.objectiveTolerance) || params.useTchebycheff === true) return resolveTolerance(params.objectiveTolerance);
+  const { e, r, p } = objectiveWeights(params);
+  return Math.max(DEFAULT_OBJECTIVE_TOLERANCE, resolveTolerance(PRECISE_TOLERANCE_PER_WEIGHT * Math.max(e, r, p)));
 }
 
 /**
@@ -633,7 +648,7 @@ export async function solvePrecise(context: PreciseContext): Promise<PreciseResu
   const deadline = guard.deadline;
   const lookup = params.itemLookup;
   const tedRequest = params.useTrueErgo === true || params.preventOverswing === true;
-  const tolerance = resolveTolerance(params.objectiveTolerance);
+  const tolerance = resolvePreciseTolerance(params);
   const telemetry: SearchTelemetry = {
     nativeSolves: 0, presolveRescues: 0, confirmedInfeasible: 0, provedEmptyNodes: 0, aprioriFathomedNodes: 0, rejectedCandidates: 0,
     readbackChecks: 0, unqualifiedSolves: 0, readbackMs: 0, unqualifiedReasons: [], boundShortfall: 0,

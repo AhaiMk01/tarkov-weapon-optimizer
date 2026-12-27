@@ -42,7 +42,7 @@ import type { OptimizeOutcome, StopObservations } from './physical/outcome';
 import { PUBLIC_REASONS } from './physical/reasons';
 import { resolveFastTolerance, solveFast } from './physical/solveFast';
 import type { FastSummary } from './physical/solveFast';
-import { resolveTolerance, solvePrecise } from './physical/solvePrecise';
+import { resolvePreciseTolerance, solvePrecise } from './physical/solvePrecise';
 import type { PreciseSummary } from './physical/solvePrecise';
 import type { PhysicalBuild, PhysicalBuildStats } from './physical/validate';
 
@@ -182,6 +182,9 @@ class PayoffTableError extends Error {
 }
 
 const PAYOFF_WEIGHTS: readonly (readonly [number, number, number])[] = [[100, 0, 0], [0, 100, 0], [0, 0, 100]];
+
+/** The default tolerance the three endpoints of a Precise payoff table are certified under (the coarsest of them). */
+export const PRECISE_PAYOFF_TOLERANCE = Math.max(...PAYOFF_WEIGHTS.map(([ergoWeight, recoilWeight, priceWeight]) => resolvePreciseTolerance({ ergoWeight, recoilWeight, priceWeight })));
 
 /**
  * How the payoff table is computed (docs/stage3/sweet-spot.md). Production: concurrent endpoints. Tests and benchmarks switch with
@@ -470,7 +473,7 @@ async function solveDetailed(input: SolveParams, { payoffEndpoint = false }: { p
   const owned = inspectOwnedItems(input.ownedItems);
   if (!owned.ok) {
     // Before hashing, caching or any model work: nothing resolved, the search never started.
-    return { response: optimizeEnvelope('invalid_owned_items', { precisionRequest, moaDependent, tolerance: input.preciseMode ? resolveTolerance(input.objectiveTolerance) : resolveFastTolerance(input).tolerance, elapsedMs: now() - start }) };
+    return { response: optimizeEnvelope('invalid_owned_items', { precisionRequest, moaDependent, tolerance: input.preciseMode ? resolvePreciseTolerance(input) : resolveFastTolerance(input).tolerance, elapsedMs: now() - start }) };
   }
   // The normalized request: the stash is the validated frozen snapshot, the guard the one clock of every stage below.
   let params: SolveParams = { ...input, precisionRequest, ownedItems: owned.items, guard, timeLimitMs: undefined };
@@ -478,7 +481,7 @@ async function solveDetailed(input: SolveParams, { payoffEndpoint = false }: { p
   const mode = params.preciseMode ? 'precise' : 'fast';
   // Owner decision 2c: Fast installs at most one copy of each part unless the request allows repeats; Precise ignores the option.
   const singleCopy = mode === 'fast' && params.allowRepeatedParts !== true;
-  const tolerance = mode === 'fast' ? resolveFastTolerance(params).tolerance : resolveTolerance(params.objectiveTolerance);
+  const tolerance = mode === 'fast' ? resolveFastTolerance(params).tolerance : resolvePreciseTolerance(params);
   /** A request that stopped before its search started: no build, no proof, the factual cause. */
   const unstarted = (observed: StopObservations, idealPoint?: IdealPoint): Detailed => noBuildResponse(
     { precisionRequest, start, now, idealPoint, singleCopy },

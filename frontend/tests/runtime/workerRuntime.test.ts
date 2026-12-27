@@ -163,6 +163,25 @@ for (const op of OPERATIONS) {
   });
 }
 
+test('an expired Optimize request reports the tolerance it would have been certified under: weights above 50 raise the Precise default', async () => {
+  const toleranceOf = async (request: Partial<OptimizeRequest>): Promise<number> => {
+    const h = harness();
+    const gate = deferred();
+    h.setSolve(async () => { await gate.promise; return { response: cannedResponse(), payoff: null }; });
+    h.receive(optimizeMsg(1));
+    h.receive(optimizeMsg(2, { precise_mode: true, ...request }, T0 + 100));
+    await Promise.resolve();
+    h.clock.t = T0 + 500;
+    gate.release();
+    await h.idle();
+    return (h.resultOf(2) as OptimizeResponse).optimization.tolerance;
+  };
+  assert.equal(await toleranceOf({ ergo_weight: 50, recoil_weight: 50 }), 1e-5);
+  assert.ok(Math.abs(await toleranceOf({ ergo_weight: 0, recoil_weight: 100, price_weight: 0 }) - 2e-5) < 1e-15);
+  assert.equal(await toleranceOf({ ergo_weight: 0, recoil_weight: 100, price_weight: 0, use_tchebycheff: true }), 1e-5);
+  assert.equal(await toleranceOf({ precise_mode: false, ergo_weight: 0, recoil_weight: 100, price_weight: 0 }), 1e-5, 'Fast keeps its own default');
+});
+
 test('the envelopes are null: nothing resolved, no build, no proof, no node, a search that never started', () => {
   const o = optimizeEnvelope('queue_timeout', { precisionRequest: 'auto', moaDependent: true });
   assert.equal(o.status, 'incomplete');

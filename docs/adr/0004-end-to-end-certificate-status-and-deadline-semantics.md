@@ -34,7 +34,7 @@ For augmented Tchebycheff, set `sum = e + r + p || 1` and:
 $$c_e = \frac{e}{\text{sum}\max(z_E-nad_E,1)},\quad c_r = \frac{r}{\text{sum}\max(nad_R-z_R,1)},\quad c_p = \frac{p}{\text{sum}\max(nad_P-z_P,1)}.$$
 Active deviations are $d_E=c_e(z_E-fE)$, $d_R=c_r(fR-z_R)$, $d_P=c_p(fP-z_P)$ for positive respective coefficients; their maximum is zero only when no axis is active.
 $$\text{score} = 0.01(c_efE-c_rfR-c_pfP)-\max_{a\in\text{ActiveAxes}}d_a.$$
-Preserve signed active deviations without an outer zero-clamp; all-zero weights give score zero. Objective values, lower/upper bounds, correction allowances, gaps and the default `1e-5` tolerance share the declared objective frame. Endpoint scales remain those specified in ADR 0001/0012.
+Preserve signed active deviations without an outer zero-clamp; all-zero weights give score zero. Objective values, lower/upper bounds, correction allowances, gaps and the default tolerance share the declared objective frame. The default is `1e-5`; since 2026-12-27 a weighted Precise request with a weight above 50 gets `2e-7` times its largest weight (`docs/adr/amendments/2026-12-27-weight-following-tolerance.md`). Endpoint scales remain those specified in ADR 0001/0012.
 
 ### 3. Proof State, Qualification and Public Status
 
