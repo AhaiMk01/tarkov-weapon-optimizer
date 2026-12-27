@@ -76,6 +76,11 @@ export const MAX_FAST_REJECTIONS = 64;
 
 /** Default tolerance of a Fast TED solve, per unit of summed objective weight: 0.1 points of the weighted axes (0.1 TED at an ergonomics-only weight). */
 export const FAST_TED_TOLERANCE_PER_WEIGHT = 0.1;
+/**
+ * The most price a Fast TED solve may leave on the table, in the objective's price unit (1,000 roubles). A zero weight reaches the solver as a small one, so
+ * that price decides between builds that tie (`api/requestDomain.ts`). 0.1 per unit of weight alone would hide that price.
+ */
+export const FAST_TED_PRICE_TOLERANCE = 1;
 /** Default tolerance of a Fast TED Tchebycheff solve (the final Sweet Spot solve), whose objective is normalized, not weight-scaled. */
 export const FAST_TED_TCHEBYCHEFF_TOLERANCE = 1e-4;
 
@@ -83,7 +88,8 @@ export const FAST_TED_TCHEBYCHEFF_TOLERANCE = 1e-4;
  * The tolerance of a Fast solve and whether it is the Fast TED default (owner decision 2026-10-27, `docs/stage3/fast-ted-tolerance.md`). A request
  * that sets a valid `objectiveTolerance` (`isRequestedTolerance`), and every request that reads no TED, keeps `resolveTolerance` and its capped native
  * gap; Explore sets one on every target (`paramsOfTarget`). A Fast TED request without one gets {@link FAST_TED_TCHEBYCHEFF_TOLERANCE} (Tchebycheff) or
- * {@link FAST_TED_TOLERANCE_PER_WEIGHT} times its summed objective weights (`objectiveWeights`), with the native gap uncapped (`fastTedNativeSolveOptions`).
+ * {@link FAST_TED_TOLERANCE_PER_WEIGHT} times its summed objective weights (`objectiveWeights`), at most {@link FAST_TED_PRICE_TOLERANCE} times a positive
+ * price weight, with the native gap uncapped (`fastTedNativeSolveOptions`).
  *
  * Measured 2026-10-27, pinned snapshot, bench request (e 1, r 1, p 0.1; flea; trader level 4), Fast, 60 s, 172 guns against the shared default:
  * Sweet Spot TrueErgo 1684 s -> 734 s, timeouts 19 -> 3 (each with a build), 8 builds below the shared default's score (at most 3.1e-5 of the
@@ -96,7 +102,8 @@ export function resolveFastTolerance(params: Pick<SolveParams, 'objectiveToleran
   if (!tedRequest || isRequestedTolerance(params.objectiveTolerance)) return { tolerance: resolveTolerance(params.objectiveTolerance), tedDefault: false };
   // The weights the objective reads (defaults, negatives at 0), so the tolerance scales with the score it bounds. A non-finite sum gets the shared default.
   const { e, r, p } = objectiveWeights(params);
-  const ted = params.useTchebycheff === true ? FAST_TED_TCHEBYCHEFF_TOLERANCE : FAST_TED_TOLERANCE_PER_WEIGHT * (e + r + p);
+  const weighted = Math.min(FAST_TED_TOLERANCE_PER_WEIGHT * (e + r + p), p > 0 ? FAST_TED_PRICE_TOLERANCE * p : Infinity);
+  const ted = params.useTchebycheff === true ? FAST_TED_TCHEBYCHEFF_TOLERANCE : weighted;
   return { tolerance: Math.max(resolveTolerance(undefined), resolveTolerance(ted)), tedDefault: true };
 }
 
