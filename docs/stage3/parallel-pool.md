@@ -1,5 +1,7 @@
 # Parallel native solves for Precise: the solve pool (measured)
 
+Since 2026-12-26 Fast solves on the same pool (`fast-grouped-pool.md`). This page describes the pool and its Precise measurements.
+
 Owner-approved production change (2026-10-13), branch `perf/ted-seed-incumbent`, base `1ed02a3` (release PR #43 tip, the split-only shortcut and the
 tolerance/overhead measurement). Goal: the same answers (status, certificate, score, published bounds and the same returned build) with lower wall
 time on the slow TrueErgo guns, where HiGHS's own run is 95 to 97% of a request and second opinions about 38% (`ted-tolerance-and-overhead.md`).
@@ -22,7 +24,7 @@ node count, native solves, second opinions and a hash of the returned build), an
   its event loop stays free: a lane's result is dispatched (and the lane handed its next job) while another lane is still solving, and an
   out-of-band cancel is observed at once. An in-thread lane would block that loop for the length of its solve and serialize the dispatch. Pool
   size 1 is exactly today's path (the in-thread shared instance, no worker, no early solve). Deviation from the brief's "N extra instances": a pool
-  of N is N workers; the in-thread instance is still loaded by whatever else uses it (Fast), and a Precise-only session never loads it.
+  of N is N workers; with a pool neither Precise nor Fast loads the in-thread instance.
 - Default size `min(max(1, hardwareConcurrency - 1), 3)` in a browser; 1 in Node, whose callers (tests, benchmarks) hook the in-thread instance and
   opt in with `configureNativePool({ size })` (bench `--pool <n>`).
 - Feature detection and fallback: no `Worker` in the context, a worker that reports a load error, one that fires an error event before it is ready
@@ -37,7 +39,7 @@ node count, native solves, second opinions and a hash of the returned build), an
   treats as an INCONCLUSIVE solve and moves on to the next seed, like HiGHS's `SolveError` (owner 2026-10-12: retry seeds, never throw). Typed errors
   of a solve (`ModelReadError`, `HighsOptionError`, a `SolverError` from a trap inside the worker) cross the boundary as the same classes, so the
   existing typed-error rules apply unchanged.
-- Workers are created once (on the first Precise request) and reused by every later request.
+- Workers are created once (on the first request) and reused by every later request.
 
 ### Early solves (`frontend/src/solver/physical/speculativeSolves.ts`, wiring in `solvePrecise.ts`, hint in `search.ts`)
 
@@ -193,8 +195,7 @@ isolate and the tsx loader, which a browser worker does not).
 | AKMS | 4 | 10.99 | 133, 133, 191, 64 | 521 | 656 | 5 |
 
 A lane costs what the in-thread instance costs (64 MiB at start, up to about 190 MiB on the largest guns), and the pool multiplies that by the lanes:
-about 0.2 to 0.6 GiB of wasm memory at the default size. Replacing a worker releases its heap. A browser tab with the default pool and an
-in-thread instance loaded by Fast can hold four instances.
+about 0.2 to 0.6 GiB of wasm memory at the default size. Replacing a worker releases its heap.
 
 ## Tests
 

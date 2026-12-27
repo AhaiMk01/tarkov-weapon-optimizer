@@ -231,7 +231,10 @@ export interface FastModel {
    * Fast uses this formulation when no grouped relaxation is available. A fractional edge or a rejected placement falls back to {@link lp}.
    */
   lpRelaxedEdges(): string;
-  /** The smaller slot-flow formulation and its lift back to the original decision columns, when available. */
+  /**
+   * The smaller slot-flow formulation and its lift back to the original decision columns, for a Tchebycheff or TED request whose slots group; else null.
+   * It has the same optimum value, but HiGHS may return a different tied build: a caller that depends on WHICH optimum it gets must not use it.
+   */
   groupedSlotRelaxation(): { text: string; expand: GroupedSlots['expand'] } | null;
   readonly edges: readonly FastEdge[];
   /** Name of the template-count column of an active template, or null. */
@@ -1474,7 +1477,7 @@ export function specializeFast(
     lp: (cuts = []) => appendCuts(lpBase, cuts),
     lpRelaxedEdges: () => (relaxedEdgesText ??= w.toStringRelaxing(new Set(specializer.edges.map(edge => edge.column)))),
     groupedSlotRelaxation: () => {
-      if (resolved.certified || resolved.tchebycheff === null || proved) return null;
+      if (resolved.certified || proved || (resolved.tchebycheff === null && !tedMode)) return null;
       if (grouped !== undefined) return grouped;
       const groups = groupedSlotsOf(blueprint, graph);
       if (!groups) return (grouped = null);

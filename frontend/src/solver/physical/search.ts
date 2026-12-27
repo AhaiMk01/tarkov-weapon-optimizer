@@ -225,7 +225,7 @@ export interface SearchOptions<P> {
   stopAtFirstWitness?: boolean;
   /**
    * A hint, called just before a node is evaluated, with that node and the live nodes that remain in the order the search would take them now (best
-   * first). Precise uses it to start the native solves of upcoming nodes early on a solve pool (`speculativeSolves.ts`). It must not change any
+   * first). Precise and Fast use it to start the native solves of upcoming nodes early on a solve pool (`speculativeSolves.ts`). It must not change any
    * result: the search reads nothing back from it, and the order nodes are evaluated and committed in is the one below, whatever it does.
    */
   lookahead?(current: SearchNode, upcoming: readonly SearchNode[]): void;

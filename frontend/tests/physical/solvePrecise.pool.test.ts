@@ -9,9 +9,7 @@
 // solves of a request never outlive it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { HighsOptions, NativeResult, SolveExtras } from '../../src/solver/native';
-import { AbandonedSolveError } from '../../src/solver/native/pool';
-import type { SolveLanes, SolveTicket } from '../../src/solver/native/pool';
+import type { NativeResult } from '../../src/solver/native';
 import { buildCompatibilityMap } from '../../src/solver/compatibilityMap';
 import { fixedGuard } from '../../src/solver/runtimeGuard';
 import type { ItemLookup, SolveParams } from '../../src/solver/types';
@@ -23,57 +21,11 @@ import { PRECISE_RANDOM_SEEDS, PRECISE_SPECULATION, solvePrecise } from '../../s
 import type { PreciseContext, PreciseResult, Speculation } from '../../src/solver/physical/solvePrecise';
 import { DEADLINE_GRACE_MS } from '../../src/solver/physical/speculativeSolves';
 import { gun, lookupOf, mod, slot, WEAPON } from './lpFixtures';
-import { randomTedWorld, rng } from './randomWorlds';
+import { fakeLanes, hangingLanes } from './fakeLanes';
+import { randomTedWorld } from './randomWorlds';
 
 const [FIRST, SECOND, THIRD] = PRECISE_RANDOM_SEEDS;
 const FAR = (): number => performance.now() + 120_000;
-
-// ---------------------------------------------------------------------------------------------
-// Fake lanes
-// ---------------------------------------------------------------------------------------------
-
-interface FakeLanes extends SolveLanes {
-  started: number;
-  abandoned: number;
-  maxInFlight: number;
-  inFlight: () => number;
-}
-
-/** `size` lanes that run `solve` after a random delay (and hold the answer another random delay), finishing in a random order. Seeded. */
-function fakeLanes(solve: SolveFn, size: number, seed: number, maxDelayMs = 6): FakeLanes {
-  const rand = rng(seed);
-  const delay = (): Promise<void> => new Promise(resolve => setTimeout(resolve, Math.floor(rand() * maxDelayMs)));
-  const running = new Set<object>();
-  const lanes: FakeLanes = {
-    size, started: 0, abandoned: 0, maxInFlight: 0,
-    inFlight: () => running.size,
-    start(lpText: string, options: HighsOptions, extras: SolveExtras): SolveTicket {
-      lanes.started++;
-      const token = {};
-      running.add(token);
-      lanes.maxInFlight = Math.max(lanes.maxInFlight, running.size);
-      let abandon: () => void = () => undefined;
-      const result = new Promise<NativeResult>((resolve, reject) => {
-        let gone = false;
-        abandon = () => { if (!gone) { gone = true; running.delete(token); lanes.abandoned++; reject(new AbandonedSolveError()); } };
-        void (async () => {
-          await delay();
-          if (gone) return;
-          try {
-            const r = await solve(lpText, options, extras);
-            await delay();
-            if (!gone) { gone = true; running.delete(token); resolve(r); }
-          } catch (error) {
-            if (!gone) { gone = true; running.delete(token); reject(error); }
-          }
-        })();
-      });
-      result.catch(() => undefined);
-      return { result, abandon: () => abandon(), promote: () => undefined };
-    },
-  };
-  return lanes;
-}
 
 // ---------------------------------------------------------------------------------------------
 // What must be equal
@@ -205,19 +157,7 @@ test('seeded TrueErgo / Prevent Overswing worlds: the spatial search with early 
 
 test('a cancel while pool solves run terminates every in-flight solve; the request reports the cancel with what it had (section 6 precedence)', async () => {
   const lookup = choice([{ id: 'a', ergo: 10 }, { id: 'b', ergo: 25 }]);
-  // Lanes whose solves never finish on their own: only an abandonment ends them.
-  const tickets: { abandoned: boolean }[] = [];
-  const hanging: SolveLanes = {
-    size: 3,
-    start: () => {
-      const state = { abandoned: false };
-      tickets.push(state);
-      let abandon: () => void = () => undefined;
-      const result = new Promise<NativeResult>((_, reject) => { abandon = () => { state.abandoned = true; reject(new AbandonedSolveError()); }; });
-      result.catch(() => undefined);
-      return { result, abandon: () => abandon(), promote: () => undefined };
-    },
-  };
+  const hanging = hangingLanes(3);
   let cancelled = false;
   const guard = fixedGuard(performance.now() + 60_000, { cancelled: () => cancelled });
   setTimeout(() => { cancelled = true; }, 60);
@@ -226,21 +166,13 @@ test('a cancel while pool solves run terminates every in-flight solve; the reque
   assert.ok(performance.now() - started < 5_000, 'the cancel is observed while the solves run');
   assert.equal(result.kind, 'incomplete');
   assert.equal(result.outcome.reason, PUBLIC_REASONS.cancelledByUser);
-  assert.ok(tickets.length >= 2, 'the first opinion and its early second opinion were running');
-  assert.ok(tickets.every(s => s.abandoned), 'every in-flight solve was terminated');
+  assert.ok(hanging.tickets.length >= 2, 'the first opinion and its early second opinion were running');
+  assert.ok(hanging.tickets.every(s => s.abandoned), 'every in-flight solve was terminated');
 });
 
 test('the deadline backstop: a pool solve still running past the deadline (plus the grace) is terminated and the request reports the time limit', async () => {
   const lookup = choice([{ id: 'a', ergo: 10 }, { id: 'b', ergo: 25 }]);
-  const hanging: SolveLanes = {
-    size: 2,
-    start: () => {
-      let abandon: () => void = () => undefined;
-      const result = new Promise<NativeResult>((_, reject) => { abandon = () => reject(new AbandonedSolveError()); });
-      result.catch(() => undefined);
-      return { result, abandon: () => abandon(), promote: () => undefined };
-    },
-  };
+  const hanging = hangingLanes(2);
   const started = performance.now();
   const result = await solvePrecise({ params: paramsOf(lookup), deadline: performance.now() + 100, lanes: hanging });
   const elapsed = performance.now() - started;

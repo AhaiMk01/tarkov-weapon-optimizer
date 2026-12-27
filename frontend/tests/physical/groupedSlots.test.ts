@@ -3,9 +3,10 @@ import { test } from 'node:test';
 import { buildCompatibilityMap } from '../../src/solver/compatibilityMap';
 import { preparePhysicalWeapon, prepareSubproblemDomain, specializeCount, specializeFast } from '../../src/solver/physical';
 import { nativeSolve, type SolveFn } from '../../src/solver/physical/nativeSolve';
-import { solveFast } from '../../src/solver/physical/solveFast';
+import { resolveFastTolerance, solveFast } from '../../src/solver/physical/solveFast';
 import type { SolveParams } from '../../src/solver/types';
 import { gun, lookupOf, mod, slot, trader, WEAPON } from './fixtures';
+import { randomTedWorld } from './randomWorlds';
 
 const candidates = ['a', 'b'];
 const lookup = lookupOf(
@@ -29,6 +30,55 @@ test('the certified and plain weighted models retain their original placement fo
   const domain = prepareSubproblemDomain(bp, lookup, request);
   assert.equal(specializeCount(bp, domain, request).groupedSlotRelaxation(), null);
   assert.equal(specializeFast(bp, domain, { ...request, useTchebycheff: false }).groupedSlotRelaxation(), null);
+});
+
+test('a weighted TrueErgo or Prevent Overswing request groups its slots; as a payoff endpoint or with its own tolerance (Explore) it does not', async () => {
+  for (const ted of [{ useTrueErgo: true }, { preventOverswing: true }]) {
+    const params: SolveParams = { ...request, ...ted, useTchebycheff: false, idealPoint: undefined };
+    const textsOf = async (payoffEndpoint: boolean, objectiveTolerance?: number) => {
+      const texts: string[] = [];
+      const result = await solveFast({
+        params: { ...params, objectiveTolerance }, payoffEndpoint, deadline: performance.now() + 20_000,
+        solve(lp, options, extras) { texts.push(lp); return nativeSolve(lp, options, extras); },
+      });
+      assert.ok(result.kind === 'build' && result.optimal);
+      return { texts, spend: result.best.stats.spend };
+    };
+    const grouped = await textsOf(false);
+    assert.ok(grouped.texts.length > 0 && grouped.texts.every(lp => /gf_in_/.test(lp)));
+    assert.equal(grouped.spend, 5400);
+    for (const ungrouped of [await textsOf(true), await textsOf(false, 1e-5)]) {
+      assert.ok(ungrouped.texts.length > 0 && ungrouped.texts.every(lp => !/gf_in_/.test(lp)));
+      assert.equal(ungrouped.spend, 5400);
+    }
+  }
+});
+
+test('seeded TED worlds: grouped slots reach the score of the ungrouped model within the tolerance', { timeout: 120_000 }, async t => {
+  let builds = 0;
+  let lifted = 0;
+  for (let k = 1; k <= 80; k++) {
+    const world = randomTedWorld(k);
+    for (const allowRepeatedParts of [false, true]) {
+      const params = { ...world.params, allowRepeatedParts, objectiveTolerance: undefined };
+      const { tolerance } = resolveFastTolerance(params);
+      let groupedTexts = 0;
+      const grouped = await solveFast({
+        params, deadline: performance.now() + 20_000,
+        solve(lp, options, extras) { if (/gf_in_/.test(lp)) groupedTexts++; return nativeSolve(lp, options, extras); },
+      });
+      const ungrouped = await solveFast({ params, payoffEndpoint: true, deadline: performance.now() + 20_000 });
+      const label = `ted world ${k}, repeats ${allowRepeatedParts}`;
+      assert.equal(grouped.kind, ungrouped.kind, label);
+      if (grouped.kind !== 'build' || ungrouped.kind !== 'build') continue;
+      assert.equal(grouped.optimal, ungrouped.optimal, label);
+      assert.ok(Math.abs(grouped.best.score - ungrouped.best.score) <= tolerance, `${label}: ${grouped.best.score} vs ${ungrouped.best.score}`);
+      builds++;
+      if (groupedTexts > 0 && grouped.summary.relaxedEdgeFallbacks < groupedTexts) lifted++;
+    }
+  }
+  t.diagnostic(`${builds} builds, ${lifted} from a lifted grouped solve`);
+  assert.ok(builds > 40 && lifted > 10, 'the worlds exercise the grouped model');
 });
 
 test('default Sweet Spot lifts grouped flows into required slots under each copy policy', async () => {
