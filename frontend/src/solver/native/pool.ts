@@ -2,7 +2,7 @@
  * The native solve pool: N instances of the pinned HiGHS build, each in its own worker, solving independent texts at the same time (owner approval
  * 2026-10-13, `docs/stage3/parallel-pool.md`).
  *
- * Why every lane is a worker. With a pool, the solver worker only orchestrates: every Precise and Fast solve runs in a pool worker and the solver worker's
+ * Why every lane is a worker. With a pool, the solver worker only orchestrates: every Precise solve runs in a pool worker and the solver worker's
  * event loop stays free, so a result from one lane is dispatched (and the lane given its next text) while another lane is still solving, and an
  * out-of-band cancel is observed at once (the in-flight solves are then terminated, `speculativeSolves.ts`). An in-thread lane would block that
  * loop for the length of its solve. Pool size 1 is no pool: the in-thread shared instance (`instance.ts`), exactly as before.
@@ -10,7 +10,7 @@
  * Workers. Browser: a dedicated module Worker nested in the solver worker (`poolWorker.ts`, bundled by Vite as a worker chunk); Node
  * (tests, benchmarks): a `worker_threads` worker running the same file. Every pool worker loads its instance through `loadHighs` with the SHA-256
  * check and the ABI validation; nothing else is ever loaded. When nested workers are unavailable (feature detection) or a pool worker fails to load,
- * the pool is not used and solves run on the in-thread instance (size 1).
+ * the pool is not used and Precise runs on the in-thread instance (size 1).
  *
  * Scheduling. Each solve is a job with a priority (lower first; FIFO within a priority). A lane takes the best queued job when it is idle. A job of
  * priority 0 (a solve the search is waiting for) that finds no idle lane preempts the lane running the least urgent job of priority
@@ -54,8 +54,8 @@ export class AbandonedSolveError extends Error {
 }
 
 /**
- * A job whose worker crashed twice (the first crash is retried on a fresh worker). A `SolverError` (the instance is gone); Precise and Fast treat it as an
- * INCONCLUSIVE solve and move on to the next seed, as they do for HiGHS's `SolveError` (owner, 2026-10-12: retry seeds, never throw), so a crashing
+ * A job whose worker crashed twice (the first crash is retried on a fresh worker). A `SolverError` (the instance is gone); Precise treats it as an
+ * INCONCLUSIVE solve and moves on to the next seed, as it does for HiGHS's `SolveError` (owner, 2026-10-12: retry seeds, never throw), so a crashing
  * pool worker never fails a valid request by itself.
  */
 export class PoolWorkerCrashError extends SolverError {
@@ -73,7 +73,7 @@ export interface SolveTicket {
   promote(priority: number): void;
 }
 
-/** What `solvePrecise` and `solveFast` need from a pool (`speculativeSolves.ts`); the real one is {@link NativePool}, tests inject others. */
+/** What `solvePrecise` needs from a pool (`speculativeSolves.ts`); the real one is {@link NativePool}, tests inject others. */
 export interface SolveLanes {
   /** Solves that can run at the same time. */
   readonly size: number;
@@ -462,7 +462,7 @@ export interface NativePoolConfig {
 let config: NativePoolConfig = {};
 let shared: Promise<NativePool | null> | null = null;
 
-/** Replace the pool configuration; the current pool (if any) is shut down and the next request builds the new one. */
+/** Replace the pool configuration; the current pool (if any) is shut down and the next Precise request builds the new one. */
 export function configureNativePool(next: NativePoolConfig): void {
   void shutdownNativePool();
   config = { ...next };
@@ -475,7 +475,7 @@ export function configuredNativePoolSize(): number {
 
 /**
  * The shared pool, loaded on first use and reused by every later request; `null` when the configured size is 1, when workers are unavailable, or
- * when any worker failed to load (solves then run on the in-thread instance, never on another HiGHS).
+ * when any worker failed to load (Precise then runs on the in-thread instance, never on another HiGHS).
  */
 export function acquireNativePool(): Promise<NativePool | null> {
   if (shared !== null) {

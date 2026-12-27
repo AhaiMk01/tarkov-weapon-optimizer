@@ -32,9 +32,6 @@
  * and every no-good cut, so rejecting one placement never removes another placement with the same group totals. The endpoint solves of a payoff table
  * (`FastContext.payoffEndpoint`) and weighted TED requests with their own tolerance, such as Explore's, keep the ungrouped slots.
  *
- * On a solve pool (`speculativeSolves.ts`, `docs/stage3/parallel-pool.md`) the first solve of the upcoming weight nodes starts early on the idle lanes.
- * The search and its decisions are those of the in-thread run.
- *
  * Every result carries its `outcome` (ADR 0013 section 6, `outcome.ts`). Fast has no proof frame: its native bound is the bound of the
  * approximate model, not a qualified bound of the physical problem, so a Fast result NEVER carries a physical certificate beyond
  * `approximate_optimal`, its upper bound and gap are unknown (null on the wire), and its lower bound is the downward enclosure of the exact
@@ -43,8 +40,6 @@
  */
 
 import type { NativeResult } from '../native';
-import { acquireNativePool, PoolWorkerCrashError } from '../native/pool';
-import type { SolveLanes } from '../native/pool';
 import { guardOfContext } from '../requestGuard';
 import { guardStop } from '../runtimeGuard';
 import type { RuntimeGuard } from '../runtimeGuard';
@@ -59,7 +54,7 @@ import { prepareSubproblemDomain } from './domain';
 import { PhysicalModelError } from './errors';
 import { integerNoGood } from './fastCut';
 import type { IntegerNoGood } from './fastCut';
-import { FAST_PRESOLVE, fastTedNativeSolveOptions, isLimitStatus, NATIVE_FEASIBILITY_TOLERANCE, nativeSolve, nativeSolveOptions, nativeTimeLimitSeconds, solveWithPresolvePolicy } from './nativeSolve';
+import { FAST_PRESOLVE, fastTedNativeSolveOptions, isLimitStatus, NATIVE_FEASIBILITY_TOLERANCE, nativeSolve, nativeSolveOptions, solveWithPresolvePolicy } from './nativeSolve';
 import type { PolicyOutcome, PresolveSetting, SolveFn } from './nativeSolve';
 import { axesOfStats } from './objective';
 import { classifyOptimize, isMoaDependent, observationsOfReason } from './outcome';
@@ -72,8 +67,6 @@ import type { NodeEvaluation, SearchInterval, SearchNode } from './search';
 import type { SpecializeRequest } from './specialize';
 import { specializeFast } from './specializeFast';
 import type { FastModel } from './specializeFast';
-import { PRIORITY_NEEDED, PRIORITY_PREFETCH, RequestSolves, SolveInterrupted } from './speculativeSolves';
-import type { SpeculationStats } from './speculativeSolves';
 import { DEFAULT_MAX_SPATIAL_NODES, getPhysicalBlueprint, isRequestedTolerance, PRECISE_RANDOM_SEEDS, resolveTolerance, rootIntervals } from './solvePrecise';
 import { preparePhysicalValidator } from './validate';
 import type { PhysicalBuild, PhysicalBuildStats } from './validate';
@@ -122,9 +115,8 @@ export interface FastSummary {
   /** Native solves made (the first of every node, one per cut, and one per seed retried after an inconclusive solve). */
   nativeSolves: number;
   /**
-   * Solves that reached no verdict (`SolveError`, `PresolveError`, `PostsolveError` on a text HiGHS read: `nativeSolve.ts`; or a pool worker that crashed
-   * twice on it). Each is retried with the next seed of `PRECISE_RANDOM_SEEDS` while seeds remain (owner, 2026-10-12: retry seeds, never throw); when
-   * they run out the node is unresolved.
+   * Solves that reached no verdict (`SolveError`, `PresolveError`, `PostsolveError` on a text HiGHS read: `nativeSolve.ts`). Each is retried with the next
+   * seed of `PRECISE_RANDOM_SEEDS` while seeds remain (owner, 2026-10-12: retry seeds, never throw); when they run out the node is unresolved.
    */
   inconclusiveSolves: number;
   /** Points a cut removed: decoded to no tree, or rejected by the validator. */
@@ -160,8 +152,6 @@ export interface FastSummary {
    * optimum is then not trusted: a finished search reports `feasible`, never `approximate_optimal`.
    */
   numericRisk: boolean;
-  /** On a solve pool: the lanes used and the early solves started, used and abandoned (not counted in `nativeSolves`). Absent without a pool. */
-  pool?: { lanes: number } & SpeculationStats;
 }
 
 /**
@@ -192,13 +182,8 @@ export interface FastContext {
   /** Without a `guard`: absolute deadline on the `now` clock, milliseconds (no cancel source). One of `guard` and `deadline` is required. */
   deadline?: number;
   now?: () => number;
-  /** Native solve, injectable for tests. An injected `solve` runs without a pool unless `lanes` is given too. */
+  /** Native solve, injectable for tests. */
   solve?: SolveFn;
-  /**
-   * The solve pool, as in `PreciseContext.lanes`. Default: the shared pool of the context (`acquireNativePool`) when `solve` is not injected; `null`
-   * forces the in-thread path. A pool of one lane is no pool.
-   */
-  lanes?: SolveLanes | null;
   /**
    * This solve is one endpoint of a Sweet Spot payoff table. Endpoint weights leave the other axes unpriced, so tied optima differ on them, and the
    * table's worst values are read from the build returned. The grouped model may return another tied build, which changes the final Sweet Spot answer,
@@ -299,69 +284,25 @@ export async function solveFast(context: FastContext): Promise<FastResult> {
   /**
    * A weighted TED request groups its slots only at the default tolerance. With very uneven weights (Explore: 1e-4 / 1 / 1e-4) HiGHS reports a wrong
    * optimum on the grouped text more often: 17 of 96 seeded solves against 1 of 96 ungrouped, by up to 4e-4. That is far below the default TED
-   * tolerance and above the 1e-5 Explore asks for (`docs/stage3/fast-grouped-pool.md`).
+   * tolerance and above the 1e-5 Explore asks for (`docs/stage3/fast-grouped-slots.md`).
    */
   const groupSlots = context.payoffEndpoint !== true && (tedDefault || params.useTchebycheff === true);
-  const groupedOf = (model: FastModel): ReturnType<FastModel['groupedSlotRelaxation']> => (groupSlots ? model.groupedSlotRelaxation() : null);
-  const lanes = context.lanes !== undefined ? context.lanes : context.solve === undefined ? await acquireNativePool() : null;
-  const requests = lanes !== null && lanes.size >= 2 ? new RequestSolves(lanes, guard, context.solve ?? nativeSolve) : null;
-  const solveFn = requests?.solve ?? context.solve ?? nativeSolve;
-
-  /** Models built early for {@link lookahead}, by node id; `evaluate` takes them (the same deterministic model). */
-  const earlyModels = new Map<number, FastModel>();
-  /** Start the first solve of a node early, with exactly the text and options `evaluate` will ask for. */
-  const startEarly = (solves: RequestSolves, node: SearchNode, priority: number): void => {
-    if (earlyModels.has(node.id) || guardStop(guard) !== null) return;
-    const model = modelOf(node.interval);
-    earlyModels.set(node.id, model);
-    if (model.provedEmpty !== null) return;
-    const text = relaxEdges && model.edges.length > 0 ? groupedOf(model)?.text ?? model.lpRelaxedEdges() : model.lp();
-    solves.prefetch(String(node.id), text, { ...options, presolve, time_limit: nativeTimeLimitSeconds(deadline - now()) }, {}, priority);
-  };
-  /**
-   * The search's lookahead (a pool only): drop the early work of nodes no longer live, then fill the lanes with the next nodes. The current node starts
-   * first, so it does not wait for the models of the others to be built.
-   */
-  const lookahead = requests === null ? undefined : (current: SearchNode, upcoming: readonly SearchNode[]): void => {
-    const live = new Set([current.id, ...upcoming.map(node => node.id)]);
-    requests.abandonWhere(tag => !live.has(Number(tag)));
-    for (const id of earlyModels.keys()) if (!live.has(id)) earlyModels.delete(id);
-    startEarly(requests, current, PRIORITY_NEEDED);
-    upcoming.slice(0, requests.size - 1).forEach((node, rank) => startEarly(requests, node, PRIORITY_PREFETCH + rank));
-  };
+  const solveFn = context.solve ?? nativeSolve;
 
   /**
    * One native solve of a text under the presolve policy, retried with the next seed of `PRECISE_RANDOM_SEEDS` while HiGHS reaches no verdict (an
    * inconclusive `SolveError` and kin; owner, 2026-10-12: retry seeds, never throw). The first try keeps the default seed. When every seed is
    * inconclusive the last outcome is returned (`unresolved`, cause `inconclusive`): the caller treats it as a node that proved nothing.
-   *
-   * On a pool, a worker that crashed twice on the solve is an inconclusive solve, and a solve stopped by a cancel or the deadline backstop is
-   * `interrupted`.
    */
-  type TextOutcome = PolicyOutcome | { kind: 'interrupted'; stop: 'cancelled' | 'deadline' };
-  const solveOnce = async (text: string, seedIndex: number): Promise<TextOutcome> => {
-    try {
-      return await solveWithPresolvePolicy(text, { options: seedIndex === 0 ? options : { ...options, random_seed: PRECISE_RANDOM_SEEDS[seedIndex] }, deadline, now, solve: solveFn, presolve });
-    } catch (error) {
-      if (error instanceof PoolWorkerCrashError) return { kind: 'unresolved', cause: 'inconclusive', first: null, detail: error.message };
-      if (error instanceof SolveInterrupted) return { kind: 'interrupted', stop: error.stop };
-      throw error;
-    }
-  };
-  const solveText = async (text: string): Promise<TextOutcome> => {
+  const solveText = async (text: string): Promise<PolicyOutcome> => {
     for (let i = 0; ; i++) {
-      const outcome = await solveOnce(text, i);
+      const outcome = await solveWithPresolvePolicy(text, { options: i === 0 ? options : { ...options, random_seed: PRECISE_RANDOM_SEEDS[i] }, deadline, now, solve: solveFn, presolve });
       summary.nativeSolves++;
       if (outcome.kind !== 'unresolved' || outcome.cause !== 'inconclusive') return outcome;
       summary.inconclusiveSolves++;
       if (i + 1 >= PRECISE_RANDOM_SEEDS.length) return outcome;
     }
   };
-
-  /** A node whose evaluation a cancel or the deadline stopped before it had an answer. */
-  const stoppedNode = (model: FastModel, stop: 'cancelled' | 'deadline'): NodeEvaluation<FastVerifiedBuild> => ({
-    verdict: 'unresolved', evidence: null, candidate: null, exact: model.exact, reason: stop === 'cancelled' ? PUBLIC_REASONS.cancelledByUser : PUBLIC_REASONS.timeLimitReached,
-  });
 
   /**
    * Judge one native answer of a node: decode it, validate the build exactly and score it. Returns the node's evaluation, or `reject` when the point
@@ -421,18 +362,16 @@ export async function solveFast(context: FastContext): Promise<FastResult> {
    * has every edge integral and validates is a verified build of the node: it is returned as the node's witness with the stop's reason, as the integer
    * model's own limit stop would be (ADR 0013 section 6; the Fast side of defect D1). Anything else (a fractional edge, a limit stop with no primal or
    * no verified build) returns `null` and the caller solves the integer model as before; a point that must be cut returns `rejected` (the caller
-   * solves the integer model too, but the observed rejection outranks a coincident interrupt, ADR 0013 section 6). Only the deadline and a cancel are
-   * final.
+   * solves the integer model too, but the observed rejection outranks a coincident interrupt, ADR 0013 section 6). Only the deadline is final.
    */
   type RelaxedTry = NodeEvaluation<FastVerifiedBuild> | { rejected: BoundEvidence | null } | null;
   const tryRelaxedEdges = async (model: FastModel): Promise<RelaxedTry> => {
     if (model.edges.length === 0) return null;
-    const grouped = groupedOf(model);
+    const grouped = groupSlots ? model.groupedSlotRelaxation() : null;
     const outcome = await solveText(grouped?.text ?? model.lpRelaxedEdges());
     summary.relaxedEdgeSolves++;
-    if (outcome.kind === 'interrupted') return stoppedNode(model, outcome.stop);
     if (outcome.kind === 'unresolved') {
-      if (outcome.cause === 'deadline') return stoppedNode(model, 'deadline');
+      if (outcome.cause === 'deadline') return { verdict: 'unresolved', evidence: null, candidate: null, exact: model.exact, reason: PUBLIC_REASONS.timeLimitReached };
       summary.relaxedEdgeFallbacks++;
       return null;
     }
@@ -472,8 +411,7 @@ export async function solveFast(context: FastContext): Promise<FastResult> {
   };
 
   const evaluate = async (node: SearchNode): Promise<NodeEvaluation<FastVerifiedBuild>> => {
-    const model = earlyModels.get(node.id) ?? modelOf(node.interval);
-    earlyModels.delete(node.id);
+    const model = modelOf(node.interval);
     measure(model);
     if (model.provedEmpty !== null) {
       requestReasons ??= model.provedEmpty.reasons;
@@ -488,7 +426,7 @@ export async function solveFast(context: FastContext): Promise<FastResult> {
       const stop = guardStop(guard);
       if (stop !== null) {
         if (relaxed !== null) return { verdict: 'failed', evidence: relaxed.rejected, candidate: null, exact: model.exact, reason: PUBLIC_REASONS.independentBuildValidationFailed, finished: false };
-        return stoppedNode(model, stop);
+        return { verdict: 'unresolved', evidence: null, candidate: null, exact: model.exact, reason: stop === 'cancelled' ? PUBLIC_REASONS.cancelledByUser : PUBLIC_REASONS.timeLimitReached };
       }
     }
     const cuts: IntegerNoGood[] = [];
@@ -498,13 +436,13 @@ export async function solveFast(context: FastContext): Promise<FastResult> {
         // A re-solve after a rejected point is a stage of its own: yield so a cancel message is dispatched, then guard.
         await guard.yieldMacrotask();
         const stop = guardStop(guard);
-        if (stop !== null) return stoppedNode(model, stop);
+        if (stop !== null) {
+          return { verdict: 'unresolved', evidence: null, candidate: null, exact: model.exact, reason: stop === 'cancelled' ? PUBLIC_REASONS.cancelledByUser : PUBLIC_REASONS.timeLimitReached };
+        }
       }
       const outcome = await solveText(model.lp(cuts));
-      if (outcome.kind === 'interrupted') return stoppedNode(model, outcome.stop);
       if (outcome.kind === 'unresolved') {
-        if (outcome.cause === 'deadline') return stoppedNode(model, 'deadline');
-        return { verdict: 'unresolved', evidence: null, candidate: null, exact: model.exact, reason: PUBLIC_REASONS.requiredProofPrerequisiteUnavailable };
+        return { verdict: 'unresolved', evidence: null, candidate: null, exact: model.exact, reason: outcome.cause === 'deadline' ? PUBLIC_REASONS.timeLimitReached : PUBLIC_REASONS.requiredProofPrerequisiteUnavailable };
       }
       if (outcome.kind === 'infeasible') return { verdict: 'infeasible', evidence: null, candidate: null, exact: model.exact };
       const judged = judge(model, outcome.result);
@@ -530,17 +468,10 @@ export async function solveFast(context: FastContext): Promise<FastResult> {
     roots = rootIntervals(weight.lo, weight.hi, params.maxWeight);
   }
   const maxNodes = tedRequest ? Math.max(0, Math.floor(params.maxSpatialNodes ?? DEFAULT_MAX_SPATIAL_NODES)) : Number.POSITIVE_INFINITY;
-  let search: Awaited<ReturnType<typeof runSpatialSearch<FastVerifiedBuild>>>;
-  try {
-    search = await runSpatialSearch<FastVerifiedBuild>({
-      roots, evaluate, tolerance, maxNodes, now, deadline, guard, ...(lookahead === undefined ? {} : { lookahead }),
-      aprioriBound: interval => (objective === null ? null : aprioriScoreBound(objective.weights, objective.tchebycheff?.ideal ?? null, useTrueErgo, interval)),
-    });
-  } finally {
-    // Nothing started early outlives the request.
-    requests?.abandonAll();
-    if (requests !== null) summary.pool = { lanes: requests.size, ...requests.stats };
-  }
+  const search = await runSpatialSearch<FastVerifiedBuild>({
+    roots, evaluate, tolerance, maxNodes, now, deadline, guard,
+    aprioriBound: interval => (objective === null ? null : aprioriScoreBound(objective.weights, objective.tchebycheff?.ideal ?? null, useTrueErgo, interval)),
+  });
   summary.nodes = tedRequest ? search.nodes : 0;
   summary.aprioriFathomedNodes = search.aprioriFathomed;
   summary.modelBound = Number.isFinite(search.upperBound) ? search.upperBound : null;

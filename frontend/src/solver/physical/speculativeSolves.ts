@@ -1,10 +1,9 @@
 /**
- * Speculative native solves of one request, Precise or Fast, on a solve pool (`native/pool.ts`; owner approval 2026-10-13,
- * `docs/stage3/parallel-pool.md`).
+ * Speculative native solves of one Precise request on a solve pool (`native/pool.ts`; owner approval 2026-10-13, `docs/stage3/parallel-pool.md`).
  *
  * The rule that keeps results identical. The search, the opinions and their settlement run EXACTLY as without a pool, one solve after the other, in the
  * same order and with the same decisions. The pool only changes WHEN a solve's answer is computed: a solve the pipeline is likely to ask for soon (the
- * second opinion of a Precise node, the first solve of the next live node) is started early on an idle lane (`prefetch`), and when the pipeline asks for it
+ * second opinion of a node, the first opinion of the next live node) is started early on an idle lane (`prefetch`), and when the pipeline asks for it
  * (`solve`), the answer of that early solve is handed over instead of solving again. Nothing is ever decided from a solve the sequential pipeline
  * would not have made: an early answer is read only when the pipeline asks for exactly that text with exactly those options, and an early solve the
  * pipeline never asks for is abandoned unread. So the opinions, their settlement (`settleOpinions`), the node evaluations, their commit order in the
