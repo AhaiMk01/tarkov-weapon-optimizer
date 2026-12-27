@@ -18,6 +18,31 @@ function assertSame(got: Record<string, unknown>, expected: Record<string, unkno
   for (const name of Object.keys(expected)) assert.deepEqual(JSON.parse(JSON.stringify(got[name])), expected[name], name);
 }
 
+/**
+ * The golden runtime entries with the two deliberate changes made to the Explore steps since the capture. The golden file itself stays as captured.
+ * 1. A step's constraint is its grid value loosened by 1e-9, so a build that equals the grid value up to rounding is not rejected.
+ * 2. A grid value that equals the end of the range (recoil 90 here) up to rounding is not a step: the endpoint already solved it.
+ */
+function withSweepChanges(runtime: PinGolden['runtime']): PinGolden['runtime'] {
+  const SLACK = 1e-9;
+  const isEnd = (recoil: number): boolean => Math.abs(recoil - 90) < SLACK;
+  return Object.fromEntries(Object.entries(runtime).map(([name, entries]) => {
+    const [, axis] = / \| explore steps (\w+) /.exec(name) ?? [];
+    if (axis) {
+      const [endpoints, steps] = [entries.slice(0, 2), entries.slice(2) as { minErgonomics: number; maxRecoilV: number }[]];
+      return [name, [...endpoints, ...(axis === 'ergo'
+        ? steps.filter(s => !isEnd(s.maxRecoilV)).map(s => ({ ...s, maxRecoilV: s.maxRecoilV + SLACK }))
+        : steps.map(s => ({ ...s, minErgonomics: s.minErgonomics - SLACK })))]];
+    }
+    if (name.includes(' | explore schedule ergo ')) {
+      const [run] = entries as { sweep_schedule: { target_index: number; target_value: number }[]; outcomes: string }[];
+      const sweep_schedule = run.sweep_schedule.filter(t => t.target_index < 2 || !isEnd(t.target_value));
+      return [name, [{ ...run, sweep_schedule, outcomes: run.outcomes.slice(0, sweep_schedule.length) }]];
+    }
+    return [name, entries];
+  }));
+}
+
 test('the reuse key of every corpus request is the key it was before the request fields were collapsed', () => {
   assert.deepEqual(Object.keys(actual.keys).sort(), Object.keys(golden.keys).sort());
   for (const [name, key] of Object.entries(actual.keys)) assert.equal(key, golden.keys[name], name);
@@ -28,7 +53,7 @@ test('the witness scope of every corpus domain is the scope it was before the re
 });
 
 test('the worker hands every operation the solve parameters it handed before the request fields were collapsed, every Explore target included', () => {
-  assertSame(actual.runtime, golden.runtime);
+  assertSame(actual.runtime, withSweepChanges(golden.runtime));
   // The sweeps really ran past their endpoints: an interior target is a solve after the first two.
   const sweeps = Object.entries(actual.runtime).filter(([name]) => name.includes(' | explore steps '));
   assert.ok(sweeps.length > 0);

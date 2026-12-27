@@ -478,20 +478,29 @@ function legacyTargets(
   return out;
 }
 
-/** Run the generated schedule with a response function by constraint value; returns the step constraint values the sweep solved. */
+/**
+ * Run the generated schedule with a response function by grid value; returns the grid values of the steps it solved. Each solve must get its grid value
+ * loosened by a hair (a build that lands on the value stays within it), never tightened.
+ */
 async function generated(
   request: ExploreRunRequest, low: Stats, high: Stats | null, at: (value: number) => Stats | null,
 ): Promise<{ values: number[]; response: ExploreResponse; schedule: SweepSchedule }> {
-  const schedule = buildSweepSchedule(request);
+  const built = buildSweepSchedule(request);
+  let grid = NaN;
+  const schedule: SweepSchedule = {
+    ...built,
+    extend: settled => { const next = built.extend?.(settled) ?? []; if (next.length > 0) grid = next[0].target_value; return next; },
+  };
   const values: number[] = [];
   let call = 0;
   const response = await runExplore(request, schedule, harness().guard, async (p) => {
     const i = call++;
     if (i === 0) return witness(low);
     if (i === 1) return high === null ? timeout() : witness(high);
-    const value = request.ignore === 'ergo' ? (p.maxRecoilV as number) : (p.minErgonomics as number);
-    values.push(value);
-    const s = at(value);
+    const slack = request.ignore === 'ergo' ? (p.maxRecoilV as number) - grid : grid - (p.minErgonomics as number);
+    assert.ok(slack > 1e-12 && slack < 1e-6, `the limit is ${slack} looser than its grid value ${grid}`);
+    values.push(grid);
+    const s = at(grid);
     return s === null ? infeasible() : witness(s);
   });
   return { values, response, schedule };
@@ -514,7 +523,7 @@ test('the generated sweep reproduces the pre-cutover target sequence for all thr
         const expected = legacyTargets(ignore, { minErgonomics: extra.minErgonomics, maxRecoilV: extra.maxRecoilV, steps: extra.steps ?? 10, nakedRecoilV: 100 }, low, high, fn.at);
         assert.deepEqual(values, expected, `${ignore} ${JSON.stringify(extra)} ${fn.name}`);
         assert.equal(response.sweep_schedule.length, 2 + expected.length);
-        assert.deepEqual(response.sweep_schedule.slice(2).map(t => t.target_value), expected, 'step target values are the recorded constraint values');
+        assert.deepEqual(response.sweep_schedule.slice(2).map(t => t.target_value), expected, 'step target values are the recorded grid values');
         assert.deepEqual(response.sweep_schedule.map(t => t.target_index), response.sweep_schedule.map((_, i) => i));
         assert.equal(response.step_outcomes.length, response.sweep_schedule.length, 'one record per scheduled target');
       }
@@ -628,6 +637,42 @@ test('end to end on the real Precise solver: every target a certified optimum, a
         base: p.selected_preset?.id === WEAPON ? { kind: 'naked' } : { kind: 'preset', presetId: p.selected_preset?.id as string }, placements: p.slot_pairs,
       }, { requirePathInstanceIds: true });
       assert.equal(v.ok, true, JSON.stringify(v.violations));
+    }
+  }
+});
+
+test('a grid value that rounds to just below the end of the range is the end: no extra step repeats the endpoint', async () => {
+  // Ten steps of a tenth of the range, added one by one, miss its end by a rounding error.
+  const low = { ergo: 40, recoilV: 100 }, end = 100 + 21.338;
+  const step = (end - 100) / 10;
+  let last = 100;
+  for (let i = 0; i < 10; i++) last += step;
+  assert.ok(last < end && end - last < 1e-9, `the premise: ${last} is just below ${end}`);
+  const { values } = await generated(sweepRequest('ergo'), low, { ergo: 40, recoilV: end }, v => ({ ergo: 40, recoilV: v }));
+  assert.equal(values.length, 9);
+});
+
+test('end to end: a step limit that lands on the value of a build keeps that build, although its exact value is past the rounded limit', async () => {
+  // One slot, three parts. The first step limit is 43.7 ergonomics (40 + 37 / 10) or 67.89 recoil (65.1 + 27.9 / 10): in decimals, exactly what `mid` gives.
+  const cases: { ignore: 'price' | 'ergo'; lookup: ItemLookup }[] = [
+    { ignore: 'price', lookup: lookupOf(
+      gunWith(WEAPON, { ergo: 40, recoilV: 100, recoilH: 50, slots: [slot('grip', ['low', 'mid', 'high'])] }),
+      ['low', modWith('low', { ergo: 0, recoil: -0.2, offers: [trader('prapor', 1, 100)] })],
+      ['mid', modWith('mid', { ergo: 3.7, recoil: -0.1, offers: [trader('prapor', 1, 100)] })],
+      ['high', modWith('high', { ergo: 37, recoil: 0, offers: [trader('prapor', 1, 100)] })],
+    ) },
+    { ignore: 'ergo', lookup: lookupOf(
+      gunWith(WEAPON, { ergo: 40, recoilV: 93, recoilH: 50, slots: [slot('grip', ['low', 'mid'])] }),
+      ['low', modWith('low', { ergo: 0, recoil: -0.3, offers: [trader('prapor', 1, 900)] })],
+      ['mid', modWith('mid', { ergo: 0, recoil: -0.27, offers: [trader('prapor', 1, 100)] })],
+    ) },
+  ];
+  for (const { ignore, lookup } of cases) {
+    for (const preciseMode of [true, false]) {
+      const params = exploreRunRequest({ weaponId: WEAPON, itemLookup: lookup, compatibilityMap: buildCompatibilityMap(WEAPON, lookup), preciseMode }, ignore, 10);
+      const picked: string[][] = [];
+      await runExplore(params, buildSweepSchedule(params), real(), async (p, guard) => { const r = await realOptimize(p, guard); picked.push(r.selected_item_ids); return r; });
+      assert.deepEqual(picked[2], ['mid'], `${ignore} ${preciseMode ? 'Precise' : 'Fast'}: the first step`);
     }
   }
 });
