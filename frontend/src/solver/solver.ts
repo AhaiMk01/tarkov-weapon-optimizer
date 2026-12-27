@@ -218,7 +218,7 @@ async function solveEndpoint(base: SolveParams, weights: readonly [number, numbe
 }
 
 function solveEndpointOnce(base: SolveParams, weights: readonly [number, number, number]): Promise<Detailed> {
-  return solveDetailed({ ...base, ergoWeight: weights[0], recoilWeight: weights[1], priceWeight: weights[2] });
+  return solveDetailed({ ...base, ergoWeight: weights[0], recoilWeight: weights[1], priceWeight: weights[2] }, { payoffEndpoint: true });
 }
 
 /** A guard that also stops when `abort()` says so: a later endpoint is stopped once an earlier one has failed (its answer is never read). */
@@ -447,8 +447,8 @@ async function solveExact(params: SolveParams, guard: RuntimeGuard, assembly: As
  * point of the approximate model that the exact validator accepts), otherwise `feasible` with the solver's stop reason; emptiness is incomplete
  * with the approximate-model reason, never infeasible.
  */
-async function solveApproximate(params: SolveParams, guard: RuntimeGuard, assembly: Assembly): Promise<Detailed> {
-  const result = await solveFast({ params, guard });
+async function solveApproximate(params: SolveParams, guard: RuntimeGuard, assembly: Assembly, payoffEndpoint: boolean): Promise<Detailed> {
+  const result = await solveFast({ params, guard, payoffEndpoint });
   const { outcome, summary } = result;
   if (result.kind !== 'build') return noBuildResponse(assembly, outcome, fastOptimization(summary, outcome, null));
   const { best } = result;
@@ -459,7 +459,8 @@ async function solveApproximate(params: SolveParams, guard: RuntimeGuard, assemb
 // Request driver
 // ---------------------------------------------------------------------------------------------
 
-async function solveDetailed(input: SolveParams): Promise<Detailed> {
+/** `payoffEndpoint`: this solve is one endpoint of a payoff table (`FastContext.payoffEndpoint`), not a request of its own. */
+async function solveDetailed(input: SolveParams, { payoffEndpoint = false }: { payoffEndpoint?: boolean } = {}): Promise<Detailed> {
   const guard = guardOfParams(input);
   const now = guard.now;
   const start = now();
@@ -511,6 +512,6 @@ async function solveDetailed(input: SolveParams): Promise<Detailed> {
   const midStop = guardStop(guard);
   if (midStop !== null) return unstarted(guardObservation(midStop), idealPoint);
   const assembly: Assembly = { precisionRequest, start, now, idealPoint, singleCopy };
-  const detailed = await (params.preciseMode ? solveExact(params, guard, assembly) : solveApproximate(params, guard, assembly));
+  const detailed = await (params.preciseMode ? solveExact(params, guard, assembly) : solveApproximate(params, guard, assembly, payoffEndpoint));
   return payoff === undefined ? detailed : { ...detailed, payoff };
 }

@@ -11,6 +11,7 @@ import { configurePayoff, solve, solveRequest } from '../../src/solver/solver';
 import type { PayoffOptions } from '../../src/solver/solver';
 import type { ItemLookup, SolveParams } from '../../src/solver/types';
 import { fixedGuard } from '../../src/solver/runtimeGuard';
+import { getNativeHighs } from '../../src/solver/native';
 import { SolverError } from '../../src/solver/native/errors';
 import { gun, lookupOf, mod, slot, trader, WEAPON } from '../physical/lpFixtures';
 
@@ -82,6 +83,34 @@ test('concurrent endpoints give the sequential response bit for bit, whatever or
     assert.deepEqual(concurrent.payoff?.endpoints, sequential.payoff?.endpoints, label);
     assert.deepEqual(reversed.payoff?.endpoints, sequential.payoff?.endpoints, `${label}, reversed`);
   }
+});
+
+test('Fast Sweet Spot TrueErgo: the endpoints of the payoff table keep ungrouped slots, the final solve groups them', async t => {
+  // Two interchangeable slots, so the model has a grouped form.
+  const lookup = lookupOf(
+    gun(WEAPON, { weight: 2, ergo: 0, slots: [slot('left', ['p1', 'p2', 'p3'], true), slot('right', ['p1', 'p2', 'p3'], true)] }),
+    ['p1', mod('p1', { ergo: 50, recoil: 0, weight: 0.4, offers: [trader('prapor', 1, 100)] })],
+    ['p2', mod('p2', { ergo: 10, recoil: -0.3, weight: 0.6, offers: [trader('prapor', 1, 100)] })],
+    ['p3', mod('p3', { ergo: 0, recoil: 0, weight: 1.5, offers: [trader('prapor', 1, 10)] })],
+  );
+  const native = getNativeHighs();
+  const spy = t.mock.method(native, 'solveStructured');
+  const base = paramsOf(lookup, { useTrueErgo: true, preciseMode: false });
+  /** Whether each solve since the last call was grouped. */
+  const grouped = (): boolean[] => {
+    const texts = spy.mock.calls.map(call => /gf_in_/.test(call.arguments[0]));
+    spy.mock.resetCalls();
+    return texts;
+  };
+  const report = await solveRequest(base);
+  assert.equal(report.response.status, 'optimal');
+  const all = grouped();
+  await solve({ ...base, idealPoint: report.payoff?.idealPoint });
+  const final = grouped();
+  assert.ok(final.length > 0 && final.every(Boolean), 'the final solve is grouped');
+  const endpoints = all.slice(0, all.length - final.length);
+  assert.ok(endpoints.length >= 3 && !endpoints.some(Boolean), 'no endpoint solve is grouped');
+  assert.deepEqual(all.slice(-final.length), final);
 });
 
 test('error precedence: the first failing endpoint in weight order is reported, as sequentially, even when a later one fails first', async () => {

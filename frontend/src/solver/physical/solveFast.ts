@@ -27,9 +27,10 @@
  * rejected only for overswinging is no fault: the node's penalty line is a relaxation, so its optimum may overswing exactly; the node is refined at that
  * build's weight instead (as in Precise). When the rejections reach the limit, or the time runs out, with no accepted point the outcome is `incomplete`.
  *
- * Try continuous slot assignments first. Sweet Spot combines interchangeable slots and eligibility sets when this reduces the model.
+ * Try continuous slot assignments first. Sweet Spot and TED requests combine interchangeable slots and eligibility sets when this reduces the model.
  * An integral flow is expanded into individual placements before decoding and validation. The original integer model handles the fallback
- * and every no-good cut, so rejecting one placement never removes another placement with the same group totals.
+ * and every no-good cut, so rejecting one placement never removes another placement with the same group totals. The endpoint solves of a payoff table
+ * (`FastContext.payoffEndpoint`) and weighted TED requests with their own tolerance, such as Explore's, keep the ungrouped slots.
  *
  * Every result carries its `outcome` (ADR 0013 section 6, `outcome.ts`). Fast has no proof frame: its native bound is the bound of the
  * approximate model, not a qualified bound of the physical problem, so a Fast result NEVER carries a physical certificate beyond
@@ -183,6 +184,12 @@ export interface FastContext {
   now?: () => number;
   /** Native solve, injectable for tests. */
   solve?: SolveFn;
+  /**
+   * This solve is one endpoint of a Sweet Spot payoff table. Endpoint weights leave the other axes unpriced, so tied optima differ on them, and the
+   * table's worst values are read from the build returned. The grouped model may return another tied build, which changes the final Sweet Spot answer,
+   * so an endpoint is solved with ungrouped slots. Default false.
+   */
+  payoffEndpoint?: boolean;
   /** Presolve of the first solve of every round (default `FAST_PRESOLVE`). */
   presolve?: PresolveSetting;
   /** Override of {@link MAX_FAST_REJECTIONS} (the rejections one node may take), for tests. */
@@ -274,6 +281,12 @@ export async function solveFast(context: FastContext): Promise<FastResult> {
   const options = tedDefault ? fastTedNativeSolveOptions(tolerance) : nativeSolveOptions(tolerance);
   const maxRejections = context.maxRejections ?? MAX_FAST_REJECTIONS;
   const relaxEdges = context.edgeIntegrality !== 'integer';
+  /**
+   * A weighted TED request groups its slots only at the default tolerance. With very uneven weights (Explore: 1e-4 / 1 / 1e-4) HiGHS reports a wrong
+   * optimum on the grouped text more often: 17 of 96 seeded solves against 1 of 96 ungrouped, by up to 4e-4. That is far below the default TED
+   * tolerance and above the 1e-5 Explore asks for (`docs/stage3/fast-grouped-slots.md`).
+   */
+  const groupSlots = context.payoffEndpoint !== true && (tedDefault || params.useTchebycheff === true);
   const solveFn = context.solve ?? nativeSolve;
 
   /**
@@ -354,7 +367,7 @@ export async function solveFast(context: FastContext): Promise<FastResult> {
   type RelaxedTry = NodeEvaluation<FastVerifiedBuild> | { rejected: BoundEvidence | null } | null;
   const tryRelaxedEdges = async (model: FastModel): Promise<RelaxedTry> => {
     if (model.edges.length === 0) return null;
-    const grouped = model.groupedSlotRelaxation();
+    const grouped = groupSlots ? model.groupedSlotRelaxation() : null;
     const outcome = await solveText(grouped?.text ?? model.lpRelaxedEdges());
     summary.relaxedEdgeSolves++;
     if (outcome.kind === 'unresolved') {
