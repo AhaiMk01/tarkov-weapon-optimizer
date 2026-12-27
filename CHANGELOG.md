@@ -2,6 +2,11 @@
 
 All notable changes to the Tarkov Weapon Mod Optimizer.
 
+## [v3.6.4] — 2026-12-27
+
+### Fixed
+- **Missing points in Explore**: Some Explore curves had gaps, and some ran until the 60 second limit, because a build that landed exactly on one of the curve's steps was rejected by mistake. Those points now appear. This was most common for recoil against price, on more than a quarter of the guns: curves that used to reach the limit there now finish in under half a minute, and most in a few seconds. Explore with TrueErgo gets the same fix, but can still be slow on guns with many parts.
+
 ## [v3.6.3] — 2026-12-27
 
 ### Fixed
