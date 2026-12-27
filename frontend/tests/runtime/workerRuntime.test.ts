@@ -11,6 +11,7 @@ import { attachCompletion, reviveWorkerError, SolverError } from '../../src/solv
 import type { SerializedWorkerError } from '../../src/solver/runtimeErrors';
 import { remainingMs } from '../../src/solver/runtimeGuard';
 import type { EndpointRecord, PayoffReport, SolveReport } from '../../src/solver/solver';
+import { AUTO_PRECISE_MAX_TED_EDGES } from '../../src/solver/precisionMode';
 import type { SolveParams } from '../../src/solver/types';
 import { createWorkerRuntime } from '../../src/solver/workerRuntime';
 import type { ExploreRunInput, FloorRunInput, WorkerDeps } from '../../src/solver/workerRuntime';
@@ -383,6 +384,21 @@ test('the full acquisition and feasibility domain reaches every operation base, 
   assert.equal(floorBase.maxMOA, undefined, 'the searched cap is the driver business');
   assert.equal(floorBase.ergoWeight, undefined);
   assert.equal(h.calls.explore[0].precisionRequest, 'auto');
+});
+
+test('under Auto a TrueErgo or Prevent Overswing request for a very large gun solves one build in Fast, and an Explore curve in Precise', async () => {
+  const ids = Array.from({ length: AUTO_PRECISE_MAX_TED_EDGES + 1 }, (_, k) => `m${k}`);
+  const itemLookup = lookupOf(gun(WEAPON, { slots: [slot('s', ids)] }), ...ids.map(id => [id, mod(id)] as [string, ReturnType<typeof mod>]));
+  for (const ted of [{ use_true_ergo: true }, { prevent_overswing: true }]) {
+    const h = harness();
+    h.setState({ ...makeState(1), itemLookup });
+    h.receive(optimizeMsg(1, { ...ted, precise_mode: 'auto' }));
+    h.receive(exploreMsg(2, { ...ted, precise_mode: 'auto' }));
+    h.receive(exploreMsg(3, { ...ted, precise_mode: 'fast' }));
+    await h.idle();
+    assert.equal(h.calls.solve[0].preciseMode, false, 'one build');
+    assert.deepEqual(h.calls.explore.map(e => [e.precisionRequest, e.usePrecise, e.baseParams.preciseMode]), [['auto', true, true], ['fast', false, false]]);
+  }
 });
 
 // ---------------------------------------------------------------------------------------------------------------------------

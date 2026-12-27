@@ -382,7 +382,7 @@
     "precision_intro": "Pri úpravách zbraní sa doplnky (baterky, lasery, záložné mieridlá, montáže na lišty) môžu zmestiť do viacerých kandidátnych slotov na rôznych predpažbách a adaptéroch. Ide o problém priradenia do viacerých slotov:",
     "precision_fast": "Režim Rýchle: prehľadáva model zbrane založený na počtoch šablón, zvyčajne zhruba za sekundu. Výsledok je približný, aj s TrueErgo a Zabrániť prekmitu, ktoré Rýchle podporuje vlastným hľadaním hmotnosti. Predvolene Rýchle používa každý diel najviac raz; opakovanie povolíte voľbou Povoliť opakované diely v sekcii Pokročilé (Presné ich povoľuje vždy).",
     "precision_precise": "Režim Presné: dáva každému nasadenému kusu dielu vlastný fyzický slot a vracia dokázané optimum alebo dokázanú neriešiteľnosť. TrueErgo a Zabrániť prekmitu používajú presné hľadanie hmotnosti. Veľká zbraň sa môže zastaviť na časovom limite, čo dá uskutočniteľnú zostavu alebo žiadnu.",
-    "precision_auto": "Režim Auto (predvolený): používa Presné pri každej zbrani. So zapnutým TrueErgo alebo Zabrániť prekmitu používajú najväčšie zbrane (rodiny AK a M4) namiesto toho Rýchle, aby odpoveď prišla včas, a sú označené ako približné.",
+    "precision_auto": "Režim Auto (predvolený): používa Presné pri každej zbrani. So zapnutým TrueErgo alebo Zabrániť prekmitu používajú najväčšie zbrane (rodiny AK a M4) namiesto toho Rýchle, aby odpoveď prišla včas, a sú označené ako približné. Karta Analýza vždy používa Presné.",
     "glossary_precision_title": "Presnosť riešiča (Auto / Rýchle / Presné)",
     "glossary_precision_desc": "Auto používa Presné pre kompaktné zbrane a Rýchle pre veľmi veľké stromy zbraní. Presné dáva dokázané výsledky, Rýchle približné.",
     "moa_provisional_title": "5. Predbežný model MOA",
