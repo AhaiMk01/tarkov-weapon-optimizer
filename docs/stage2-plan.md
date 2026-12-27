@@ -62,7 +62,8 @@ is approximate. Decisions:
    Precise for every plain request; for a TrueErgo or Prevent Overswing request it runs Precise up to
    `AUTO_PRECISE_MAX_TED_EDGES` (3,000) candidate slot edges, read from the compatibility map, and Fast above. On the pinned
    capture no gun lies between 2,513 and 3,476 edges; the guns above (AKMS, the AK and M4/AR-15 families, NL545 DI) took 12
-   to 53 s in Precise with TrueErgo against the 60 s default.
+   to 53 s in Precise with TrueErgo against the 60 s default. **Amended (2026-12-27):** an Explore curve is always
+   Precise under Auto (`docs/stage3/explore-auto-precise.md`); one build keeps the rule above.
 2. **No progressive "Fast first, then exact" result.** Rejected by the owner: a Precise request returns only its
    own Precise result (optimal, feasible with honest bounds at the deadline, or incomplete). No early Fast witness
    is streamed or shown for it.

@@ -10,6 +10,9 @@
  *
  * The edge count is read from the compatibility map alone (no lookup is needed): for every slot owned by the weapon or a reachable mod, the
  * number of distinct reachable candidates. It tracks the count model's integer columns closely (within about 10% on the pinned capture).
+ *
+ * An Explore curve is always Precise under Auto: on the guns above the limit Precise finishes more curves within the time limit than Fast
+ * (measured 2026-12-27, docs/stage3/explore-auto-precise.md).
  */
 
 import type { CompatibilityMap, PrecisionRequest } from './types';
@@ -34,8 +37,14 @@ export function countCandidateEdges(compatMap: CompatibilityMap): number {
   return edges;
 }
 
+/** Fast or Precise for one build (Optimize, Gunsmith). `tedRequest`: TrueErgo or Prevent Overswing is on. */
 export function resolvePreciseFlag(request: PrecisionRequest, compatMap: CompatibilityMap, tedRequest: boolean): boolean {
   if (request === 'precise') return true;
   if (request === 'fast') return false;
   return !tedRequest || countCandidateEdges(compatMap) <= AUTO_PRECISE_MAX_TED_EDGES;
+}
+
+/** Fast or Precise for an Explore curve: Fast only when it is asked for. */
+export function resolveExplorePreciseFlag(request: PrecisionRequest): boolean {
+  return request !== 'fast';
 }

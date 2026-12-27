@@ -1,5 +1,6 @@
 // Auto precision (src/solver/precisionMode.ts, owner decision 2026-10-12): Precise for every plain request; for a TrueErgo or Prevent
-// Overswing request, Precise up to AUTO_PRECISE_MAX_TED_EDGES candidate slot edges (read from the compatibility map) and Fast above.
+// Overswing request, Precise up to AUTO_PRECISE_MAX_TED_EDGES candidate slot edges (read from the compatibility map) and Fast above. An Explore
+// curve is always Precise (docs/stage3/explore-auto-precise.md).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -7,7 +8,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { buildCompatibilityMap } from '../../src/solver/compatibilityMap';
 import { buildItemLookup } from '../../src/solver/dataService';
-import { AUTO_PRECISE_MAX_TED_EDGES, countCandidateEdges, normalizePrecisionRequest, resolvePreciseFlag } from '../../src/solver/precisionMode';
+import { AUTO_PRECISE_MAX_TED_EDGES, countCandidateEdges, normalizePrecisionRequest, resolveExplorePreciseFlag, resolvePreciseFlag } from '../../src/solver/precisionMode';
 import { gun, lookupOf, mod, slot, WEAPON } from '../physical/lpFixtures';
 
 test('an explicit request is never overridden; a boolean or missing request normalizes as before', () => {
@@ -44,6 +45,12 @@ test('auto: Precise for every plain request, Precise for a TED request only up t
   assert.equal(resolvePreciseFlag('auto', large, false), true);
   assert.equal(resolvePreciseFlag('auto', large, true), false);
   assert.equal(AUTO_PRECISE_MAX_TED_EDGES, 3_000);
+});
+
+test('auto: an Explore curve is Precise, and only an explicit Fast request runs Fast', () => {
+  assert.equal(resolveExplorePreciseFlag('auto'), true);
+  assert.equal(resolveExplorePreciseFlag('precise'), true);
+  assert.equal(resolveExplorePreciseFlag('fast'), false);
 });
 
 // ---- the pinned capture ------------------------------------------------------------------------------------------------------------

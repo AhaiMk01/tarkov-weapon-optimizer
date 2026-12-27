@@ -44,7 +44,7 @@ import { inspectOwnedItems } from './physical/ownedItems.ts';
 import { resolveFastTolerance } from './physical/solveFast.ts';
 import { DEFAULT_MAX_SPATIAL_NODES, resolvePreciseTolerance } from './physical/solvePrecise.ts';
 import { MOA_K } from './physical/specialize.ts';
-import { normalizePrecisionRequest, resolvePreciseFlag } from './precisionMode.ts';
+import { normalizePrecisionRequest, resolveExplorePreciseFlag, resolvePreciseFlag } from './precisionMode.ts';
 import { expandIncludeItemsWithDeps } from './requiredItemDeps.ts';
 import { epochNow } from './requestGuard.ts';
 import { computeIdealPointCacheKey } from './reuseKey.ts';
@@ -311,7 +311,7 @@ export function createWorkerRuntime(deps: WorkerDeps): WorkerRuntime {
     if (stop !== null) return envelope(stop);
 
     const data = await getOrLoadData(lang, gameMode);
-    const usePrecise = resolvePreciseFlag(precisionRequest, getCompatMap(data, req.weapon_id), req.use_true_ergo === true || req.prevent_overswing === true);
+    const usePrecise = resolveExplorePreciseFlag(precisionRequest);
     const result = await runExplore({
       request: { ...req, owned_items: [...owned.items] },
       ownedItems: owned.items,
