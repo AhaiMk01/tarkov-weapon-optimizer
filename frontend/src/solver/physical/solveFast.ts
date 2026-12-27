@@ -10,16 +10,16 @@
  * validator accepted it, and its statistics and score are the validator's recomputation, never the solver's column values.
  *
  * Every request runs through the one spatial search (`search.ts`), as in Precise. A request that reads no TED (no TrueErgo, no Prevent Overswing) has
- * a single root with no weight interval and an exact model, so the search is one native solve. A TED request starts from the active weight range split
- * at the 3 kg knee and refines nodes (`specializeFast` states the TED rows on a node) until every node is settled or a limit is reached:
+ * a single root with no weight interval and an exact model, so the search is one native solve. A TED request starts from the whole active weight range
+ * and refines nodes (`specializeFast` states the TED rows on a node) until every node is settled or a limit is reached:
  *   - a node is SETTLED when its model is exact and its native solve was Optimal, when it is proved empty, or when its approximate-model bound is within
  *     the tolerance of the incumbent (the incumbent being the best exactly scored build any node has produced);
  *   - the bound of a node is the native dual bound of the APPROXIMATE model (plain double rows, no proof frame): it orders and fathoms the search and
  *     decides when to split, it never becomes a physical upper bound. It is also only used when the solve ran with presolve off, the one setting whose
  *     dual bound HiGHS 1.15.1 can be trusted for (`nativeSolve.ts`);
  *   - the count model carries total weight exactly (weight = receiver + sum of n_t x weight_t) and, on the acyclic part graph every gun has, decodes every point
- *     to a physical build of the same installed multiset, so the weight of the decoded build is the weight of the model point and a node's rows state
- *     what the node means (docs/research/acyclic-fast-exactness.md section 9).
+ *     to a physical build of the same installed multiset, so the weight of the decoded build is the weight of the model point
+ *     and the node's penalty line charges it what the line says (docs/research/acyclic-fast-exactness.md section 9).
  *
  * A point the validator rejects, or that decodes to no rooted tree, or that sits on a boundary the solver's tolerance admitted and
  * exact arithmetic does not, is cut out with an integer no-good over the model's own decision columns (`fastCut.ts`) and the node is solved again, within
@@ -67,7 +67,7 @@ import type { NodeEvaluation, SearchInterval, SearchNode } from './search';
 import type { SpecializeRequest } from './specialize';
 import { specializeFast } from './specializeFast';
 import type { FastModel } from './specializeFast';
-import { DEFAULT_MAX_SPATIAL_NODES, getPhysicalBlueprint, isRequestedTolerance, PRECISE_RANDOM_SEEDS, resolveTolerance, rootIntervals } from './solvePrecise';
+import { DEFAULT_MAX_SPATIAL_NODES, getPhysicalBlueprint, isRequestedTolerance, PRECISE_RANDOM_SEEDS, resolveTolerance, rootInterval } from './solvePrecise';
 import { preparePhysicalValidator } from './validate';
 import type { PhysicalBuild, PhysicalBuildStats } from './validate';
 
@@ -76,6 +76,11 @@ export const MAX_FAST_REJECTIONS = 64;
 
 /** Default tolerance of a Fast TED solve, per unit of summed objective weight: 0.1 points of the weighted axes (0.1 TED at an ergonomics-only weight). */
 export const FAST_TED_TOLERANCE_PER_WEIGHT = 0.1;
+/**
+ * The most price a Fast TED solve may leave on the table, in the objective's price unit (1,000 roubles). A zero weight reaches the solver as a small one, so
+ * that price decides between builds that tie (`api/requestDomain.ts`). 0.1 per unit of weight alone would hide that price.
+ */
+export const FAST_TED_PRICE_TOLERANCE = 1;
 /** Default tolerance of a Fast TED Tchebycheff solve (the final Sweet Spot solve), whose objective is normalized, not weight-scaled. */
 export const FAST_TED_TCHEBYCHEFF_TOLERANCE = 1e-4;
 
@@ -83,7 +88,8 @@ export const FAST_TED_TCHEBYCHEFF_TOLERANCE = 1e-4;
  * The tolerance of a Fast solve and whether it is the Fast TED default (owner decision 2026-10-27, `docs/stage3/fast-ted-tolerance.md`). A request
  * that sets a valid `objectiveTolerance` (`isRequestedTolerance`), and every request that reads no TED, keeps `resolveTolerance` and its capped native
  * gap; Explore sets one on every target (`paramsOfTarget`). A Fast TED request without one gets {@link FAST_TED_TCHEBYCHEFF_TOLERANCE} (Tchebycheff) or
- * {@link FAST_TED_TOLERANCE_PER_WEIGHT} times its summed objective weights (`objectiveWeights`), with the native gap uncapped (`fastTedNativeSolveOptions`).
+ * {@link FAST_TED_TOLERANCE_PER_WEIGHT} times its summed objective weights (`objectiveWeights`), at most {@link FAST_TED_PRICE_TOLERANCE} times a positive
+ * price weight, with the native gap uncapped (`fastTedNativeSolveOptions`).
  *
  * Measured 2026-10-27, pinned snapshot, bench request (e 1, r 1, p 0.1; flea; trader level 4), Fast, 60 s, 172 guns against the shared default:
  * Sweet Spot TrueErgo 1684 s -> 734 s, timeouts 19 -> 3 (each with a build), 8 builds below the shared default's score (at most 3.1e-5 of the
@@ -96,7 +102,8 @@ export function resolveFastTolerance(params: Pick<SolveParams, 'objectiveToleran
   if (!tedRequest || isRequestedTolerance(params.objectiveTolerance)) return { tolerance: resolveTolerance(params.objectiveTolerance), tedDefault: false };
   // The weights the objective reads (defaults, negatives at 0), so the tolerance scales with the score it bounds. A non-finite sum gets the shared default.
   const { e, r, p } = objectiveWeights(params);
-  const ted = params.useTchebycheff === true ? FAST_TED_TCHEBYCHEFF_TOLERANCE : FAST_TED_TOLERANCE_PER_WEIGHT * (e + r + p);
+  const weighted = Math.min(FAST_TED_TOLERANCE_PER_WEIGHT * (e + r + p), p > 0 ? FAST_TED_PRICE_TOLERANCE * p : Infinity);
+  const ted = params.useTchebycheff === true ? FAST_TED_TCHEBYCHEFF_TOLERANCE : weighted;
   return { tolerance: Math.max(resolveTolerance(undefined), resolveTolerance(ted)), tedDefault: true };
 }
 
@@ -465,7 +472,7 @@ export async function solveFast(context: FastContext): Promise<FastResult> {
   let roots: (SearchInterval | null)[] = [null];
   if (tedRequest) {
     const weight = computeActiveBounds(blueprint, domain).weight;
-    roots = rootIntervals(weight.lo, weight.hi, params.maxWeight);
+    roots = [rootInterval(weight.lo, weight.hi, params.maxWeight)];
   }
   const maxNodes = tedRequest ? Math.max(0, Math.floor(params.maxSpatialNodes ?? DEFAULT_MAX_SPATIAL_NODES)) : Number.POSITIVE_INFINITY;
   const search = await runSpatialSearch<FastVerifiedBuild>({

@@ -1,6 +1,7 @@
 // TrueErgo and Prevent Overswing in the Fast (count) model, on a weight node (Phase 2.6b; src/solver/physical/specializeFast.ts): the rows of a node,
-// exactness on a singleton or a light interval, the secant relaxation elsewhere, the 3 kg knee, the gear factor, finite auxiliary domains, strict text,
-// and agreement with the Precise model on the same node (the count model carries total weight exactly, so a node means the same in both).
+// exactness on a singleton or a light interval, the secant relaxation elsewhere (which does not restrict the weight), the 3 kg knee, the gear factor, finite
+// auxiliary domains, strict text, and agreement with the test-only occurrence model, whose nodes do restrict the weight. `windowFreeNodes.test.ts` checks
+// against the oracle what a node without that restriction may claim.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseLpText } from '../../src/solver/native';
@@ -43,19 +44,19 @@ const secantWorld = (): ItemLookup => lookupOf(
   ['g', mod('g', { weight: 0.5, ergo: -30 })],
 );
 
-test('the rows of a TrueErgo node: the weight node, the gear factor and second clamp, the penalty line, and the ergonomics frame read from TED', async () => {
+test('the rows of a TrueErgo node: no weight restriction on a chord, the gear factor and second clamp, the penalty line, and the ergonomics frame read from TED', async () => {
   const node = { weightMin: 4.2, weightMax: 4.8 };
   const model = fast(secantWorld(), ted, node);
   const rows = rowsOf(model);
-  assert.deepEqual([...rows.keys()].filter(name => /^(node_|gear_def|ted_def|lim_overswing)/.test(name)), ['node_lo', 'node_hi', 'gear_def', 'ted_def']);
+  assert.deepEqual([...rows.keys()].filter(name => /^(node_|gear_def|ted_|lim_overswing)/.test(name)), ['gear_def', 'ted_def', 'ted_cap']);
   const penalty = secantOfPenalty(4.2, 4.8);
   assert.equal(penalty.kind, 'secant');
   const row = rows.get('ted_def');
-  assert.deepEqual([...(row?.terms ?? [])].sort(), [['eff_ergo', -1], ['ted', 1], ['weight', penalty.line.slope]].sort(), 'ted = eff - (slope W + intercept)');
-  assert.equal(row?.lower, -penalty.line.intercept);
+  assert.deepEqual([...(row?.terms ?? [])].sort(), [['eff_ergo', -1], ['ted', 1], ['weight', penalty.line.slope]].sort(), 'ted <= eff - (slope W + intercept)');
+  assert.equal(row?.lower, -Infinity);
   assert.equal(row?.upper, -penalty.line.intercept);
-  assert.deepEqual(rows.get('node_lo')?.lower, 4.2);
-  assert.deepEqual(rows.get('node_hi')?.upper, 4.8);
+  assert.deepEqual([...(rows.get('ted_cap')?.terms ?? [])].sort(), [['eff_ergo', -1], ['ted', 1]]);
+  assert.equal(rows.get('ted_cap')?.upper, 0, 'ted <= eff: a negative chord is no bonus');
   assert.deepEqual(rows.get('ergo_frame')?.terms.map(t => t[0]).sort(), ['ergo_axis', 'ted'], 'fE = 10 x TED under TrueErgo');
   assert.equal(model.objective.ergoSource, 'ted');
   assert.equal(model.exact, false, 'a secant node is a relaxation');
@@ -70,13 +71,13 @@ test('every auxiliary column of a TED node has a finite domain that encloses its
   const parsed = parseLpText(model.lp());
   const column = (name: string) => parsed.columns.find(c => c.name === name);
   for (const c of parsed.columns) assert.ok(Number.isFinite(c.lower) && Number.isFinite(c.upper), `${c.name} has a finite domain`);
-  // ted = eff - line(W) over the node: the line is increasing, so its range on [4.2, 4.8] is [line(4.2), line(4.8)].
+  // The node does not restrict the weight, so the range covers every build: the line is increasing and the heaviest build weighs 5 kg.
   const line = secantOfPenalty(4.2, 4.8).line;
   const at = (w: number): number => line.slope * w + line.intercept;
   const tedColumn = column('ted');
   const eff = column('eff_ergo');
   assert.ok(tedColumn && eff);
-  assert.ok(tedColumn.lower <= eff.lower - at(4.8) && tedColumn.upper >= eff.upper - at(4.2), `ted [${tedColumn.lower}, ${tedColumn.upper}] encloses eff [${eff.lower}, ${eff.upper}] minus the line`);
+  assert.ok(tedColumn.lower <= eff.lower - at(5) && tedColumn.upper >= eff.upper, `ted [${tedColumn.lower}, ${tedColumn.upper}] encloses eff [${eff.lower}, ${eff.upper}] minus the penalty`);
   assert.ok(eff.lower >= 0 && eff.upper <= 100, 'the second clamp keeps eff in [0, 100]');
   assert.ok(column('gear_ergo') && column('eff_ergo'));
 });
@@ -93,7 +94,7 @@ test('Prevent Overswing alone: TED >= 0 as a row, the objective keeps reading th
   assert.equal(rowsOf(fast(secantWorld(), ted, { weightMin: 4, weightMax: 5 })).has('lim_overswing'), false);
 });
 
-test('penalty kinds: zero up to 3 kg, a constant at one weight, the chord on a concave piece, the zero line across the knee; no node states the whole active range', () => {
+test('penalty kinds: zero up to 3 kg, a constant at one weight, the chord on a concave piece, the chord from 3 kg across the knee; no node states the whole active range', () => {
   const light = fast(lookupOf(gun(WEAPON, { weight: 1, ergo: 50, slots: [slot('s', ['a'])] }), ['a', mod('a', { weight: 1, ergo: 10 })]), ted);
   assert.equal(light.spatial?.penalty.kind, 'zero_exact');
   assert.equal(light.exact, true, 'every build weighs at most 3 kg: exact with no node');
@@ -109,9 +110,9 @@ test('penalty kinds: zero up to 3 kg, a constant at one weight, the chord on a c
   assert.equal(chord.exact, false);
   const kneeWorld = lookupOf(gun(WEAPON, { weight: 2, ergo: 50, slots: [slot('s', ['a'])] }), ['a', mod('a', { weight: 2, ergo: 10 })]);
   const knee = fast(kneeWorld, ted);
-  assert.equal(knee.spatial?.penalty.kind, 'knee_zero_relaxation', 'the active weights 2 .. 4 cross 3 kg');
+  assert.equal(knee.spatial?.penalty.kind, 'secant', 'the active weights 2 .. 4 cross 3 kg');
   assert.equal(knee.exact, false);
-  assert.deepEqual(knee.spatial?.penalty.line, { slope: 0, intercept: 0 });
+  assert.deepEqual(knee.spatial?.penalty.line, secantOfPenalty(3, knee.spatial?.weightMax ?? Number.NaN).line, 'the chord starts where the penalty does');
   const atKnee = fast(kneeWorld, ted, { weightMin: 3, weightMax: 4 });
   assert.equal(atKnee.spatial?.penalty.kind, 'secant', 'a node that starts at 3 kg is a concave piece');
   assert.deepEqual(atKnee.spatial?.penalty.line, secantOfPenalty(3, 4).line);
@@ -130,8 +131,8 @@ test('a node outside every build weight is a contradiction of the request, and a
   const capped = fast(heavy(), { ergoWeight: 1, recoilWeight: 0, maxWeight: 5 }, { weightMin: 100, weightMax: 200 });
   assert.equal(capped.provedEmpty, null);
   assert.equal(capped.spatial, null);
-  assert.ok(rowsOf(capped).has('lim_weight') && !rowsOf(capped).has('node_lo'));
-  assert.ok(!rowsOf(plain).has('ted_def') && !rowsOf(plain).has('node_lo') && !rowsOf(plain).has('gear_def'));
+  assert.ok(rowsOf(capped).has('lim_weight') && !rowsOf(capped).has('ted_def'));
+  assert.ok(!rowsOf(plain).has('ted_def') && !rowsOf(plain).has('gear_def'));
   assert.equal(plain.objective.ergoSource, 'capped_ergo');
 });
 
@@ -149,7 +150,7 @@ test('the gear factor is one equality when representable and two neighbouring in
   assert.deepEqual(floored.get('gear_def')?.terms, [['gear_ergo', 1]]);
 });
 
-/** The Fast node and the Precise node have the same optimum (and the same verdict), on the same native build. */
+/** The Fast node and the occurrence model's node have the same optimum (and the same verdict), on the same native build. */
 async function sameNode(lookup: ItemLookup, request: Request, node?: SpatialNode): Promise<number | null> {
   const model = fast(lookup, request, node);
   await assertReadbackMatches(model.lp());
@@ -161,7 +162,7 @@ async function sameNode(lookup: ItemLookup, request: Request, node?: SpatialNode
   return f.objective;
 }
 
-test('a Fast node has the Precise node optimum: singletons, a secant node, the knee, the whole range, with and without a gear modifier', async () => {
+test('a Fast node has the optimum of the occurrence model: singletons, a secant node, the knee, the whole range, with and without a gear modifier', async () => {
   const request = [ted, overswing, { ...ted, preventOverswing: true }, { ...ted, equipErgoModifier: -0.2 }, { ...overswing, equipErgoModifier: 0.3 }];
   for (const r of request) {
     for (const node of [undefined, { weightMin: 4, weightMax: 4 }, { weightMin: 5, weightMax: 5 }, { weightMin: 4.5, weightMax: 4.5 }, { weightMin: 4, weightMax: 5 }]) {
@@ -170,7 +171,7 @@ test('a Fast node has the Precise node optimum: singletons, a secant node, the k
     }
   }
   const kneeWorld = lookupOf(gun(WEAPON, { weight: 2, ergo: 50, slots: [slot('s', ['a'])] }), ['a', mod('a', { weight: 2, ergo: 10 })]);
-  for (const node of [undefined, { weightMin: 2, weightMax: 3 }, { weightMin: 3, weightMax: 4 }, { weightMin: 2.5, weightMax: 3.5 }]) await sameNode(kneeWorld, ted, node);
+  for (const node of [undefined, { weightMin: 2, weightMax: 3 }]) await sameNode(kneeWorld, ted, node);
 });
 
 test('a secant node never underestimates the best exact TED of its builds, and is exact at the node ends', async () => {

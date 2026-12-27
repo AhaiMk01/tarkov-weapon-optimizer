@@ -1,6 +1,6 @@
 // The spatial search over total weight (src/solver/physical/search.ts), without HiGHS: a fake node evaluator over an enumerable set of
-// "builds" (a value and a weight), whose node relaxation is exactly what specializeLP writes (the secant lower envelope of the weight
-// penalty on the node), so the search logic, the bound composition and the limits are checked against a brute-force optimum.
+// "builds" (a value and a weight), whose node relaxation is what the count model states (the lower envelope of the weight penalty on the node, and no weight
+// restriction where that envelope is a chord), so the search logic, the bound composition and the limits are checked against a brute-force optimum.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -19,14 +19,14 @@ const proved = (nativeDual: number): BoundEvidence => ({ nativeDual, qualified: 
 
 const exactScore = (b: FakeBuild): number => b.value - weightPenalty(b.weight);
 
-/** What a node model returns: the best build of the node under the penalty line of the node (an upper bound of the exact score). */
+/** What a node model returns: the best build under the penalty line of the node. On a chord that build may lie outside the node. */
 function relaxedNode(builds: FakeBuild[], node: SearchNode): NodeEvaluation<FakeBuild> {
   const interval = node.interval!;
-  const inside = builds.filter(b => b.weight >= interval.lo && b.weight <= interval.hi);
-  if (inside.length === 0) return { verdict: 'infeasible', evidence: null, candidate: null, exact: true };
   const penalty = secantOfPenalty(interval.lo, interval.hi);
-  const relaxed = (b: FakeBuild): number => b.value - (penalty.line.slope * b.weight + penalty.line.intercept);
-  const best = inside.reduce((a, b) => (relaxed(b) > relaxed(a) ? b : a));
+  const allowed = penalty.kind === 'secant' ? builds : builds.filter(b => b.weight >= interval.lo && b.weight <= interval.hi);
+  if (allowed.length === 0) return { verdict: 'infeasible', evidence: null, candidate: null, exact: true };
+  const relaxed = (b: FakeBuild): number => b.value - Math.max(0, penalty.line.slope * b.weight + penalty.line.intercept);
+  const best = allowed.reduce((a, b) => (relaxed(b) > relaxed(a) ? b : a));
   return {
     verdict: 'solved',
     evidence: proved(relaxed(best)),
@@ -69,11 +69,12 @@ test('the single bound seams: a qualified native bound plus the frame error (exa
   assert.equal(combineUpperBounds({ incumbent: 5, live: [Infinity], fathomed: 1 }), Infinity, 'an unproved live node is an unknown bound');
 });
 
-test('splitInterval splits at the relaxed optimum, clamped to the middle 80 percent, else at the midpoint, and refuses a point', () => {
+test('splitInterval splits exactly at a weight inside, in the middle 80 percent for one at an end or outside, else at the midpoint, and refuses a point', () => {
   assert.deepEqual(splitInterval({ lo: 0, hi: 10 }), [{ lo: 0, hi: 5 }, { lo: 5, hi: 10 }]);
   assert.deepEqual(splitInterval({ lo: 0, hi: 10 }, 4), [{ lo: 0, hi: 4 }, { lo: 4, hi: 10 }]);
-  assert.deepEqual(splitInterval({ lo: 0, hi: 10 }, 0.01), [{ lo: 0, hi: 1 }, { lo: 1, hi: 10 }], 'near an end it is pulled in so both children shrink');
-  assert.deepEqual(splitInterval({ lo: 0, hi: 10 }, 99), [{ lo: 0, hi: 9 }, { lo: 9, hi: 10 }]);
+  assert.deepEqual(splitInterval({ lo: 0, hi: 10 }, 0.01), [{ lo: 0, hi: 0.01 }, { lo: 0.01, hi: 10 }], 'near an end too: the line of both children is exact at the found build');
+  assert.deepEqual(splitInterval({ lo: 1, hi: 10 }, 1), [{ lo: 1, hi: 1.9 }, { lo: 1.9, hi: 10 }], 'at an end it is pulled in so both children shrink');
+  assert.deepEqual(splitInterval({ lo: 0, hi: 10 }, 99), [{ lo: 0, hi: 9 }, { lo: 9, hi: 10 }], 'the build of a node may lie outside it');
   assert.deepEqual(splitInterval({ lo: 0, hi: 10 }, Number.NaN), [{ lo: 0, hi: 5 }, { lo: 5, hi: 10 }]);
   assert.equal(splitInterval({ lo: 4, hi: 4 }), null);
   assert.equal(splitInterval({ lo: 4, hi: 4 + 1e-12 }), null, 'narrower than the numeric floor');
@@ -90,6 +91,31 @@ test('the search finds the exact optimum of an enumerable instance and certifies
   assert.ok(result.upperBound >= OPTIMUM && result.upperBound - OPTIMUM <= 1e-9);
   assert.equal(result.stopReason, null);
   assert.ok(result.nodes >= 2 && result.nodes < 60, `${result.nodes} nodes`);
+});
+
+test('a build from outside a node that wins its model closes the node: its exact score reaches the bound, and the light one is not searched again', async () => {
+  const c = clock();
+  // [2, 12]: `peak` wins and is split off at 5 kg. In [5, 12] it scores 60, exactly. In [2, 5] the chord charges it 40, exactly, and `peak` wins again.
+  const builds: FakeBuild[] = [{ name: 'light', value: 30, weight: 2 }, { name: 'peak', value: 100, weight: 5 }, { name: 'heavy', value: 105, weight: 12 }];
+  const winners: [number, number, string][] = [];
+  const result = await runSpatialSearch({
+    roots: [{ lo: 2, hi: 12 }],
+    evaluate: async node => {
+      const evaluation = relaxedNode(builds, node);
+      winners.push([node.interval!.lo, node.interval!.hi, evaluation.candidate!.payload.name]);
+      return evaluation;
+    },
+    tolerance: 1e-9, maxNodes: 512, now: c.now, deadline: 1e9,
+  });
+  assert.equal(result.incumbent?.payload.name, 'peak');
+  assert.equal(result.certified, true);
+  assert.deepEqual(winners.slice(0, 1), [[2, 12, 'peak']]);
+  // A node that does not hold the winner at all: the bound equals nothing in the node, and it is still settled by one solve.
+  const alone = await runSpatialSearch({ roots: [{ lo: 6, hi: 12 }], evaluate: async node => relaxedNode(builds, node), tolerance: 1e-9, maxNodes: 512, now: c.now, deadline: 1e9 });
+  assert.equal(alone.incumbent?.payload.name, 'peak', 'the build of 5 kg wins the node [6, 12]');
+  assert.equal(alone.nodes, 1);
+  assert.equal(alone.certified, true);
+  assert.ok(alone.upperBound >= exactScore(builds[2]), 'the bound still covers the builds of the node');
 });
 
 test('a node closed by exactness or by tolerance still contributes its bound: a coarse tolerance reports the slack, not zero', async () => {

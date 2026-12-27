@@ -163,14 +163,14 @@ test('a deadline that has passed is incomplete with the time-limit reason, an un
 test('a TED request reports its search; a limit with a verified build is feasible with the factual reason, and an unknown bound is null', async () => {
   const lookup = lookupOf(
     gun(WEAPON, { weight: 1, slots: [slot('choice', ['a', 'b', 'c'], true)] }),
-    ['a', mod('a', { weight: 1, ergo: 20 })], ['b', mod('b', { weight: 2, ergo: 30 })], ['c', mod('c', { weight: 3, ergo: 41 })],
+    ['a', mod('a', { weight: 1, ergo: 20 })], ['b', mod('b', { weight: 3, ergo: 60 })], ['c', mod('c', { weight: 9, ergo: 41 })],
   );
   const full = await solve(paramsOf(lookup, { ergoWeight: 100, useTrueErgo: true }));
   assert.equal(full.status, 'optimal', full.reason ?? `status is ${String(full.status)}`);
   assert.equal(full.optimization?.termination, 'optimal');
   assert.ok(full.optimization.absolute_gap !== null && full.optimization.absolute_gap <= full.optimization.tolerance);
   assert.deepEqual(full.selected_item_ids, ['b']);
-  const limited = await solve(paramsOf(lookup, { ergoWeight: 100, useTrueErgo: true, maxSpatialNodes: 1 }));
+  const limited = await solve(paramsOf(lookup, { ergoWeight: 100, recoilWeight: 1, useTrueErgo: true, maxSpatialNodes: 1 }));
   assert.equal(limited.status, 'feasible');
   assert.equal(limited.reason, 'Node limit reached');
   assert.equal(limited.optimization?.termination, 'limit');
@@ -380,7 +380,7 @@ function assertTransport(response: OptimizeResponse, label: string): void {
 test('every response kind carries the full contract: required qualifiers, nullable bounds, the closed reason set, the status/certificate pairing', async () => {
   const lookup = lookupOf(
     gun(WEAPON, { weight: 1, slots: [slot('choice', ['a', 'b', 'c'], true)] }),
-    ['a', mod('a', { weight: 1, ergo: 20 })], ['b', mod('b', { weight: 2, ergo: 30 })], ['c', mod('c', { weight: 3, ergo: 41 })],
+    ['a', mod('a', { weight: 1, ergo: 20 })], ['b', mod('b', { weight: 3, ergo: 60 })], ['c', mod('c', { weight: 9, ergo: 41 })],
   );
   const responses: [string, OptimizeResponse][] = [];
   for (const [mode, preciseMode] of [['precise', true], ['fast', false]] as const) {
@@ -490,7 +490,7 @@ test('precision_request echoes what was asked and precision_resolved says what r
 test('a Fast TED response is the same build the Precise model certifies, with Fast bounds: the lower bound of the witness, no upper bound, spatial node calls', async () => {
   const lookup = lookupOf(
     gun(WEAPON, { weight: 1, slots: [slot('choice', ['a', 'b', 'c'], true)] }),
-    ['a', mod('a', { weight: 1, ergo: 20 })], ['b', mod('b', { weight: 2, ergo: 30 })], ['c', mod('c', { weight: 3, ergo: 41 })],
+    ['a', mod('a', { weight: 1, ergo: 20 })], ['b', mod('b', { weight: 3, ergo: 60 })], ['c', mod('c', { weight: 9, ergo: 41 })],
   );
   for (const request of [{ useTrueErgo: true }, { preventOverswing: true, useTrueErgo: true }]) {
     const params = paramsOf(lookup, { preciseMode: false, ergoWeight: 100, ...request });
@@ -504,7 +504,7 @@ test('a Fast TED response is the same build the Precise model certifies, with Fa
     assert.equal(fast.optimization.upper_bound, null);
     assert.equal(fast.optimization.absolute_gap, null);
     assert.ok(fast.optimization.lower_bound !== null && fast.objective_value !== null && fast.optimization.lower_bound <= fast.objective_value);
-    assert.ok(fast.optimization.nodes >= 2, fast.optimization.nodes + ' spatial node calls: the root is split at the 3 kg knee');
+    assert.ok(fast.optimization.nodes >= 2, fast.optimization.nodes + ' spatial node calls: the chord on [2, 10] kg credits b with TED 50, its exact TED is 35');
     assert.equal(fast.optimization.termination, 'optimal');
     assert.equal(fast.reason, undefined);
     assert.equal(fast.final_stats?.overswing_pct, 0);

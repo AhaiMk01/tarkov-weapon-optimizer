@@ -66,7 +66,7 @@ export interface SpecializeRequest {
 }
 
 /**
- * One node of the spatial search over total weight (ADR 0007 section 6): the closed interval enforced on the weight column and,
+ * One node of the spatial search over total weight (ADR 0007 section 6): the closed weight interval whose builds the model must bound and,
  * optionally, the lower envelope of the weight penalty to use on it (otherwise `secantOfPenalty` derives it). The loop that picks
  * nodes is Phase 2.4b-3. Only requests that read TED (TrueErgo or Prevent Overswing) have a use for a node; others ignore it.
  */
@@ -115,7 +115,7 @@ export interface ObjectiveMeta {
 }
 
 export interface SpatialMeta {
-  /** The interval enforced on the weight column (the node clipped to the active weight domain). */
+  /** The node clipped to the active weight domain. The model restricts the weight to it only when `penalty` is not a secant (`specializeFast.ts`). */
   weightMin: number;
   weightMax: number;
   penalty: NodePenalty | { line: PenaltyLine; kind: 'supplied'; exact: boolean };

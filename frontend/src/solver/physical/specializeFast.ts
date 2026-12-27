@@ -63,16 +63,21 @@
  * Precise ones, on the count model's columns:
  *   gear_ergo, eff_ergo   gear_ergo = f x capped_ergo with f = max(0, 1 + modifier) built exactly (`gearFactor`, two neighbouring inequalities when f is
  *                         not representable), then the shared bound-specialized second clamp eff_ergo = clamp(gear_ergo, 0, 100), prefix c2
- *   node rows             the closed weight interval [lo, hi] of the node as rows on the `weight` column (the column keeps the active domain)
  *   ted, ted_def          ted = eff_ergo - (slope x weight + intercept), the line being the node's verified lower envelope of the weight penalty
- *                         q(W) = max(0, 100 - 300 / W) (`secantOfPenalty`: exact up to 3 kg or at a single weight, the chord on a concave piece, the zero line
- *                         across the 3 kg knee; the intercept is the largest double that keeps the emitted line at or below the exact chord at both ends)
+ *                         q(W) = max(0, 100 - 300 / W) (`secantOfPenalty`: exact up to 3 kg or at a single weight, else the chord of the concave piece from
+ *                         max(lo, 3 kg) to hi; the intercept is the largest double that keeps the emitted line at or below the exact chord at both ends)
+ *   ted_cap               ted <= eff_ergo: the penalty of a chord is not negative. `ted_def` is then `<=` too, so ted is at most eff_ergo - max(0, line)
+ *   node rows             only on a node with an EXACT line: the closed weight interval [lo, hi] as rows on the `weight` column
  *   lim_overswing         ted >= 0 under Prevent Overswing
  *   ergo_frame            fE = 10 x ted under TrueErgo (else 10 x capped_ergo, as before)
- * `weight` is the exact aggregate of the template counts (weight_def: the receiver plus the sum of n_t x weight_t), which is what makes the node
- * restriction a row on counts and the spatial search transfer node by node. Every auxiliary of these rows has a finite enclosed domain (the gear and
+ * A node with a chord does not restrict the weight (`docs/stage3/window-free-nodes.md`: the interval rows cost HiGHS about 20 percent). Leaving the rows out
+ * keeps every build of the node, so the model's optimum is still an upper bound of the node. A build outside the node is charged at least its exact
+ * penalty (`spatial.ts`), so if it wins, its exact score reaches the bound and closes the node. With the exact zero line that would not hold (a heavy build
+ * would be charged nothing), so those nodes keep their rows.
+ * `weight` is the exact aggregate of the template counts (weight_def: the receiver plus the sum of n_t x weight_t), which is what lets the spatial search
+ * transfer node by node. Every auxiliary of these rows has a finite enclosed domain (the gear and
  * clamp ranges, the ted enclosure of eff minus the line's range on the node). Clamp coefficients are leaves or exact power-of-two products, not rounded Big-M differences.
- * A node whose line is a secant or the knee relaxation is an UPPER bound of the best exactly scored build of the node (the line lies below q), and a
+ * A node whose line is a secant is an UPPER bound of the best exactly scored build of the node (the line lies below q), and a
  * build the model returns there may overswing exactly: the validator decides, and the search refines the node (`solveFast.ts`). Like every Fast bound,
  * the bound is the bound of the APPROXIMATE model (the rows are plain doubles, no proof frame): it orders and fathoms the search, it never certifies.
  */
@@ -247,11 +252,11 @@ export interface FastModel {
   readonly plans: ReadonlyMap<number, FastTemplatePlan>;
   readonly objective: ObjectiveMeta;
   readonly activeBounds: ActiveBounds | null;
-  /** Set when the request reads TED: the weight interval enforced on the node and the penalty line used on it. */
+  /** Set when the request reads TED: the weight interval of the node and the penalty line used on it. */
   readonly spatial: SpatialMeta | null;
   /**
    * True when every model point is exactly as good as its physical build: false only for a TED request on a node whose penalty line is a relaxation
-   * (a secant or the knee line: the objective is then an UPPER bound and `prevent_overswing` is relaxed); the spatial search tightens it.
+   * (a secant: the objective is then an UPPER bound for the builds of the node, and `prevent_overswing` is relaxed for them); the spatial search tightens it.
    */
   readonly exact: boolean;
   /** At most one copy of each template (`SpecializeRequest.singleCopy`): the model is restricted, no build that repeats a part is a point of it. */
@@ -352,7 +357,7 @@ const COUNT_FAMILIES: readonly { id: CountRowFamilyId; test: RegExp; prefix: str
   { id: 'stat_definition', test: /^(raw_ergo_def|rec_mod_def|rec_axis_def|weight_def|acc_def|ergo_frame)$/, prefix: 'raw_ergo_def, weight_def, rec_mod_def, rec_axis_def, acc_def, ergo_frame', adr: 'ADR 0003 principle 5; ADR 0010 section 2', description: 'statistics summed over the template counts and the objective frames' },
   { id: 'first_clamp', test: /^c1_/, prefix: 'c1_*', adr: 'ADR 0007 principle 5', description: 'displayed ergonomics: bound-specialized clamp(raw ergonomics, 0, 100), with a segment hull across both thresholds' },
   { id: 'gear_clamp', test: /^(gear_def|c2_)/, prefix: 'gear_def*, c2_*', adr: 'ADR 0007 principle 5', description: 'gear-factor enclosure and the shared bound-specialized second clamp' },
-  { id: 'ted', test: /^(node_|ted_def$|lim_overswing$)/, prefix: 'node_*, ted_def, lim_overswing', adr: 'ADR 0007 principle 6', description: 'the weight node as rows, TED = eff - weight penalty on it (a lower envelope of q), and TED >= 0 when overswing is prevented' },
+  { id: 'ted', test: /^(node_|ted_(def|cap)$|lim_overswing$)/, prefix: 'node_*, ted_def, ted_cap, lim_overswing', adr: 'ADR 0007 principle 6', description: 'TED = eff - weight penalty on the weight node (a lower envelope of q, not negative), the node as rows when that line is exact, and TED >= 0 when overswing is prevented' },
   { id: 'cap_price', test: /^lim_price$/, prefix: 'lim_price', adr: 'ADR 0009 principle 3', description: 'max_price on the real spend' },
   { id: 'cap_ergonomics', test: /^lim_min_ergo$/, prefix: 'lim_min_ergo', adr: 'INTERPRETATIONS 8', description: 'min_ergonomics on the first clamp' },
   { id: 'cap_recoil', test: /^lim_recoil_(v|sum)$/, prefix: 'lim_recoil_v, lim_recoil_sum', adr: 'ADR 0009 principle 4; ADR 0013 4C', description: 'final recoil caps as naked x modifier <= cap - naked, padded by the coefficient deficit' },
@@ -945,7 +950,7 @@ class FastSpecializer {
     this.declareAux('rec_axis', recAxis.lo, recAxis.hi);
     this.declareAux('price_axis', priceAxis.lo, priceAxis.hi);
     if (needWeight) {
-      // The column keeps the full active domain and a node is enforced by ROWS, as in the Precise model.
+      // The column keeps the full active domain; a node that restricts the weight does so by ROWS.
       const weight = bounds.weight;
       this.declareAux('weight', weight.lo, weight.hi);
       // A node is read by a request that reads TED only (a weight cap alone has no spatial dimension).
@@ -957,11 +962,15 @@ class FastSpecializer {
         // The node does not meet the weights any build can have: no build lies in it.
         this.contradict('node', `the weight node [${node.weightMin}, ${node.weightMax}] is disjoint from the active weight range [${weight.lo}, ${weight.hi}]`);
       } else if (node) {
-        if (node.weightMin === node.weightMax) {
-          this.emit('node_fix', [['weight', 1]], '=', node.weightMin, 'weight node');
-        } else {
-          if (node.weightMin > weight.lo) this.emit('node_lo', [['weight', 1]], '>=', node.weightMin, 'weight node');
-          if (node.weightMax < weight.hi) this.emit('node_hi', [['weight', 1]], '<=', node.weightMax, 'weight node');
+        this.penalty = node.penalty ? checkedNodePenalty(lo, hi, node.penalty) : secantOfPenalty(lo, hi);
+        // On a chord the node needs no rows: a build outside it is never scored above its exact score (`spatial.ts`).
+        if (this.penalty.kind !== 'secant') {
+          if (node.weightMin === node.weightMax) {
+            this.emit('node_fix', [['weight', 1]], '=', node.weightMin, 'weight node');
+          } else {
+            if (node.weightMin > weight.lo) this.emit('node_lo', [['weight', 1]], '>=', node.weightMin, 'weight node');
+            if (node.weightMax < weight.hi) this.emit('node_hi', [['weight', 1]], '<=', node.weightMax, 'weight node');
+          }
         }
       }
     }
@@ -1003,18 +1012,22 @@ class FastSpecializer {
       this.emitClamp('c2', 'gear_ergo', 'eff_ergo', gear, ERGO_CLAMP_MAX);
       const { lo, hi } = this.weightInterval;
       if (lo <= hi) {
-        const penalty = this.node?.penalty ? checkedNodePenalty(lo, hi, this.node.penalty) : secantOfPenalty(lo, hi);
-        this.penalty = penalty;
+        const penalty = (this.penalty ??= secantOfPenalty(lo, hi));
         if (this.req.certified) {
           // The secant's shift (how far below the exact chord the emitted line sits, in points) is the construction error of the TED rows.
           const shift = 'shift' in penalty ? penalty.shift : 0;
           this.secantProof = { kind: penalty.kind, weightMin: lo, weightMax: hi, line: penalty.line, shift, objectiveUnits: null, exact: penalty.exact };
           this.noteFamilyError('ted', shift);
         }
-        const ted = differenceEnclosure(eff, lineEnclosure(penalty.line, lo, hi));
+        // On a chord: ted <= eff - max(0, line) for every active weight. The objective and `lim_overswing` only ever ask for a larger ted.
+        const chord = penalty.kind === 'secant';
+        const range = chord ? bounds.weight : { lo, hi };
+        const exactRange = differenceEnclosure(eff, lineEnclosure(penalty.line, range.lo, range.hi));
+        const ted: Interval = chord ? { lo: exactRange.lo, hi: eff.hi } : exactRange;
         this.declareAux('ted', ted.lo, ted.hi);
         // ted = eff - (slope W + intercept)
-        this.emit('ted_def', [['ted', 1], ['eff_ergo', -1], ['weight', penalty.line.slope]], '=', -penalty.line.intercept, 'TED definition');
+        this.emit('ted_def', [['ted', 1], ['eff_ergo', -1], ['weight', penalty.line.slope]], chord ? '<=' : '=', -penalty.line.intercept, 'TED definition');
+        if (chord) this.emit('ted_cap', [['ted', 1], ['eff_ergo', -1]], '<=', 0, 'the weight penalty is not negative');
         if (req.preventOverswing) this.emit('lim_overswing', [['ted', 1]], '>=', 0, 'prevent overswing');
         if (req.useTrueErgo) {
           ergoSource = ted;

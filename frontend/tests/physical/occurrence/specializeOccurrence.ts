@@ -149,7 +149,7 @@ const FAMILIES: readonly Omit<RowFamilyRecord, 'count' | 'vacuous' | 'constructi
   { id: 'stat_definition', prefix: 'raw_ergo_def, weight_def, rec_mod_def, rec_axis_def, acc_def, ergo_frame', keyedBy: 'statistic', adr: 'ADR 0003 principle 5; ADR 0010 section 2', description: 'statistics summed over installed occurrences, once each, and the objective frames' },
   { id: 'first_clamp', prefix: 'c1_*', keyedBy: '-', adr: 'ADR 0007 principle 5', description: 'the displayed ergonomics: clamp(raw ergonomics, 0, 100), the general three-regime disjunction with M from the active raw bounds' },
   { id: 'gear_clamp', prefix: 'gear_def, c2_*', keyedBy: '-', adr: 'ADR 0007 principle 5', description: 'the gear factor and the second clamp: eff = clamp(factor x displayed, 0, 100), the general three-regime disjunction' },
-  { id: 'ted', prefix: 'node_*, ted_def, lim_overswing', keyedBy: '-', adr: 'ADR 0007 principle 6; ADR 0010 section 4 item 12', description: 'the weight node as rows, TED = eff - weight penalty on it (a lower envelope of q), and TED >= 0 when overswing is prevented' },
+  { id: 'ted', prefix: 'node_*, ted_def, ted_cap, lim_overswing', keyedBy: '-', adr: 'ADR 0007 principle 6; ADR 0010 section 4 item 12', description: 'the weight node as rows, TED = eff - weight penalty on it (a lower envelope of q), and TED >= 0 when overswing is prevented' },
   { id: 'cap_price', prefix: 'lim_price', keyedBy: '-', adr: 'ADR 0009 principle 3', description: 'max_price on the real spend' },
   { id: 'cap_ergonomics', prefix: 'lim_min_ergo', keyedBy: '-', adr: 'INTERPRETATIONS 8', description: 'min_ergonomics on the first clamp' },
   { id: 'cap_recoil', prefix: 'lim_recoil_v, lim_recoil_sum', keyedBy: '-', adr: 'ADR 0009 principle 4; ADR 0013 4C', description: 'final recoil caps written as naked x modifier <= cap - naked, so a nonpositive naked recoil is never dropped' },
@@ -723,8 +723,10 @@ class Specializer {
         this.family('ted').constructionError = shift;
         this.family('ted').allowance = shift;
         this.declareAux('ted', 'ted', ted.lo, ted.hi);
-        // ted = eff - (slope W + intercept)
-        this.emit('ted', 'ted_def', [['ted', 1], ['eff_ergo', -1], ['weight', penalty.line.slope]], '=', -penalty.line.intercept, 'TED definition');
+        // ted = eff - (slope W + intercept); a chord is negative below 3 kg, where it charges nothing. Production drops the node rows on a chord, this model keeps them.
+        const chord = penalty.kind === 'secant';
+        this.emit('ted', 'ted_def', [['ted', 1], ['eff_ergo', -1], ['weight', penalty.line.slope]], chord ? '<=' : '=', -penalty.line.intercept, 'TED definition');
+        if (chord) this.emit('ted', 'ted_cap', [['ted', 1], ['eff_ergo', -1]], '<=', 0, 'the penalty is not negative');
         if (req.preventOverswing) this.emit('ted', 'lim_overswing', [['ted', 1]], '>=', 0, 'prevent overswing');
         if (req.useTrueErgo) {
           ergoSource = ted;

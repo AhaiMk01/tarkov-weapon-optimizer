@@ -28,7 +28,7 @@ import type { ItemLookup } from '../../src/solver/types';
 const R = PUBLIC_REASONS;
 const LATE = T0 + 1e9;
 /** The TrueErgo form of an Optimize request: a spatial search with more than one node on `tedLookup`. */
-const TED = { use_true_ergo: true, ergo_weight: 100, recoil_weight: 0 };
+const TED = { use_true_ergo: true, ergo_weight: 100, recoil_weight: 1 };
 
 interface Run<T> { rig: Rig; response: T; calls: number }
 

@@ -7,11 +7,11 @@ import assert from 'node:assert/strict';
 import type { HighsOptions } from '../../src/solver/native';
 import { fastTedNativeSolveOptions, nativeSolve, nativeSolveOptions } from '../../src/solver/physical/nativeSolve';
 import type { SolveFn } from '../../src/solver/physical/nativeSolve';
-import { FAST_TED_TCHEBYCHEFF_TOLERANCE, FAST_TED_TOLERANCE_PER_WEIGHT, resolveFastTolerance, solveFast } from '../../src/solver/physical/solveFast';
-import { DEFAULT_OBJECTIVE_TOLERANCE } from '../../src/solver/physical/solvePrecise';
+import { FAST_TED_PRICE_TOLERANCE, FAST_TED_TCHEBYCHEFF_TOLERANCE, FAST_TED_TOLERANCE_PER_WEIGHT, resolveFastTolerance, solveFast } from '../../src/solver/physical/solveFast';
+import { DEFAULT_OBJECTIVE_TOLERANCE, solvePrecise } from '../../src/solver/physical/solvePrecise';
 import { randomTedWorld, randomWorld } from './randomWorlds';
 
-const weights = { ergoWeight: 1, recoilWeight: 1, priceWeight: 0.1 };
+const weights = { ergoWeight: 1, recoilWeight: 1, priceWeight: 0.5 };
 
 test('a request that reads no TED keeps the shared default', () => {
   assert.deepEqual(resolveFastTolerance({ ...weights }), { tolerance: DEFAULT_OBJECTIVE_TOLERANCE, tedDefault: false });
@@ -21,7 +21,7 @@ test('a request that reads no TED keeps the shared default', () => {
 test('a TED request scales its tolerance with the summed weights; Tchebycheff gets its own', () => {
   const plain = resolveFastTolerance({ ...weights, useTrueErgo: true });
   assert.equal(plain.tedDefault, true);
-  assert.ok(Math.abs(plain.tolerance - FAST_TED_TOLERANCE_PER_WEIGHT * 2.1) < 1e-12);
+  assert.ok(Math.abs(plain.tolerance - FAST_TED_TOLERANCE_PER_WEIGHT * 2.5) < 1e-12);
   // The ergonomics endpoint of the payoff table: weights 100 / 0 / 0, so 0.1 TED points.
   assert.equal(resolveFastTolerance({ ergoWeight: 100, recoilWeight: 0, priceWeight: 0, preventOverswing: true }).tolerance, 10);
   assert.deepEqual(resolveFastTolerance({ ...weights, useTrueErgo: true, useTchebycheff: true }), { tolerance: FAST_TED_TCHEBYCHEFF_TOLERANCE, tedDefault: true });
@@ -30,15 +30,38 @@ test('a TED request scales its tolerance with the summed weights; Tchebycheff ge
 });
 
 test('the summed weights are the ones the objective reads: a negative weight counts 0, an omitted one its default', () => {
-  // Ergonomics 1, recoil ignored (negative), price 0.1: 0.11, not 0.31.
-  const ignored = resolveFastTolerance({ ergoWeight: 1, recoilWeight: -2, priceWeight: 0.1, useTrueErgo: true });
-  assert.ok(Math.abs(ignored.tolerance - FAST_TED_TOLERANCE_PER_WEIGHT * 1.1) < 1e-12, String(ignored.tolerance));
+  // Ergonomics 1, recoil ignored (negative), price 0.5: 0.15, not 0.35.
+  const ignored = resolveFastTolerance({ ergoWeight: 1, recoilWeight: -2, priceWeight: 0.5, useTrueErgo: true });
+  assert.ok(Math.abs(ignored.tolerance - FAST_TED_TOLERANCE_PER_WEIGHT * 1.5) < 1e-12, String(ignored.tolerance));
   // Omitted weights are the objective's defaults (1 / 1 / 0), exactly as if given.
   const omitted = resolveFastTolerance({ useTrueErgo: true });
   assert.deepEqual(omitted, resolveFastTolerance({ ergoWeight: 1, recoilWeight: 1, priceWeight: 0, useTrueErgo: true }));
   assert.ok(Math.abs(omitted.tolerance - FAST_TED_TOLERANCE_PER_WEIGHT * 2) < 1e-12, String(omitted.tolerance));
   // Every weight ignored: never below the shared default.
   assert.equal(resolveFastTolerance({ ergoWeight: -1, recoilWeight: -1, priceWeight: -1, preventOverswing: true }).tolerance, DEFAULT_OBJECTIVE_TOLERANCE);
+});
+
+test('a small price weight caps the tolerance at 1,000 roubles of price; no price weight leaves it alone', () => {
+  // What the UI sends for "pure ergonomics" and for 60 / 40 / 0 (`optimizeRequestOf`).
+  assert.equal(resolveFastTolerance({ ergoWeight: 100, recoilWeight: 1e-4, priceWeight: 1e-2, useTrueErgo: true }).tolerance, FAST_TED_PRICE_TOLERANCE * 1e-2);
+  assert.equal(resolveFastTolerance({ ergoWeight: 60, recoilWeight: 40, priceWeight: 6e-3, preventOverswing: true }).tolerance, FAST_TED_PRICE_TOLERANCE * 6e-3);
+  assert.equal(resolveFastTolerance({ ergoWeight: 33, recoilWeight: 34, priceWeight: 33, useTrueErgo: true }).tolerance, FAST_TED_TOLERANCE_PER_WEIGHT * 100);
+  assert.equal(resolveFastTolerance({ ergoWeight: 60, recoilWeight: 40, priceWeight: 0, useTrueErgo: true }).tolerance, FAST_TED_TOLERANCE_PER_WEIGHT * 100);
+});
+
+test('pure ergonomics with a price tie-break: Fast is within 1,000 roubles of the certified best', { timeout: 300_000 }, async () => {
+  let compared = 0;
+  for (let seed = 1; seed <= 60; seed++) {
+    // Repeated parts allowed, so both modes choose from the same builds.
+    const params = { ...randomTedWorld(seed).params, useTrueErgo: true, ergoWeight: 100, recoilWeight: 1e-4, priceWeight: 1e-2, useTchebycheff: false, objectiveTolerance: undefined, allowRepeatedParts: true };
+    const fast = await solveFast({ params, deadline: performance.now() + 60_000, presolve: 'off' });
+    const best = await solvePrecise({ params, deadline: performance.now() + 60_000 });
+    if (fast.kind !== 'build' || best.kind !== 'build') continue;
+    compared++;
+    const short = best.best.score - fast.best.score;
+    assert.ok(short <= 1e-2 + 1e-9, `seed ${seed}: ${short}`);
+  }
+  assert.ok(compared >= 30, `${compared} worlds compared`);
 });
 
 test('an explicit objectiveTolerance is used as given, with the capped native gap', () => {

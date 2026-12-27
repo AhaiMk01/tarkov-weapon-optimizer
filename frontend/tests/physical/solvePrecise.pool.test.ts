@@ -193,14 +193,21 @@ test('concurrent opinions settle as sequential ones: the scripted defect solvers
 });
 
 test('seeded TrueErgo / Prevent Overswing worlds: the spatial search with early second opinions and prefetched nodes returns the sequential answer', { timeout: 600_000 }, async t => {
+  // One node settles most of these worlds: the first 28, then only those that take several.
+  let worlds = 0;
+  let several = 0;
   let nodes = 0;
-  for (let k = 1; k <= 60; k++) {
-    const world = randomTedWorld(k);
-    const sequential = await samePooled(`ted world ${k}`, { params: { ...world.params, objectiveTolerance: 1e-6 } });
-    nodes += sequential.summary.nodes;
+  for (let k = 1; k <= 200; k++) {
+    const params = { ...randomTedWorld(k).params, objectiveTolerance: 1e-6 };
+    const count = (await solvePrecise({ params, deadline: FAR(), lanes: null })).summary.nodes;
+    if (count <= 1 && k > 28) continue;
+    await samePooled(`ted world ${k}`, { params });
+    worlds++;
+    nodes += count;
+    if (count > 1) several++;
   }
-  t.diagnostic(`${nodes} spatial nodes over 60 worlds`);
-  assert.ok(nodes > 90, 'the worlds exercise multi-node searches');
+  t.diagnostic(`${nodes} spatial nodes over ${worlds} worlds, ${several} of them with several nodes`);
+  assert.ok(several >= 20, 'the worlds exercise multi-node searches');
 });
 
 test('a cancel while pool solves run terminates every in-flight solve; the request reports the cancel with what it had (section 6 precedence)', async () => {
@@ -282,12 +289,13 @@ test('real pool workers (worker_threads): a cancel during the solves of a slow T
   const { acquireNativePool, configureNativePool, nativePoolStats, shutdownNativePool } = await import('../../src/solver/native/pool');
   const snapshot = JSON.parse(readFileSync(snapshotPath, 'utf8')) as { guns: { id: string; shortName: string }[]; mods: unknown[] };
   const lookup = buildItemLookup(snapshot.guns as never, snapshot.mods as never);
-  // About 40 s of native work on one weight leaf at these weights (docs/stage3/precise-grouped-slots.md).
+  // The final solve of a Sweet Spot request: a few seconds in all, several hundred ms for its first solve.
   const slow = snapshot.guns.find(g => g.shortName === 'AK-103') as { id: string };
   const isAmmo = (id: string): boolean => !Object.hasOwn(lookup, id);
   const params: SolveParams = {
     weaponId: slow.id, itemLookup: lookup, compatibilityMap: buildCompatibilityMap(slow.id, lookup), physicalOptions: { isAmmo },
-    ergoWeight: 1, recoilWeight: 1e-4, priceWeight: 1e-4, fleaAvailable: true, playerLevel: 50, useTrueErgo: true,
+    ergoWeight: 33, recoilWeight: 34, priceWeight: 33, fleaAvailable: true, playerLevel: 50, useTrueErgo: true,
+    useTchebycheff: true, idealPoint: { zE: 500, nadE: 0, zR: -400, nadR: 0, zP: 60_000, nadP: 400_000 },
     traderLevels: { prapor: 4, skier: 4, peacekeeper: 4, mechanic: 4, jaeger: 4, ref: 4 },
   };
   configureNativePool({ size: 3 });
@@ -295,12 +303,19 @@ test('real pool workers (worker_threads): a cancel during the solves of a slow T
     assert.ok(await acquireNativePool(), 'the worker_threads pool loaded');
     let cancelled = false;
     const guard = fixedGuard(performance.now() + 60_000, { cancelled: () => cancelled });
-    setTimeout(() => { cancelled = true; }, 1_500);
-    const started = performance.now();
+    let cancelledAt = 0;
+    const running = setInterval(() => {
+      void nativePoolStats().then(stats => {
+        if (cancelled || stats === null || stats.jobsStarted === 0) return;
+        cancelled = true;
+        cancelledAt = performance.now();
+      });
+    }, 10);
     const result = await solvePrecise({ params, guard });
-    const elapsed = performance.now() - started;
-    t.diagnostic(`cancelled after ${elapsed.toFixed(0)} ms (cancel at 1500 ms)`);
-    assert.ok(elapsed < 1_500 + 1_000, 'observed while the solves ran, not after them');
+    clearInterval(running);
+    const elapsed = performance.now() - cancelledAt;
+    t.diagnostic(`stopped ${elapsed.toFixed(0)} ms after the cancel`);
+    assert.ok(cancelled && elapsed < 1_000, 'observed while the solves ran, not after them');
     assert.equal(result.outcome.reason, PUBLIC_REASONS.cancelledByUser);
     const stats = await nativePoolStats();
     assert.ok(stats !== null && stats.abandonedRunning >= 1, 'the in-flight solves were terminated');

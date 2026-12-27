@@ -18,14 +18,14 @@ test('the weight penalty q is zero up to 3 kg and 100 - 300 / W above it', () =>
   assert.equal(weightPenalty(6), 50);
 });
 
-test('secants: exact closed forms on a concave piece, the zero line across the knee, a constant on a singleton', () => {
+test('secants: exact closed forms on a concave piece, its chord across the knee, a constant on a singleton', () => {
   const chord = secantOfPenalty(4, 5);
   assert.equal(chord.kind, 'secant');
   assert.equal(chord.line.slope, 15);
   assert.equal(chord.line.intercept, -35);
   assert.equal(chord.exact, false);
   assert.deepEqual(secantOfPenalty(1, 3), { line: { slope: 0, intercept: 0 }, kind: 'zero_exact', exact: true, shift: 0 });
-  assert.equal(secantOfPenalty(2, 5).kind, 'knee_zero_relaxation');
+  assert.deepEqual(secantOfPenalty(2, 5), { ...secantOfPenalty(3, 5) }, 'below 3 kg nothing is charged: the chord starts at 3 kg');
   assert.deepEqual(secantOfPenalty(6, 6), { line: { slope: 0, intercept: 50 }, kind: 'constant_exact', exact: true, shift: 0 });
   assert.equal(chord.shift, 0, 'a chord that is exact in binary64 needs no shift');
   assert.equal(penaltyLineIsValid(4, 5, chord.line), true);
@@ -76,12 +76,12 @@ test('a secant node over a concave piece is an upper bound that equals q at its 
   assert.ok(solution.objective > 60 - weightPenalty(4.5), 'the relaxation never underestimates the true TED');
 });
 
-test('a node across the 3 kg knee relaxes to the zero penalty line', async () => {
+test('a node across the 3 kg knee charges nothing up to 3 kg and the chord above it', async () => {
   const lookup = lookupOf(gun(WEAPON, { weight: 2, ergo: 50, slots: [slot('s', ['a'])] }), ['a', mod('a', { weight: 2, ergo: 10 })]);
   const { model, solution } = await solve(lookup, WEAPON, ted); // active weights 2 .. 4: the root interval crosses 3 kg
-  assert.equal(model.spatial?.penalty.kind, 'knee_zero_relaxation');
+  assert.equal(model.spatial?.penalty.kind, 'secant');
   assert.equal(model.exact, false);
-  close(solution.objective, 60, 1e-7); // q credited as 0 at W = 4 (true TED is 35)
+  close(solution.objective, 50, 1e-7); // the bare 2 kg receiver, with no bonus for the negative chord; `a` has TED 60 - q(4) = 35
 });
 
 test('prevent overswing rows: TED >= 0 holds only in nodes where it can, and a node outside every weight is a contradiction', async () => {

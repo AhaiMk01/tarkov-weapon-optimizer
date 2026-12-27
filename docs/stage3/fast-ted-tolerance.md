@@ -13,6 +13,7 @@ non-negative) gets:
 - the final Sweet Spot (Tchebycheff) solve: `1e-4` (its objective is normalized, about 0.06, so a weight-scaled tolerance would accept almost any build);
 - every other solve, the payoff-table endpoints included: `0.1 x (e + r + p)`, the weights the objective reads (`trueErgo.ts objectiveWeights`:
   defaults 1 / 1 / 0, negatives 0), never below the shared `1e-5`. At the ergonomics endpoint (100 / 0 / 0) that is 10, i.e. 0.1 TED points;
+- since 2026-12-27, with a positive price weight `p`: at most `1 x p`, that is 1,000 roubles of price (`FAST_TED_PRICE_TOLERANCE`, see the last section);
 - the native MIP gap `tolerance / 4` without the 1e-9 cap of `nativeSolveOptions`. Fast proves nothing (every answer is `approximate`), so the
   cap bought proof work no Fast result can use.
 
@@ -35,3 +36,22 @@ shared default:
 - Payoff tables (ideal / nadir) were equal in all 161 comparable Sweet Spot requests.
 - Tchebycheff tolerance options: 1e-3 (427 s, 15 builds below, up to 176k roubles dearer), 1e-4 (chosen), 1e-5 (1151 s, 12 timeouts).
 - A looser plain Fast gained nothing (30 s -> 32 s, 11 builds 0.047 below, +467 roubles), which is why plain requests keep the shared default.
+
+## Amendment 2026-12-27: at most 1,000 roubles of price
+
+Branch `perf/window-free-nodes`. Since v3.6.5 the web app sends a zero weight as a small one, so that price decides between builds that tie
+(`optimizeRequestOf`): "pure ergonomics" is 100 / 1e-4 / 1e-2. One price unit is 1,000 roubles, so the default tolerance of 10 was worth a million roubles
+there, and only luck returned the cheap build. Window-free nodes (`window-free-nodes.md`) made it visible: they settle the request in fewer nodes.
+
+Live data, the 23 guns above 3,000 edges (where Auto uses Fast), TrueErgo, CPU time summed over the guns, compared with the certified best:
+
+| request | v3.6.5 | window-free, old tolerance | window-free, `1 x p` |
+| --- | --- | --- | --- |
+| 100 / 1e-4 / 1e-2 | 26.9 s, 5 dearer (up to 9,164 roubles) | 11.5 s, 5 dearer (up to 38,703) | 13.7 s, 0 dearer |
+| 60 / 40 / 6e-3 | 27.7 s, 1 worse build | 17.8 s, all best | 21.4 s, all best |
+| 1e-4 / 100 / 1e-2 | 7.4 s, best recoil and price on all | 2.2 s, the same builds | 2.3 s, the same builds |
+| 1 / 98 / 1 | 11.1 s, all best | 6.0 s, all best | 6.5 s, all best |
+
+On the third row 3 guns get the best recoil at the best price with up to 1.7 TED less than the certified best, in every column: that difference is 1.7e-4 of
+the score. A cap of `10 x p` left 2 dearer builds on the first row and saved 1.2 s. Even weights keep the old tolerance (33 / 34 / 33: 10, below the cap of
+33), and so do requests without a price weight, the payoff-table endpoints among them.

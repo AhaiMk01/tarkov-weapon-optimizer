@@ -33,10 +33,11 @@ import type { OptimizeOutcome } from '../../../src/solver/physical/outcome';
 import { PUBLIC_REASONS, reasonOfNativeLimit } from '../../../src/solver/physical/reasons';
 import { runSpatialSearch, transportedBounds } from '../../../src/solver/physical/search';
 import type { NodeEvaluation, SearchInterval, SearchNode } from '../../../src/solver/physical/search';
+import { TED_FREE_WEIGHT_KG } from '../../../src/solver/physical/spatial';
 import { specializeLP, type SpecializedModel } from './specializeOccurrence';
 import { preparePhysicalValidator } from '../../../src/solver/physical/validate';
 import type { PhysicalBuild, PhysicalBuildStats } from '../../../src/solver/physical/validate';
-import { BOUND_SANITY_RELATIVE, DEFAULT_MAX_SPATIAL_NODES, getPhysicalBlueprint, resolveTolerance, rootIntervals } from '../../../src/solver/physical/solvePrecise';
+import { BOUND_SANITY_RELATIVE, DEFAULT_MAX_SPATIAL_NODES, getPhysicalBlueprint, resolveTolerance, rootInterval } from '../../../src/solver/physical/solvePrecise';
 
 // ---------------------------------------------------------------------------------------------
 // Result types
@@ -321,7 +322,9 @@ export async function solveOccurrence(context: OccurrenceContext): Promise<Occur
   let roots: (SearchInterval | null)[] = [null];
   if (tedRequest) {
     const weight = computeActiveBounds(blueprint, domain).weight;
-    roots = rootIntervals(weight.lo, weight.hi, params.maxWeight);
+    // Its nodes keep the weight window production dropped, and its own split at 3 kg: the cross-check stays a different search.
+    const { lo, hi } = rootInterval(weight.lo, weight.hi, params.maxWeight);
+    roots = lo < TED_FREE_WEIGHT_KG && hi > TED_FREE_WEIGHT_KG ? [{ lo, hi: TED_FREE_WEIGHT_KG }, { lo: TED_FREE_WEIGHT_KG, hi }] : [{ lo, hi }];
   }
   const maxNodes = tedRequest ? Math.max(0, Math.floor(params.maxSpatialNodes ?? DEFAULT_MAX_SPATIAL_NODES)) : Number.POSITIVE_INFINITY;
   const search = await runSpatialSearch<OccurrenceVerifiedBuild>({ roots, evaluate, tolerance, maxNodes, now, deadline, guard, stopAtFirstWitness: context.stopAtFirstWitness });
