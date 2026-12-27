@@ -208,6 +208,13 @@ export function reasonViewOf(reason: string | null | undefined): ReasonView | nu
   };
 }
 
+/**
+ * The reason to show beside a result. An unavailable proof input gives a player who has a build nothing to act on, so it is left out; every other
+ * reason, and this one when there is no build, is shown.
+ */
+export const shownReason = (reason: ReasonView | null, hasBuild: boolean): ReasonView | null =>
+  hasBuild && reason?.kind === 'prerequisite' ? null : reason;
+
 // ---------------------------------------------------------------------------------------------
 // Bounds
 // ---------------------------------------------------------------------------------------------

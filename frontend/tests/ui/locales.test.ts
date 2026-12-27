@@ -126,6 +126,17 @@ test('the default messages are plain in English: no jargon, and "best" only on t
   assert.doesNotMatch(locales.en[BADGE_KEY.found] as string, /\b(best|optimal)\b/i, '"Build found" claims nothing');
 });
 
+test('no text disclaims a proof: it says what the player has and what to try', () => {
+  const DISCLAIMER = {
+    en: /\b(not|never|no|false)\b[^.;]*\b(proof|prove[dns]?)\b/i,
+    zh: /(未|不|没有|虚假的)[^。；]{0,4}证明|未证/,
+  };
+  for (const [lang, pattern] of Object.entries(DISCLAIMER)) {
+    const found = Object.entries(locales[lang]).filter(([, text]) => pattern.test(text as string)).map(([key]) => key);
+    assert.deepEqual(found, [], lang);
+  }
+});
+
 test('the default texts of every language are filled in (the badge, the sentences, the floor lines), with the same placeholders as English', () => {
   const keys = [...Object.values(BADGE_KEY), ...NOTICE_IDS.map(noticeKey), 'results.details', 'explore.notice_partial', 'explore.notice_infeasible', 'moa_floor.proved', 'moa_floor.witnessed'];
   for (const lang of EXPECTED) {
