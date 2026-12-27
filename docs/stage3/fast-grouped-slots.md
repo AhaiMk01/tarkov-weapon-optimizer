@@ -34,7 +34,9 @@ the sum over guns of the median of 3 runs.
 | TrueErgo | 23 | 82.2 s | 22.7 s | 7.0 s -> 2.1 s | all equal | 4 are another tied build |
 | TrueErgo + Prevent Overswing | 8 | 51.3 s | 22.8 s | 17.2 s -> 7.7 s | all equal | 3 are another tied build |
 
-No gun was slower. Run totals vary by up to 2.5 times between repeats on this machine, so read the ratios as approximate.
+None of these 31 requests was slower. A wider paired run (1,433 Fast requests on all 172 guns, with limits, low trader levels, repeats and single-axis
+weights) gave matching statuses, 1,233 of 1,238 equal scores, 4 lower and 1 higher by at most 2.04 against a tolerance of 10, and 940 → 402 s in total.
+Some short requests do get slower: 15 pairs by over 20% and over 50 ms, at most 0.4 s (M4A1 with ergonomics only: 0.47 → 0.73 s, median of 5). Run totals vary by up to 2.5 times between repeats on this machine, so read the ratios as approximate.
 
 Sweet Spot, Explore-weight and plain Fast requests give HiGHS exactly the texts and options they gave before (20 requests on 4 guns, hashed), so their
 answers and times are unchanged.
