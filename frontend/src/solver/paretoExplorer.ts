@@ -46,6 +46,13 @@ export function exploreRunRequest(base: SolveParams, ignore: ExploreAxis, steps?
 // to collapse the Pareto frontier.
 const TB = 0.0001;
 type Weights = SweepTarget['weights'];
+
+/**
+ * How far a step's solved constraint is loosened past its grid value. A grid value is a sum of rounded doubles and often equals, in decimals, what a
+ * build gives; the validator compares exact values, so without this the build fails its own limit by about 1e-14 and is rejected. Far above that
+ * rounding and far below the spacing of real builds (0.01 or more), so it never lets in a build beyond the grid value.
+ */
+const STEP_SLACK = 1e-9;
 const RECOIL_WEIGHTS: Weights = { ergoWeight: TB, recoilWeight: 1, priceWeight: TB };
 const ERGO_WEIGHTS: Weights = { ergoWeight: 1, recoilWeight: TB, priceWeight: TB };
 const PRICE_WEIGHTS: Weights = { ergoWeight: TB, recoilWeight: TB, priceWeight: 1 };
@@ -58,7 +65,7 @@ const witnessStats = (settled: SettledTarget) => (settled.outcome === 'V' && set
 /**
  * The recorded schedule of a sweep: the two endpoint targets, and the step generator that extends it. Single-use.
  * Endpoint `target_value`s are the ends of the swept axis the endpoint solves for (ergonomics 0 or the user's minimum to 100, recoil 0 to the user's
- * maximum or the naked recoil); step `target_value`s are the constraint value passed to the solve.
+ * maximum or the naked recoil); step `target_value`s are the grid values, and the constraint passed to the solve is loosened by {@link STEP_SLACK}.
  */
 export function buildSweepSchedule(request: ExploreRunRequest): SweepSchedule {
   const none: SweepSchedule = { targets: [] };
@@ -77,7 +84,7 @@ export function buildSweepSchedule(request: ExploreRunRequest): SweepSchedule {
   const step: Weights = ignore === 'price' ? { ergoWeight: 0.01, recoilWeight: 1, priceWeight: TB }
     : ignore === 'recoil' ? { ergoWeight: 0.01, recoilWeight: TB, priceWeight: 1 }
       : { ergoWeight: TB, recoilWeight: 0.01, priceWeight: 1 };
-  const stepOverrides = (value: number): Partial<SolveParams> => (ergoAxis ? { minErgonomics: value } : { minErgonomics, maxRecoilV: value });
+  const stepOverrides = (value: number): Partial<SolveParams> => (ergoAxis ? { minErgonomics: value - STEP_SLACK } : { minErgonomics, maxRecoilV: value + STEP_SLACK });
   /** The swept-axis value a witness achieves. */
   const axisValue = (s: NonNullable<ReturnType<typeof witnessStats>>): number => (ergoAxis ? s.ergonomics : s.recoil_vertical);
 
@@ -92,7 +99,8 @@ export function buildSweepSchedule(request: ExploreRunRequest): SweepSchedule {
   let ready = false;
   const nextStep = (index: number): SweepTarget[] => {
     cursor += stepSize;
-    if (!(cursor < rangeMax)) return [];
+    // A grid value that reaches the end of the range up to rounding is the end, which the endpoint already solved.
+    if (!(cursor < rangeMax - STEP_SLACK)) return [];
     return [{ target_index: index, target_value: cursor, weights: step, overrides: stepOverrides(cursor) }];
   };
 
@@ -130,7 +138,7 @@ export function buildSweepSchedule(request: ExploreRunRequest): SweepSchedule {
       const achieved = witnessStats(settled[n - 1]);
       if (achieved !== null) {
         const value = axisValue(achieved);
-        if (value > cursor) cursor = value;
+        if (value > cursor + STEP_SLACK) cursor = value;
       }
       return nextStep(n);
     },
