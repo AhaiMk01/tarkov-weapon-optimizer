@@ -43,8 +43,8 @@ owner decisions 4, 5, 5a and 5b state them.
 
 ### Notation
 
-- `w` the weapon, `r` the request (`SolveParams` after normalization), `tau = resolveTolerance(r.objectiveTolerance)`
-  (`src/solver/physical/solvePrecise.ts:441-443`), default `1e-5` (`:381`).
+- `w` the weapon, `r` the request (`SolveParams` after normalization), `tau = resolvePreciseTolerance(r)`
+  (`src/solver/physical/solvePrecise.ts`): the requested `objectiveTolerance`, by default `1e-5` or more (section 18).
 - `Q` the rationals. Every binary64 value `x` of the data or request denotes the exact rational `[x]` it encodes (oracle `fromBinary64`,
   production `ratFromDouble`, `src/solver/physical/exact.ts:61`); INTERPRETATIONS.md choice 3.
 - For a build `B`: `n_t(B)` the number of installed copies of template `t`; `e_{rho,c}(B)` the number of copies of `c` installed in a
@@ -1333,3 +1333,31 @@ them. Time can be lost: a node whose grouped text does not settle has spent thos
 
 **Order of solves.** The grouped text is the first text of a node, so it is the one prefetched on a pool (`firstText`). That changes when a solve
 starts, not what it returns.
+
+## 18. Amendment of 2026-12-27: the default tolerance follows the weights
+
+Owner decision (2026-12-27). `tau` was `resolveTolerance(r.objectiveTolerance)`, by default `1e-5` for every request. It is now `resolvePreciseTolerance(r)`:
+
+- the requested `objectiveTolerance` when it is finite and not negative, as before;
+- `1e-5` for a Tchebycheff request without one;
+- `max(1e-5, 2e-7 max(e, r, p))` for a weighted request without one, over the resolved weights (section 1).
+
+It equals the old default while every weight is at most 50. Payoff-table endpoints are weighted requests at weight 100, so theirs is `2e-5`.
+
+**What the proof needs of `tau`.** It is one non-negative finite double, fixed for the whole request before any solve. No lemma or theorem above uses its
+value or how it was chosen. The places that read it are the final gap test, the fathoming test of the search, the agreement test of decision 5a, the split
+rule F1', the grouped stage (Theorem G.4), and the shortfall limit of section 5. Each reads the same variable. So S.1 to S.5 hold word for word with
+the new `tau`, and S.2 says what it always said: a certified build is within `tau` of `OPT`. For a weight above 50 without a requested tolerance that is a
+weaker statement than before: twice as wide at weight 100.
+
+**Why the weight.** Decision 5b lets HiGHS accept an integer column within `1e-7` of its integer. That moves the bound by up to (objective sensitivity of the
+column) x `1e-7`, and in a weighted score the sensitivity is proportional to the weight. A fixed `tau` therefore withheld certificates of optimal builds at
+large weights: 8 of 1,376 plain requests on the pinned snapshot, with gaps from `1.27e-5` to `1.34e-5`. A Tchebycheff score is divided by `e + r + p`, so
+its sensitivity does not grow with the weights.
+
+**What it does not do.** `2e-7` is a measured allowance (the largest slack seen is `1.58e-7` per unit of weight), not a proved bound of the slack. A larger one
+still withholds the certificate. The native options do not change: `mip_abs_gap = min(1e-9, tau / 4)` is `1e-9` for both values, and the integrality tolerance
+stays `1e-7`. The downward shift of decision 5b is neither better nor worse detected than before, except that the absolute part of the shortfall limit,
+`max(tau, 1e-9 max(1, |bound|))`, is `tau` and grows with it.
+
+Measurement: `docs/stage3/precise-weight-tolerance.md`. Tests: `tests/physical/preciseTolerance.test.ts`.

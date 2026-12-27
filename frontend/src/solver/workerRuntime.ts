@@ -42,7 +42,7 @@ import type { PreModelStop } from './operationEnvelopes.ts';
 import { buildSweepSchedule, exploreRunRequest } from './paretoExplorer.ts';
 import { inspectOwnedItems } from './physical/ownedItems.ts';
 import { resolveFastTolerance } from './physical/solveFast.ts';
-import { DEFAULT_MAX_SPATIAL_NODES, DEFAULT_OBJECTIVE_TOLERANCE } from './physical/solvePrecise.ts';
+import { DEFAULT_MAX_SPATIAL_NODES, resolvePreciseTolerance } from './physical/solvePrecise.ts';
 import { MOA_K } from './physical/specialize.ts';
 import { normalizePrecisionRequest, resolvePreciseFlag } from './precisionMode.ts';
 import { expandIncludeItemsWithDeps } from './requiredItemDeps.ts';
@@ -51,7 +51,7 @@ import { computeIdealPointCacheKey } from './reuseKey.ts';
 import { serializeWorkerError } from './runtimeErrors.ts';
 import { guardStop, yieldMacrotask as realYieldMacrotask } from './runtimeGuard.ts';
 import type { RuntimeGuard } from './runtimeGuard.ts';
-import { SOLVER_CAPABILITIES, solveRequest } from './solver.ts';
+import { PRECISE_PAYOFF_TOLERANCE, SOLVER_CAPABILITIES, solveRequest } from './solver.ts';
 import type { SolveReport } from './solver.ts';
 import type { CompatibilityMap, ItemLookup, ModStats, PrecisionRequest, SolveParams } from './types.ts';
 import {
@@ -238,12 +238,13 @@ export function createWorkerRuntime(deps: WorkerDeps): WorkerRuntime {
     const guard = guardOf(message, entry, DEFAULT_OPTIMIZE_TIME_LIMIT_MS, req.time_limit_ms);
     const precisionRequest = normalizePrecisionRequest(req.precise_mode);
     const moaDependent = req.max_moa != null;
-    // The tolerance a pre-model stop reports: the Fast one for a Fast request (a TED request gets its Fast TED default); Precise and Auto, still
-    // unresolved here, the shared default.
-    const tolerance = precisionRequest === 'fast' ? resolveFastTolerance({
+    // The tolerance a pre-model stop reports: the Fast one for a Fast request (a TED request gets its Fast TED default), the Precise one for Precise
+    // and for Auto, still unresolved here.
+    const asked = {
       useTrueErgo: req.use_true_ergo, preventOverswing: req.prevent_overswing, useTchebycheff: req.use_tchebycheff,
       ergoWeight: req.ergo_weight, recoilWeight: req.recoil_weight, priceWeight: req.price_weight,
-    }).tolerance : DEFAULT_OBJECTIVE_TOLERANCE;
+    };
+    const tolerance = precisionRequest === 'fast' ? resolveFastTolerance(asked).tolerance : resolvePreciseTolerance(asked);
     const envelope = (stop: PreModelStop): void => post('result', id, optimizeEnvelope(stop, { precisionRequest, moaDependent, tolerance, elapsedMs: now() - entry.arrivedAt }));
 
     // 1. The stash, before hashing, caching, loading or any model work.
@@ -277,9 +278,9 @@ export function createWorkerRuntime(deps: WorkerDeps): WorkerRuntime {
           precisionResolved: 'precise',
           timeLimitMs: resolveTimeLimit(req.time_limit_ms, DEFAULT_OPTIMIZE_TIME_LIMIT_MS),
           maxSpatialNodes: DEFAULT_MAX_SPATIAL_NODES,
-          tolerance: DEFAULT_OBJECTIVE_TOLERANCE,
+          tolerance: PRECISE_PAYOFF_TOLERANCE,
         });
-        const cached = data.endpoints.lookup(cacheKey, DEFAULT_OBJECTIVE_TOLERANCE);
+        const cached = data.endpoints.lookup(cacheKey, PRECISE_PAYOFF_TOLERANCE);
         if (cached !== undefined) {
           params.idealPoint = cached;
           endpointCache = 'hit';
@@ -288,7 +289,7 @@ export function createWorkerRuntime(deps: WorkerDeps): WorkerRuntime {
     }
 
     const report = await solveOnce(params);
-    if (cacheKey !== undefined && endpointCache === 'miss' && report.payoff !== null) data.endpoints.admit(cacheKey, report.payoff, DEFAULT_OBJECTIVE_TOLERANCE);
+    if (cacheKey !== undefined && endpointCache === 'miss' && report.payoff !== null) data.endpoints.admit(cacheKey, report.payoff, PRECISE_PAYOFF_TOLERANCE);
     const result: OptimizeResponse = { ...report.response, solve_time_ms: now() - startedAt };
     if (endpointCache !== undefined) result.endpoint_cache = endpointCache;
     post('result', id, result);

@@ -276,8 +276,9 @@ export interface SolveParams extends Pick<DomainParams, 'weaponId'>, Partial<Omi
   /** Precomputed ideal/nadir reference point for Tchebycheff scalarization. */
   idealPoint?: IdealPoint;
   /**
-   * Absolute scalarized-objective certification tolerance (default 1e-5), honoured as requested: it is neither floored nor padded by a
-   * fixed margin. The native MIP gap is at most a quarter of it.
+   * Absolute scalarized-objective certification tolerance, honoured as requested: it is neither floored nor padded by a fixed margin. The
+   * native MIP gap is at most a quarter of it. Unset, it is `resolvePreciseTolerance` (at least 1e-5, larger for a weight above 50) or
+   * `resolveFastTolerance`.
    */
   objectiveTolerance?: number;
   /** Spatial branch-and-bound limits; reaching either never proves infeasibility. */
