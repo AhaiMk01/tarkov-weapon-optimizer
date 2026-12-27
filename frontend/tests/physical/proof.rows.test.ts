@@ -13,7 +13,7 @@ import {
   moaFallbackRow, moaReplacementRow, paddedRhs, planObjective, scoreEnclosure, tchebycheffCoefficients, upperBoundExact, upperBoundOf,
 } from '../../src/solver/physical/proof';
 import {
-  exactWeightPenalty, lineEnclosure, penaltyLineIsValid, secantOfPenalty, TED_FREE_WEIGHT_KG, weightPenalty,
+  exactWeightPenalty, lineEnclosure, modelledPenalty, penaltyLineIsValid, secantOfPenalty, TED_FREE_WEIGHT_KG, weightPenalty,
 } from '../../src/solver/physical/spatial';
 import { nextDown, nextUp } from '../../src/solver/physical/numeric';
 
@@ -215,9 +215,9 @@ test('narrow intervals, the knee and singletons: kinds, exactness and validity',
   // exactly 3 kg: q = 0, the zero line, exact
   assert.deepEqual(secantOfPenalty(3, 3), { line: { slope: 0, intercept: 0 }, kind: 'zero_exact', exact: true, shift: 0 });
   assert.equal(secantOfPenalty(1, 3).kind, 'zero_exact');
-  // across the knee only q >= 0 holds: the zero line, a relaxation, valid on the whole interval
+  // across the knee: the chord of the concave piece [3, 5], negative below 3 kg and so valid on the whole interval
   const knee = secantOfPenalty(2, 5);
-  assert.deepEqual(knee, { line: { slope: 0, intercept: 0 }, kind: 'knee_zero_relaxation', exact: false, shift: 0 });
+  assert.deepEqual(knee, { line: { slope: 20, intercept: -60 }, kind: 'secant', exact: false, shift: 0 });
   assert.ok(penaltyLineIsValid(2, 5, knee.line));
   // an interval starting exactly at the knee uses a chord (q(3) = 0 is an end of the concave piece)
   const atKnee = secantOfPenalty(3, 3.0000000001);
@@ -230,6 +230,27 @@ test('narrow intervals, the knee and singletons: kinds, exactness and validity',
   // an empty or non-finite interval is refused
   assert.throws(() => secantOfPenalty(5, 4), RangeError);
   assert.throws(() => secantOfPenalty(Number.NaN, 4), RangeError);
+});
+
+test('the penalty of a chord never undercharges outside its node: max(0, chord) is at least q at every weight that is not strictly inside, at most q inside', () => {
+  const ends = [0.5, 2, 2.9, 3, 3.0000001, 3.3, 4.1, 5, 7.7, 12, 30];
+  const probes = [0.001, 0.5, 1, 2, 2.9999999, 3, 3.0000001, 3.1, 3.7, 4.1, 4.5, 5, 6.3, 7.7, 9, 12, 20, 30, 100];
+  let inside = 0;
+  let outside = 0;
+  for (const lo of ends) {
+    for (const hi of ends) {
+      if (!(lo < hi) || hi <= TED_FREE_WEIGHT_KG) continue;
+      const penalty = secantOfPenalty(lo, hi);
+      for (const w of probes) {
+        const excess = ratSub(modelledPenalty(penalty.line, R(w)), exactWeightPenalty(R(w)));
+        const label = `[${lo}, ${hi}] at ${w} kg: modelled minus exact ${ratToNumber(excess)}`;
+        if (w >= lo && w <= hi) { inside++; assert.ok(ratCmp(excess, RAT_ZERO) <= 0, label); }
+        // Outside, the emitted line may lie under the real chord by its rounding: at most the reported shift, plus half an ulp of the slope per kg.
+        else { outside++; assert.ok(ratToNumber(excess) >= -penalty.shift - penalty.line.slope * 2 ** -52 * Math.max(w, hi), label); }
+      }
+    }
+  }
+  assert.ok(inside > 100 && outside > 100, `${inside} probes inside, ${outside} outside`);
 });
 
 test('a supplied line is checked with no slack and in exact arithmetic: one ulp above q at an end is invalid', () => {

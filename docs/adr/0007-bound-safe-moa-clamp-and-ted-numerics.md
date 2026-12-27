@@ -123,3 +123,16 @@ Native readback equivalence, finite-domain checks, matrix thresholds, proof with
 and exact physical validation remain required. Gear-factor uncertainty retains its existing proof record.
 Tiny original statistic coefficients and very large endpoints can still prevent qualification.
 This amendment asserts no universal speedup and records no newly exercised verification or benchmark evidence.
+
+## Weight node amendment, 2026-12-27
+
+This amendment supersedes the first bullet of principle 6 where it asks for a root split at 3 kg and for node intervals enforced in the LP.
+
+- A node that crosses 3 kg uses the chord of `q` from 3 kg to its upper end. It is negative below 3 kg, so it lies below `q` on the whole node.
+- A node whose line is a chord has no row on the weight. The model charges `max(0, chord)`. Leaving the rows out only adds points, so the optimum still
+  bounds every build of the node. Outside the node `max(0, chord)` is at least `q`, so no outside build is overvalued.
+- A node up to 3 kg, a single weight, and a supplied line keep their weight rows.
+- The verified intervals still cover the original domain, and every line is still proved below `q` on its node in exact rationals.
+
+The proof is [count-model section 19](../proofs/count-model.md#19-amendment-of-2026-12-27-weight-nodes-without-weight-rows). The reason is speed:
+[window-free-nodes](../stage3/window-free-nodes.md).

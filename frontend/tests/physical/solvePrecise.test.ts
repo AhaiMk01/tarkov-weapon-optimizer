@@ -175,7 +175,6 @@ test('TrueErgo is certified at a tolerance of 1e-9 (the pre-cutover floor of 1e-
   assert.equal(summary.spatial, true);
   assert.ok(summary.gap !== null && summary.gap <= 1e-9, `gap ${summary.gap}`);
   assert.equal(summary.tolerance, 1e-9);
-  assert.ok(summary.nodes >= 2, 'split at the 3 kg knee');
   assert.deepEqual(installed(result), ['D'], 'D: 95 ergo at 6 kg, TED 95 - 50 = 45 beats B at 3 kg (30)');
   assert.ok(Math.abs(best.stats.ted - 45) < 1e-12);
   assert.ok(summary.upperBound - summary.lowerBound! <= 1e-9);
@@ -190,8 +189,10 @@ test('Prevent Overswing refines until the exactly valid build is found and certi
 });
 
 test('a node limit keeps the verified incumbent, reports the factual reason and leaves the unproved bound unknown; zero nodes is incomplete', async () => {
-  const lookup = choice([{ id: 'A', weight: 2, ergo: 20 }, { id: 'B', weight: 3, ergo: 30 }, { id: 'C', weight: 4, ergo: 41 }]);
-  const one = await solvePrecise({ params: paramsOf(lookup, { ergoWeight: 100, useTrueErgo: true, maxSpatialNodes: 1 }), deadline: FAR() });
+  // On [2, 10] the chord credits B (4 kg) with TED 50 where its exact TED is 35: the first node finds B and is split on one opinion, which proves no bound.
+  // The recoil weight switches the a-priori cap bound off (`aprioriScoreBound`).
+  const lookup = choice([{ id: 'A', weight: 2, ergo: 20 }, { id: 'B', weight: 4, ergo: 60 }, { id: 'C', weight: 10, ergo: 41 }]);
+  const one = await solvePrecise({ params: paramsOf(lookup, { ergoWeight: 100, recoilWeight: 1, useTrueErgo: true, maxSpatialNodes: 1 }), deadline: FAR() });
   const limited = build(one);
   assert.equal(limited.certified, false);
   assert.equal(limited.reason, PUBLIC_REASONS.nodeLimitReached);

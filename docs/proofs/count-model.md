@@ -5,6 +5,7 @@ Status: **Revision 1 (2026-10-12)**, after the adversarial review (`docs/proofs/
 **Amendment 2026-10-13** (owner, F1 extended to first opinions with a verified build): Proposition F1' in section 4.2, section 13.
 **Amendment 2026-10-18** (owner, G1 amended: the a-priori cap bound): Proposition A, section 16.
 **Amendment 2026-12-27** (grouped slots before the relaxed edges): Lemma G and Theorem G, section 17.
+**Amendment 2026-12-27** (weight nodes without weight rows): Lemma W, section 19. It replaces the node rows, the TED row, Lemma T's knee case and the root split at 3 kg.
 **Amendment 2026-10-18.** The shared Fast and Precise clamp emitter now specializes on the original enclosed bounds.
 Section 3.2 proves the leaf-only formulations, finite auxiliary domains, and tiny-endpoint protection. Its symbol references supersede the historical clamp line citations below. Historical run counts in section 11 are unchanged and are not evidence for this amendment.
 Written against branch `impl/stage2-correctness-cutover` at commit `a19041c`; Revision 1 re-cites every `file:line` at the working tree of
@@ -202,7 +203,7 @@ left after merging is dropped when true and becomes a `contra_k` row `zero_col >
 | statistics | `raw_ergo = erg_0 + sum n_t erg_t`; `rec_mod = sum n_t rec_t`; `rec_axis = 1000 rec_mod`; `weight = w_0 + sum n_t w_t` (TED or a weight cap); `acc_total = sum n_t acc_t` (MOA cap) | `:836-842` |
 | first clamp | bound-specialized `capped_ergo = clamp(raw_ergo, 0, 100)`; 1, 3, 4, or 7 rows as in section 3.2 | `specializeFast.ts`, `emitClamp`, `emitStatistics` |
 | gear and second clamp | `gear_ergo = f capped_ergo` (one row if `f` is a double, else `f_lo capped <= gear <= f_hi capped`); the same specialized clamp gives `eff_ergo = clamp(gear_ergo, 0, 100)` | `specializeFast.ts`, `emitStatistics` |
-| TED | node rows on `weight`; `ted - eff_ergo + slope weight = -intercept`; `ted >= 0` under Prevent Overswing | `:813-833`, `:865-891` |
+| TED | on an exact line: node rows on `weight`, `ted - eff_ergo + slope weight = -intercept`; on a chord (section 19): no node rows, the same row with `<=`, `ted - eff_ergo <= 0`; `ted >= 0` under Prevent Overswing | `:813-833`, `:865-891` |
 | caps | `price_axis <= max_price`; `capped_ergo >= min_ergonomics`; recoil caps padded (below); magazine/sighting `sum_{t: value_t >= L} n_t >= 1` unless the receiver reaches `L`; `weight <= max_weight` | `:906-940` |
 | MOA | per active positive-COI template `t`: `(c_t/100) acc - M_t pres_t [+ M_t sum_{coi_b > coi_t} pres_b] >= c_t - L - M_t` padded; fallback `(c_0/100) acc + M_fb sum_b pres_b >= c_0 - L` padded | `:960-983`, `proof.ts:129-176` |
 | objective | `total_obj = sum_j c'_j axis_j - tch_t`; Tchebycheff `tch_t + c'_e ergo_axis >= rhs`, `tch_t - c'_a axis_a >= rhs` padded | `:1001-1109`, `proof.ts:297-359` |
@@ -226,7 +227,7 @@ padded row.
 **Texts.** `lp(cuts)` is `M^E` with integer no-good cuts spliced in (`specializeFast.ts:1321`, `src/solver/physical/fastCut.ts:44-102`);
 `lpRelaxedEdges()` is the same text with every `e_rho_c` continuous over its declared domain (`specializeFast.ts:1322`, `lpText.ts:150-153`).
 
-**Node.** For a TED request (TrueErgo or Prevent Overswing) the model is specialized on a weight node `[lo, hi]`: rows on `weight`, and the
+**Node.** For a TED request (TrueErgo or Prevent Overswing) the model is specialized on a weight node `[lo, hi]`: rows on `weight` when the line is exact (section 19), and the
 penalty line of `secantOfPenalty` on the node clipped to the active weight range (`specializeFast.ts:818-833`, `:865-878`,
 `src/solver/physical/spatial.ts:81-107`).
 
@@ -525,9 +526,9 @@ generated (Lemma C).*
   source and target domains unchanged, and every clamp row passes through the existing `c1_*` or `c2_*` family accounting.
 - **Gear.** `f = max(0, 1 + modifier)` exactly (`proof.ts:190-193`, oracle `resolve.ts:267`); the equality row when `f` is a double, else
   the two neighbour rows enclose `f capped`.
-- **TED node.** `W(B) in [lo, hi]` satisfies the node rows exactly (they are rows on the exact weight). Lemma T (section 4.2): the line is
-  `<= q` on the clipped node, so `ted(Lambda(B)) = eff - line(W) >= eff - q(W) = TED(B)`; under Prevent Overswing `TED(B) >= 0` (R-ovs)
-  gives `ted >= 0`.
+- **TED node.** `W(B) in [lo, hi]` satisfies the node rows, where the text has them, exactly (they are rows on the exact weight). Lemma T (section 4.2): the
+  line is `<= q` on the clipped node. On an exact line `ted(Lambda(B)) = eff - line(W)`. On a chord `ted(Lambda(B)) := eff - max(0, line(W))`, which satisfies
+  both `<=` rows. As `q >= 0`, in both cases `ted(Lambda(B)) >= eff - q(W) = TED(B)`; under Prevent Overswing `TED(B) >= 0` (R-ovs) gives `ted >= 0`.
 - **Caps.** `lim_price`: `price_axis = spend <= max_price` (R-price, Lemma A). `lim_min_ergo`: R-ergo on the first clamp
   (INTERPRETATIONS.md choice 8). Recoil: `nakedV (1 + R) <= capV` iff `nakedV R <= capV - nakedV` (any sign of `nakedV`, no division,
   `:888-904`); the vertical coefficient is the leaf itself; the sum coefficient is the nearest double of `nakedV + nakedH`, and the padding
@@ -661,7 +662,7 @@ The incumbent is scored from the validator's exact rational statistics (`exactOb
 the nearest double of the exact slope, and the emitted intercept is the largest double such that the emitted line is at or below the exact
 chord at both ends (`:97-101`, exact rationals); a line below the chord at both ends is below it in between. A supplied line is checked in
 exact arithmetic at the ends and at 3 kg (`spatial.ts:113-120`, `specialize.ts:128-134`): on each piece `l - q` is convex, so its maximum
-is at an end. QED
+is at an end. QED (Since section 19, `lo' < 3 < hi'` uses the chord of `[3, hi']`, which is negative below 3 kg and so `<= q` there too.)
 
 Consequences: on every node the model's `ted` is at least the exact TED of the build (Theorem L), so the node's optimum (and any qualified
 bound of it) bounds the best exact score in the node, and Prevent Overswing is relaxed, never tightened. A *singleton* node (`lo = hi`) and
@@ -669,9 +670,9 @@ a node within the free region are `exact` (`spatial.ts:83-90`): the line is `q` 
 there exceeds the node optimum by at most `gain x shift` (`specializeFast.ts:1108-1119`), which only makes the bound more conservative. The
 `shift` and the gear-neighbour error are reported but need not be added to any bound, because both act in the relaxing direction.
 
-**Node cover.** The roots are the active weight range clipped by `max_weight` and split at 3 kg (`solvePrecise.ts:449-455`); a split gives
+**Node cover.** The root is the active weight range clipped by `max_weight` (until section 19 it was also split at 3 kg; `rootInterval`); a split gives
 the two closed halves `[lo, p]`, `[p, hi]` (`search.ts:189-197`). Every `B in F_phys` has `W(B)` in the active range (Lemma N) and
-`W(B) <= max_weight` when capped, so `W(B)` lies in some root and, after every split, in some child: the leaves of the search tree cover
+`W(B) <= max_weight` when capped, so `W(B)` lies in the root and, after every split, in some child: the leaves of the search tree cover
 `F_phys` at every moment.
 
 **Proposition F1 (the split-only shortcut is sound and issues nothing).** *Owner decision F1 (2026-10-12): when the first opinion of an inexact
@@ -779,7 +780,7 @@ upward (`boundToNumber`, `ratRoundUp`), the gap is `roundUp(UB - score)` (`searc
   (`1.1e-5`). This is a known deviation from A1, accepted by the owner (`nativeProof.ts:47`). It is not detected unless a verified build of the
   same node beats the bound.
 - **The bound sanity guard is sound but not complete, and is not part of the proof.** `judge` withholds a qualified bound that a build verified
-  in the same solve beats by more than `max(tau, 1e-9 max(1, |bound|))` (`solvePrecise.ts:792-802`). It can only remove bounds (making the
+  in the same solve beats, by its score in the node's model (section 19), by more than `max(tau, 1e-9 max(1, |bound|))` (`solvePrecise.ts:792-802`). It can only remove bounds (making the
   result less certified), so it cannot make a bound unsound. It detects only shortfalls that a verified build of the same node exposes, and
   its threshold scales with the request tolerance (with a loose `tau` it accepts large shortfalls). **GAP G8 (documentation):** the code
   comment calls it "a sanity guard on the proof inputs, not an allowance"; that is right, and nothing in the proof may lean on it.
@@ -1361,3 +1362,51 @@ stays `1e-7`. The downward shift of decision 5b is neither better nor worse dete
 `max(tau, 1e-9 max(1, |bound|))`, is `tau` and grows with it.
 
 Measurement: `docs/stage3/precise-weight-tolerance.md`. Tests: `tests/physical/preciseTolerance.test.ts`.
+
+---
+
+## 19. Amendment of 2026-12-27: weight nodes without weight rows
+
+Until this amendment every node stated its interval as rows on `weight`, a node across 3 kg used the zero line, and the root was split at 3 kg. Now:
+
+- **Chord nodes.** On a clipped node `[lo', hi']` with `lo' < hi'` and `hi' > 3`, `l` is the emitted chord of `q` from `max(lo', 3)` to `hi'`
+  (`secantOfPenalty`, kind `secant`). The text has no row on `weight` for the node. It states `ted <= eff_ergo - l(weight)` (`ted_def`) and
+  `ted <= eff_ergo` (`ted_cap`), so the largest `ted` of a point is `eff_ergo - max(0, l(weight))`.
+- **Exact nodes.** With `hi' <= 3` (the zero line) or `lo' = hi'` (a constant), and with a line the caller supplies, the text keeps the interval rows and
+  the equality. `specializeFast.ts`, `emitStatistics`.
+- **Search.** One root, no split at 3 kg (`rootInterval`). A split falls exactly on the weight of the found build when that weight lies inside the interval
+  (more than `1e-9` of the width from both ends), otherwise in the middle 80 percent (`splitInterval`). Both halves are closed, so the node cover is unchanged.
+
+**Lemma T, knee case.** *For `lo' < 3 < hi'` the emitted chord satisfies `l <= q` on `[lo', hi']`.* On `[3, hi']` this is Lemma T's concave case. The exact
+chord starts at `q(3) = 0`, and the emitted line is at or below it at both ends with a positive slope, so `l(W) <= l(3) <= 0 = q(W)` for `W < 3`. QED
+
+**What stays true.** Every claim about a node `N` is of one of two kinds, and both survive the removal of rows:
+
+- *Bounds* (Lemma O, Theorem B). Every `B in F_phys` with `W(B) in N` lifts to a point of the text with `ted >= TED(B)` (Theorem L, TED node). The text has
+  more points than before, so its maximum is still at least the best exact score in `N`. Nothing is claimed about the builds outside `N`.
+- *Emptiness* (Theorem I). An infeasible text has no point, so no `B` with `W(B) in N` exists. The text can now be feasible because of a build outside `N`.
+  Then `N` is not reported empty, which is the safe direction.
+
+The veto rules (sections 6, 7 and 17) read "some solve of this node returned a point". That point is a point of the same rows, wherever its weight lies, so it
+refutes an Infeasible of them as before. Relaxed edges, grouped slots and cuts do not touch these rows.
+
+**Lemma W (outside builds).** *On a chord node let `L(W) = max(0, l*(W))`, with `l*` the exact chord. For every `W >= 0` outside the open interval
+`(max(lo', 3), hi')`, `L(W) >= q(W)`.* *Proof.* For `W <= 3`, `q(W) = 0 <= L(W)`. For `W >= 3` outside the open interval, `q` is concave on `[3, inf)` and `l*`
+is the line through two of its points, so `l* >= q` there. QED
+
+So a build outside `N` never scores more in the model than exactly, up to the rounding of the emitted line (`shift`, at most about one ulp of `q`, plus the
+slope's half ulp per kg). This is not needed for any certificate. It is why the search still ends: if a build from outside wins the node, its exact
+score is at least the node's optimum, so with that build as the incumbent the node is within `tau` and closes. With the zero line on an exact node the lemma
+fails (a heavy build would be charged nothing), which is why those nodes keep their rows. It also keeps Proposition I' as it was: an overswinging build
+outside `N` overswings in the model too.
+
+**The bound sanity guard.** `judge` and `withKept` compared the exact score of a verified build with the bound of its own node. For a build outside `N` the exact
+score may exceed the bound with nothing wrong. Both now read TED as the smaller of the exact TED and what the node's model gives the build,
+`eff - max(0, l(W))` (`axesInNode`, `modelledPenalty`), in exact rationals. The build is a point of the text with at least that value, so a correct bound is
+never below it. For a build inside the node that is the exact score, as before. As before, the proof does not use the guard.
+
+**Fast** builds the same text through the same emitter in plain doubles and runs the same search. It claims no more than before (`approximate`).
+
+Measurement: `docs/stage3/window-free-nodes.md`. Tests: `tests/physical/windowFreeNodes.test.ts` (every node against the builds the oracle lists, and the
+certificate when an outside build wins), `tests/physical/proof.rows.test.ts` (Lemma W on the emitted lines), `tests/physical/search.test.ts`. The test-only
+occurrence model keeps its weight rows and its split at 3 kg, so it stays a different search (`tests/physical/countVsOccurrence.test.ts`).

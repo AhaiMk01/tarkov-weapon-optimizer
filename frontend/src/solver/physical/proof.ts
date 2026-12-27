@@ -32,7 +32,7 @@ import type { IdealPoint } from '../types';
 import { RAT_ZERO, rat, ratAdd, ratCmp, ratDiv, ratFromDouble, ratInt, ratMax, ratMul, ratSub, ratToNumber, type Rat } from './exact';
 import type { Interval } from './numeric';
 import { ratAbs, ratFromString, ratMagnitude, ratPositivePart, ratRoundDown, ratRoundUp } from './rational';
-import { exactWeightPenalty, type WeightInterval } from './spatial';
+import { exactWeightPenalty, modelledPenalty, type PenaltyLine, type WeightInterval } from './spatial';
 
 // ---------------------------------------------------------------------------------------------
 // Constants
@@ -409,6 +409,18 @@ export function exactAxes(exact: Readonly<Record<'ergonomics' | 'ted' | 'recoilM
     fR: ratMul(SCALE_RAT, ratFromString(exact.recoilModifierSum)),
     fP: ratFromString(exact.spend),
   };
+}
+
+/**
+ * The axes a weight node's model gives a build at least: the exact ones, with TED no higher than the node's penalty line leaves it. Inside the node the
+ * line is at or below q and nothing changes; a build outside the node can be charged more than q (`spatial.ts`), so only this value, and not its exact
+ * score, is a floor of the node's bound.
+ */
+export function axesInNode(exact: Readonly<Record<'ergonomics' | 'effectiveErgonomics' | 'ted' | 'weight' | 'recoilModifierSum' | 'spend', string>>, useTrueErgo: boolean, line: PenaltyLine | null): ExactAxes {
+  const axes = exactAxes(exact, useTrueErgo);
+  if (!useTrueErgo || line === null) return axes;
+  const charged = ratMul(ERGO_SCALE_RAT, ratSub(ratFromString(exact.effectiveErgonomics), modelledPenalty(line, ratFromString(exact.weight))));
+  return ratCmp(charged, axes.fE) < 0 ? { ...axes, fE: charged } : axes;
 }
 
 /**

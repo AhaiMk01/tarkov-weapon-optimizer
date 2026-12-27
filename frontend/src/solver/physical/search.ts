@@ -4,7 +4,8 @@
  *
  * TrueErgo and Prevent Overswing subtract the weight penalty q(W) = max(0, 100 - 300 / W), which is zero up to 3 kg and concave above it.
  * The count model (`specializeCount`, `specializeFast`) models q on a weight node by a verified lower envelope (exact up to 3 kg or at a single weight, a secant otherwise), so a
- * node's optimum is an UPPER bound of the best exactly-scored build of that node, and a decoded build re-scored exactly is an incumbent. This
+ * node's optimum is an UPPER bound of the best exactly-scored build of that node, and a decoded build re-scored exactly is an incumbent. The build may weigh
+ * something outside the node (a node with a secant does not restrict the weight, `specializeFast.ts`); it is an incumbent all the same. This
  * module is the search over nodes, pure: it knows nothing about HiGHS, LP text or builds. A caller supplies `evaluate(node)`.
  *
  * The proof frame. Every number in this module is in the objective frame of the ORACLE (`scale` 1, `offset` 0; a model whose objective chain
@@ -185,17 +186,24 @@ export function combineUpperBounds(parts: BoundParts): number {
   return boundToNumber(joined);
 }
 
+/** The narrowest interval that is still split, relative to its upper end (at least 1 kg): the numeric floor of {@link splitInterval}. */
+const SPLIT_FLOOR = 1e-9;
+
 /**
- * Split a node interval at `at` (clamped to the middle 80 percent so every split shrinks both children by at least a tenth) or at its
- * midpoint. Splitting at the relaxed optimum's weight makes the children's secants exact there. `null` when the interval cannot be split
- * (a point, or narrower than the numeric floor).
+ * Split a node interval at `at`, exactly: the children's secants then equal the penalty at the weight of the relaxed optimum, so that build cannot win a
+ * child with more than its exact score. An `at` outside the interval, or within the numeric floor of an end (where the node's own secant is already
+ * exact), is pulled into the middle 80 percent so that both children shrink; without one the midpoint is used. `null` when the interval cannot be split (a
+ * point, or narrower than the numeric floor).
  */
 export function splitInterval(interval: SearchInterval, at?: number): [SearchInterval, SearchInterval] | null {
   const { lo, hi } = interval;
   const width = hi - lo;
-  if (!(width > 0) || width <= 1e-9 * Math.max(1, Math.abs(hi))) return null;
+  const floor = SPLIT_FLOOR * Math.max(1, Math.abs(hi));
+  if (!(width > floor)) return null;
   let point = lo + width / 2;
-  if (at !== undefined && Number.isFinite(at)) point = Math.min(hi - 0.1 * width, Math.max(lo + 0.1 * width, at));
+  if (at !== undefined && Number.isFinite(at)) {
+    point = at - lo > floor && hi - at > floor ? at : Math.min(hi - 0.1 * width, Math.max(lo + 0.1 * width, at));
+  }
   if (!(point > lo) || !(point < hi)) return null;
   return [{ lo, hi: point }, { lo: point, hi }];
 }

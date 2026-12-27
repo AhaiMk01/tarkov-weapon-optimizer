@@ -10,16 +10,16 @@
  * validator accepted it, and its statistics and score are the validator's recomputation, never the solver's column values.
  *
  * Every request runs through the one spatial search (`search.ts`), as in Precise. A request that reads no TED (no TrueErgo, no Prevent Overswing) has
- * a single root with no weight interval and an exact model, so the search is one native solve. A TED request starts from the active weight range split
- * at the 3 kg knee and refines nodes (`specializeFast` states the TED rows on a node) until every node is settled or a limit is reached:
+ * a single root with no weight interval and an exact model, so the search is one native solve. A TED request starts from the whole active weight range
+ * and refines nodes (`specializeFast` states the TED rows on a node) until every node is settled or a limit is reached:
  *   - a node is SETTLED when its model is exact and its native solve was Optimal, when it is proved empty, or when its approximate-model bound is within
  *     the tolerance of the incumbent (the incumbent being the best exactly scored build any node has produced);
  *   - the bound of a node is the native dual bound of the APPROXIMATE model (plain double rows, no proof frame): it orders and fathoms the search and
  *     decides when to split, it never becomes a physical upper bound. It is also only used when the solve ran with presolve off, the one setting whose
  *     dual bound HiGHS 1.15.1 can be trusted for (`nativeSolve.ts`);
  *   - the count model carries total weight exactly (weight = receiver + sum of n_t x weight_t) and, on the acyclic part graph every gun has, decodes every point
- *     to a physical build of the same installed multiset, so the weight of the decoded build is the weight of the model point and a node's rows state
- *     what the node means (docs/research/acyclic-fast-exactness.md section 9).
+ *     to a physical build of the same installed multiset, so the weight of the decoded build is the weight of the model point
+ *     and the node's penalty line charges it what the line says (docs/research/acyclic-fast-exactness.md section 9).
  *
  * A point the validator rejects, or that decodes to no rooted tree, or that sits on a boundary the solver's tolerance admitted and
  * exact arithmetic does not, is cut out with an integer no-good over the model's own decision columns (`fastCut.ts`) and the node is solved again, within
@@ -67,7 +67,7 @@ import type { NodeEvaluation, SearchInterval, SearchNode } from './search';
 import type { SpecializeRequest } from './specialize';
 import { specializeFast } from './specializeFast';
 import type { FastModel } from './specializeFast';
-import { DEFAULT_MAX_SPATIAL_NODES, getPhysicalBlueprint, isRequestedTolerance, PRECISE_RANDOM_SEEDS, resolveTolerance, rootIntervals } from './solvePrecise';
+import { DEFAULT_MAX_SPATIAL_NODES, getPhysicalBlueprint, isRequestedTolerance, PRECISE_RANDOM_SEEDS, resolveTolerance, rootInterval } from './solvePrecise';
 import { preparePhysicalValidator } from './validate';
 import type { PhysicalBuild, PhysicalBuildStats } from './validate';
 
@@ -465,7 +465,7 @@ export async function solveFast(context: FastContext): Promise<FastResult> {
   let roots: (SearchInterval | null)[] = [null];
   if (tedRequest) {
     const weight = computeActiveBounds(blueprint, domain).weight;
-    roots = rootIntervals(weight.lo, weight.hi, params.maxWeight);
+    roots = [rootInterval(weight.lo, weight.hi, params.maxWeight)];
   }
   const maxNodes = tedRequest ? Math.max(0, Math.floor(params.maxSpatialNodes ?? DEFAULT_MAX_SPATIAL_NODES)) : Number.POSITIVE_INFINITY;
   const search = await runSpatialSearch<FastVerifiedBuild>({

@@ -103,7 +103,8 @@ test('Precise: native limits keep their factual reasons and terminate limit; a w
 });
 
 test('Precise: a node cap and a passed deadline stop an unfinished search (limit) with their own reasons, the cap before a witness or after one', async () => {
-  const lookup = choice([{ id: 'A', weight: 2, ergo: 20 }, { id: 'B', weight: 3, ergo: 30 }, { id: 'C', weight: 4, ergo: 41 }]);
+  // On [2, 10] the chord credits B (4 kg) with TED 50 where its exact TED is 35: the first node finds B and does not settle the request.
+  const lookup = choice([{ id: 'A', weight: 2, ergo: 20 }, { id: 'B', weight: 4, ergo: 60 }, { id: 'C', weight: 10, ergo: 41 }]);
   const params = paramsOf(lookup, { ergoWeight: 100, useTrueErgo: true });
   const one = await solvePrecise({ params: { ...params, maxSpatialNodes: 1 }, deadline: FAR() });
   assert.equal(one.outcome.status, 'feasible');

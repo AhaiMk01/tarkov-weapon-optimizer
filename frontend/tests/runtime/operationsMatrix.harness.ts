@@ -43,12 +43,12 @@ export const floorLookup = (): ItemLookup => lookupOf(
 );
 
 /**
- * Three exclusive choices of weight 1, 2 and 3 kg on a 1 kg receiver (the fixture of solveGuard.test.ts): a TrueErgo request splits its weight interval
- * at 3 kg, so its spatial search has more than one node and a stop between nodes keeps the first node's verified build.
+ * Three exclusive choices on a 1 kg receiver, builds of 2, 4 and 10 kg (the fixture of solveGuard.test.ts): the first node of a TrueErgo request finds 'b'
+ * and does not settle the request, so a stop between nodes keeps the first node's verified build.
  */
 export const tedLookup = (): ItemLookup => lookupOf(
   gun(WEAPON, { weight: 1, slots: [slot('choice', ['a', 'b', 'c'], true)] }),
-  ['a', mod('a', { weight: 1, ergo: 20 })], ['b', mod('b', { weight: 2, ergo: 30 })], ['c', mod('c', { weight: 3, ergo: 41 })],
+  ['a', mod('a', { weight: 1, ergo: 20 })], ['b', mod('b', { weight: 3, ergo: 60 })], ['c', mod('c', { weight: 9, ergo: 41 })],
 );
 
 // ---------------------------------------------------------------------------------------------------------------------------

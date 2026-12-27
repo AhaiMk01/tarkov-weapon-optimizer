@@ -2,7 +2,12 @@
  * The weight penalty of TrueErgo and its per-interval lower envelopes (ADR 0007 section 6, ADR 0013 section 4C).
  *
  * q(W) = max(0, 100 - 300 / W) is zero up to 3 kg and concave above it, with a convex kink at 3 kg. TED subtracts q(W), so a
- * maximization of TED needs a LOWER bound of q on the node interval: a secant is such a bound only inside one concave piece.
+ * maximization of TED needs a LOWER bound of q on the node interval: the chord of the concave piece from max(lo, 3 kg) to hi. Below 3 kg that chord
+ * is negative, so it is a lower bound there too.
+ *
+ * Outside the chord's two ends and above 3 kg the chord lies on or ABOVE q (q is concave), and below 3 kg q is 0. So with the penalty max(0, chord)
+ * ({@link modelledPenalty}) a build outside the node never scores above its exact score. That is why a node with a chord needs no weight rows
+ * (`specializeFast.ts`): when a build from outside wins the node's model, its own exact score already reaches the node's bound.
  *
  * Every line returned here is a VERIFIED lower envelope, proved on the exact rational path (`rational.ts`): the secant of the node is
  * computed in exact rationals from the binary64 endpoints, its slope is the nearest double, and its intercept is the largest double that
@@ -12,7 +17,7 @@
  */
 
 import { RAT_ZERO, ratAdd, ratCmp, ratDiv, ratFromDouble, ratInt, ratMul, ratSub, type Rat } from './exact';
-import { ratRoundDown, ratRoundUp } from './rational';
+import { ratPositivePart, ratRoundDown, ratRoundUp } from './rational';
 
 export const TED_FREE_WEIGHT_KG = 3;
 export const TED_PENALTY_CAP = 100;
@@ -48,10 +53,8 @@ export type PenaltyKind =
   | 'zero_exact'
   /** lo === hi: q is a constant on the node; the line is that constant rounded down (exact up to `shift`). */
   | 'constant_exact'
-  /** lo >= 3 kg, lo < hi: the chord of the concave piece, below q on the node (a relaxation). */
-  | 'secant'
-  /** lo < 3 < hi: only q >= 0 holds across the knee, so the zero line is used (a relaxation; split at 3 kg to tighten). */
-  | 'knee_zero_relaxation';
+  /** lo < hi, hi > 3 kg: the chord of the concave piece from max(lo, 3 kg) to hi, below q on the node (a relaxation above 3 kg). */
+  | 'secant';
 
 export interface NodePenalty {
   line: PenaltyLine;
@@ -65,6 +68,11 @@ export interface NodePenalty {
 /** The value of `slope * w + intercept` at an exact rational weight, exact. */
 function lineAt(line: PenaltyLine, w: Rat): Rat {
   return ratAdd(ratMul(ratFromDouble(line.slope), w), ratFromDouble(line.intercept));
+}
+
+/** The penalty a node with this line charges at an exact weight: the line, never negative (the `ted_def` and `ted_cap` rows of a node with a chord). */
+export function modelledPenalty(line: PenaltyLine, w: Rat): Rat {
+  return ratPositivePart(lineAt(line, w));
 }
 
 /** The double nearest to a positive rational, decided by exact comparison of the two neighbours. */
@@ -81,19 +89,18 @@ function nearestDouble(a: Rat): number {
 export function secantOfPenalty(lo: number, hi: number): NodePenalty {
   if (!Number.isFinite(lo) || !Number.isFinite(hi) || !(lo <= hi)) throw new RangeError(`weight interval [${String(lo)}, ${String(hi)}] is empty or not finite`);
   if (hi <= TED_FREE_WEIGHT_KG) return { line: { slope: 0, intercept: 0 }, kind: 'zero_exact', exact: true, shift: 0 };
-  const rlo = ratFromDouble(lo);
   const rhi = ratFromDouble(hi);
   if (lo === hi) {
-    const q = exactWeightPenalty(rlo);
+    const q = exactWeightPenalty(rhi);
     const intercept = ratRoundDown(q);
     return { line: { slope: 0, intercept }, kind: 'constant_exact', exact: true, shift: ratRoundUp(ratSub(q, ratFromDouble(intercept))) };
   }
-  if (lo < TED_FREE_WEIGHT_KG) return { line: { slope: 0, intercept: 0 }, kind: 'knee_zero_relaxation', exact: false, shift: 0 };
+  const rlo = ratFromDouble(Math.max(lo, TED_FREE_WEIGHT_KG));
   // The real chord: q(hi) - q(lo) = 300 (1/lo - 1/hi), so its slope is 300 / (lo hi) and its intercept 100 - 300/lo - 300/hi.
   const slope = ratDiv(NUMERATOR, ratMul(rlo, rhi));
   const intercept = ratSub(ratSub(CAP, ratDiv(NUMERATOR, rlo)), ratDiv(NUMERATOR, rhi));
   const emittedSlope = nearestDouble(slope);
-  // chord(w) - line(w) = (slope - emittedSlope) w + (intercept - emittedIntercept) must be >= 0 at both ends of the node.
+  // chord(w) - line(w) = (slope - emittedSlope) w + (intercept - emittedIntercept) must be >= 0 at both ends of the chord.
   const slopeDeficit = ratSub(slope, ratFromDouble(emittedSlope));
   const atLo = ratMul(slopeDeficit, rlo);
   const atHi = ratMul(slopeDeficit, rhi);

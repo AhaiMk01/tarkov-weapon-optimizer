@@ -33,9 +33,9 @@
  * it has a build.) Payoff endpoints (`PreciseContext.payoffEndpoint`) and MOA floor queries do not use it (`docs/stage3/precise-grouped-slots.md`).
  *
  * Every request runs through the one spatial search (`search.ts`). A request that reads no TED (no TrueErgo, no Prevent Overswing) has a
- * single root with no weight interval and an exact model, so the search is one node. A TED request starts from the active weight range split
- * at the 3 kg knee and refines nodes until the gap is within the requested tolerance or a limit is reached. The count model carries the weight
- * exactly, so a node is rows on it and the search transfers unchanged.
+ * single root with no weight interval and an exact model, so the search is one node. A TED request starts from the whole active weight range
+ * and refines nodes until the gap is within the requested tolerance or a limit is reached. The model of a node with a secant does not restrict the weight
+ * (`specializeFast.ts`), so the build it returns may lie outside the node: it is a witness like any other, and the node's bound then does not exceed its score.
  *
  * The models are solved with presolve off (`PRECISE_PRESOLVE`); no claim is taken from a presolved solve (`nativeSolve.ts`). The native
  * integrality tolerance is 1e-7 and the primal and dual feasibility tolerances 1e-9 (owner decision 5b, `nativeSolveOptions`).
@@ -143,7 +143,7 @@ import type { SpeculationStats } from './speculativeSolves';
 import { assessNativeResult, boundEvidenceOf } from './nativeProof';
 import type { NativeAssessment } from './nativeProof';
 import { axesOfStats } from './objective';
-import { aprioriScoreBound, exactAxes, exactObjectiveScore, scoreEnclosure, upperBoundExact } from './proof';
+import { aprioriScoreBound, axesInNode, exactAxes, exactObjectiveScore, scoreEnclosure, upperBoundExact } from './proof';
 import type { BoundEvidence } from './proof';
 import { ratCmp, ratFromDouble, ratSub, ratToNumber, type Rat } from './exact';
 import { ratAbs, ratRoundUp } from './rational';
@@ -156,7 +156,6 @@ import { assertCountModelApplies, specializeCount } from './specializeCount';
 import type { CountModel } from './specializeCount';
 import { preparePhysicalValidator } from './validate';
 import type { PhysicalBuild, PhysicalBuildStats } from './validate';
-import { TED_FREE_WEIGHT_KG } from './spatial';
 
 // ---------------------------------------------------------------------------------------------
 // Blueprint memo and the per-gun data check
@@ -245,7 +244,7 @@ export interface SearchTelemetry {
   /** The first few distinct reasons a solve was unqualified. */
   unqualifiedReasons: string[];
   /**
-   * The largest amount by which a qualified solve's proved upper bound fell BELOW the exact score of its own verified build: the native
+   * The largest amount by which a qualified solve's proved upper bound fell BELOW what its model gives its own verified build (`scoreInNode`): the native
    * solver's floating-point noise (the pinned build exports no node duals, so no allowance can be proved for it). Zero when none was seen.
    */
   boundShortfall: number;
@@ -403,7 +402,7 @@ export const DEFAULT_OBJECTIVE_TOLERANCE = 1e-5;
 /** Default Precise tolerance per unit of the largest objective weight, once that exceeds {@link DEFAULT_OBJECTIVE_TOLERANCE} (weights above 50). */
 export const PRECISE_TOLERANCE_PER_WEIGHT = 2e-7;
 /**
- * How far a qualified node's proved upper bound may fall below the exact score of a build verified in that node before the bound is judged
+ * How far a qualified node's proved upper bound may fall below the score of a verified build in that node's model before the bound is judged
  * WRONG rather than noisy: the larger of the request tolerance and one part in 10^9 of the bound's magnitude (the observed solver noise is
  * about 1e-15 relative, the ledger worst case 5e-12 absolute). A sanity guard on the proof inputs, not an allowance: it never widens a bound.
  */
@@ -483,15 +482,11 @@ export function resolvePreciseTolerance(params: Pick<SolveParams, 'objectiveTole
 }
 
 /**
- * Root intervals: the active weight range clipped by the weight cap, split at the 3 kg knee where the penalty changes shape. Shared by the Precise
- * and the Fast spatial search, which run the same search over the same weight domain.
+ * The root interval: the active weight range clipped by the weight cap. The penalty of a node that crosses 3 kg is exact up to 3 kg (`secantOfPenalty`), so
+ * the range needs no split there. Shared by the Precise and the Fast spatial search, which run the same search over the same weight domain.
  */
-export function rootIntervals(lo: number, hi: number, maxWeight: number | null | undefined): SearchInterval[] {
-  let top = hi;
-  if (maxWeight != null && maxWeight >= lo) top = Math.min(hi, maxWeight);
-  return lo < TED_FREE_WEIGHT_KG && top > TED_FREE_WEIGHT_KG
-    ? [{ lo, hi: TED_FREE_WEIGHT_KG }, { lo: TED_FREE_WEIGHT_KG, hi: top }]
-    : [{ lo, hi: top }];
+export function rootInterval(lo: number, hi: number, maxWeight: number | null | undefined): SearchInterval {
+  return { lo, hi: maxWeight != null && maxWeight >= lo ? Math.min(hi, maxWeight) : hi };
 }
 
 /**
@@ -805,6 +800,10 @@ export async function solvePrecise(context: PreciseContext): Promise<PreciseResu
     return assessment;
   };
 
+  /** What a node's model gives a verified build at least: a floor of the node's true bound (the exact score, less for a build outside the node). */
+  const scoreInNode = (model: CountModel, stats: PhysicalBuildStats): Rat =>
+    exactObjectiveScore(model.objective.weights, model.objective.tchebycheff?.ideal ?? null, axesInNode(stats.exact, useTrueErgo, model.spatial?.penalty.line ?? null));
+
   /** Judge one solved (Optimal or limit) native answer: decode, validate exactly, score, and check the bound against the build. */
   const judge = (model: CountModel, nodeText: NodeText, result: NativeResult): Opinion => {
     const status = result.modelStatus.name;
@@ -848,13 +847,14 @@ export async function solvePrecise(context: PreciseContext): Promise<PreciseResu
           scoreExact: enclosure.exact,
           payload: { build: decoded.build, stats, axes, score: enclosure.nominal, scoreLower: enclosure.lower, scoreUpper: enclosure.upper, nativeStatus: status },
         };
-        // A build verified in THIS solve cannot score above the solve's proved upper bound. The shortfall (how far the bound falls below the
+        // A build verified in THIS solve cannot score above the solve's proved upper bound in the node's model. The shortfall (how far the bound falls below the
         // witness) is the native solver's own floating-point noise, which no proved allowance covers (the pinned build exports no node duals):
         // it is REPORTED (`boundShortfall`), not hidden. A shortfall beyond `boundShortfallLimit` is no noise but a proof input that is wrong
         // (the dual bound, the frame error, the padding): the bound is withheld rather than published next to a witness that contradicts it.
         const proved = upperBoundExact(evidence);
-        if (trusted && proved !== null && ratCmp(enclosure.exact, proved) > 0) {
-          const shortfall = ratRoundUp(ratSub(enclosure.exact, proved));
+        const modelled = scoreInNode(model, stats);
+        if (trusted && proved !== null && ratCmp(modelled, proved) > 0) {
+          const shortfall = ratRoundUp(ratSub(modelled, proved));
           telemetry.boundShortfall = Math.max(telemetry.boundShortfall, shortfall);
           if (shortfall > boundShortfallLimit(proved, tolerance)) {
             telemetry.unqualifiedSolves++;
@@ -1117,9 +1117,9 @@ export async function solvePrecise(context: PreciseContext): Promise<PreciseResu
     const withKept = (evaluation: NodeEvaluation<VerifiedBuild>): NodeEvaluation<VerifiedBuild> => {
       if (kept === null || evaluation.verdict === 'infeasible') return evaluation;
       const candidate = betterCandidate(evaluation.candidate, kept.candidate);
-      // A verified build above the settled bound refutes that bound, however many solves agreed on it.
+      // A verified build the node's model scores above the settled bound refutes that bound, however many solves agreed on it.
       const proved = evaluation.verdict === 'solved' ? upperBoundExact(evaluation.evidence) : null;
-      if (proved !== null && candidate !== null && ratRoundUp(ratSub(candidateExact(candidate), proved)) > boundShortfallLimit(proved, tolerance)) {
+      if (proved !== null && candidate !== null && ratRoundUp(ratSub(scoreInNode(model, candidate.payload.stats), proved)) > boundShortfallLimit(proved, tolerance)) {
         return {
           verdict: 'unresolved', evidence: null, candidate, exact: model.exact, reason: PUBLIC_REASONS.requiredProofPrerequisiteUnavailable,
           finished: model.exact, splitAt: candidate.payload.stats.weight,
@@ -1235,7 +1235,7 @@ export async function solvePrecise(context: PreciseContext): Promise<PreciseResu
   let roots: (SearchInterval | null)[] = [null];
   if (tedRequest) {
     const weight = computeActiveBounds(blueprint, domain).weight;
-    roots = rootIntervals(weight.lo, weight.hi, params.maxWeight);
+    roots = [rootInterval(weight.lo, weight.hi, params.maxWeight)];
   }
   const maxNodes = tedRequest ? Math.max(0, Math.floor(params.maxSpatialNodes ?? DEFAULT_MAX_SPATIAL_NODES)) : Number.POSITIVE_INFINITY;
   let search: Awaited<ReturnType<typeof runSpatialSearch<VerifiedBuild>>>;

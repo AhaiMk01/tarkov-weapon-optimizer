@@ -62,7 +62,6 @@ test('TrueErgo: the weight search over the count model finds the Precise optimum
   });
   assert.equal(built(fast).optimal, true);
   assert.equal(fast.summary.spatial, true);
-  assert.ok(fast.summary.nodes >= 2, `${fast.summary.nodes} nodes: the root is split at the 3 kg knee`);
   assert.ok(fast.summary.modelBound !== null && fast.summary.modelBound >= built(fast).best.score - 1e-9, 'the approximate-model bound sits at or above the witness');
   assert.ok(built(fast).best.scoreLower <= built(fast).best.score);
 });
@@ -192,7 +191,8 @@ const withStatus = (name: string, code: number): SolveFn => async (lp, options, 
   ({ ...(await nativeSolve(lp, options, extras)), modelStatus: { code, name } }) as unknown as NativeResult;
 
 test('a node cap keeps the verified witness (feasible, Node limit reached, an unfinished search) and with no node at all is incomplete', async () => {
-  const params = paramsOf(knee(), { ergoWeight: 100, useTrueErgo: true });
+  // On [4, 5] the chord credits the best build with more than its exact TED, by more than the tolerance: one node does not settle the request.
+  const params = paramsOf(chord(), { ergoWeight: 100, useTrueErgo: true, objectiveTolerance: 1e-3 });
   const one = await solveFast({ params: { ...params, maxSpatialNodes: 1 }, deadline: FAR() });
   assert.equal(built(one).optimal, false);
   assert.equal(one.outcome.status, 'feasible');
@@ -241,9 +241,9 @@ test('a deadline that has passed starts nothing, and a native limit stop keeps i
 
 test('a presolved solve gives no bound: an inexact node is never fathomed on it, so the search ends at the weight resolution with the verified witness and no optimum', async () => {
   // presolve 'choose' on the first round: the effective option is not 'off', so the dual bound is unusable (HiGHS 1.15.1 presolve can report a wrong
-  // Optimal, nativeSolve.ts). The exact node [2, 3] is settled by its own solve; the secant node [3, 4] has no bound to fathom on and is refined until
-  // it can be split no more. The witness is still the exactly validated optimum, and nothing is claimed about it.
-  const params = paramsOf(knee(), { ergoWeight: 100, useTrueErgo: true });
+  // Optimal, nativeSolve.ts). The secant node [2, 4] has no bound to fathom on and is refined until it can be split no more. The witness is still the exactly
+  // validated optimum, and nothing is claimed about it. The recoil weight switches the a-priori cap bound off (`aprioriScoreBound`), which needs no solve.
+  const params = paramsOf(knee(), { ergoWeight: 100, recoilWeight: 1, useTrueErgo: true });
   const result = await solveFast({ params, deadline: FAR(), presolve: 'choose' });
   assertValid(params, result);
   closeTo(built(result).best.score, 3000, 1e-9);

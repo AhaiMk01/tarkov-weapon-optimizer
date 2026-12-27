@@ -108,9 +108,8 @@ test('search: a split that carries a build updates the incumbent first, then spl
 // ---------------------------------------------------------------------------------------------
 
 /**
- * TrueErgo on a world with two roots: [1.5, 3] kg (exact, the free region) holds the optimum `a1 + b1` (score 55) and is solved first; [3, 8.5] kg is
- * inexact and its secant bound (about 59 at `a2` alone, 3.5 kg) is more than the tolerance above both the incumbent and its own build (`a2`, 50.7), so the
- * 'witness' rule splits it without a second opinion.
+ * TrueErgo on a world of 1.5 to 8.5 kg. The optimum is `a1 + b1` (2 kg, no penalty, score 55). The chord from 3 to 8.5 kg credits `a2` alone (3.5 kg) with
+ * about 59, more than the tolerance above its exact score (50.7), so the 'witness' rule splits the root without a second opinion.
  */
 const lookup: ItemLookup = lookupOf(
   gun(WEAPON, { weight: 1, ergo: 20, slots: [slot('a', ['a1', 'a2'], true), slot('b', ['b1', 'b2'], false)] }),
@@ -130,7 +129,7 @@ const built = (r: PreciseResult) => {
   return r as Extract<PreciseResult, { kind: 'build' }>;
 };
 
-test('end to end: the heavy node is split on its first opinion with its build kept as a witness, and the certified optimum is unchanged', async () => {
+test('end to end: the root is split on its first opinion with its build kept as a witness, and the certified optimum is unchanged', async () => {
   const witness = built(await solvePrecise({ params, deadline: FAR() }));
   const f1 = built(await solvePrecise({ params, deadline: FAR(), splitShortcut: 'f1' }));
   for (const r of [witness, f1]) {
@@ -145,8 +144,8 @@ test('end to end: the heavy node is split on its first opinion with its build ke
 });
 
 test('a defect-style first solve with a too-LOW bound is not clearly above the incumbent, so it gets the full second opinion and is caught', async () => {
-  // Seed 0 answers every text as if `a2` were forbidden (a wrong Optimal with the matching wrong dual bound, the decision-5a defect mode): on the heavy
-  // node its bound (about 29, at `a1 + b2`) is BELOW the incumbent 55, so the shortcut must not apply; the honest second seed disagrees, the third settles.
+  // Seed 0 answers every text as if `a2` were forbidden (a wrong Optimal with the matching wrong dual bound, the decision-5a defect mode): at the root its
+  // bound is the score of its own build (55, `a1 + b1`), so the shortcut must not apply; the honest second seed disagrees, the third settles.
   const a2 = `n_${preparePhysicalWeapon(lookup, WEAPON).templateIndexOf('a2')}`;
   const seeds: number[] = [];
   const lying: SolveFn = async (lp, options, extras) => {

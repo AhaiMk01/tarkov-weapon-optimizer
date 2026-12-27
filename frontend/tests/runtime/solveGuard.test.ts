@@ -40,13 +40,17 @@ function drivenGuard(options: { cancelAfterYields?: number; expireAfterYields?: 
   return guard;
 }
 
-/** Three exclusive choices of weight 1, 2 and 3 on a 1 kg receiver: a TED request splits at 3 kg into two roots, the first holding the 'b' witness. */
+/**
+ * Three exclusive choices on a 1 kg receiver: builds of 2, 4 and 10 kg. On [2, 10] the chord of the weight penalty credits 'b' with TED 50 where its exact TED
+ * is 35, so the first node of a TED request finds the 'b' witness and does not settle the request.
+ */
 const choice = (): ItemLookup => lookupOf(
   gun(WEAPON, { weight: 1, slots: [slot('choice', ['a', 'b', 'c'], true)] }),
-  ['a', mod('a', { weight: 1, ergo: 20 })], ['b', mod('b', { weight: 2, ergo: 30 })], ['c', mod('c', { weight: 3, ergo: 41 })],
+  ['a', mod('a', { weight: 1, ergo: 20 })], ['b', mod('b', { weight: 3, ergo: 60 })], ['c', mod('c', { weight: 9, ergo: 41 })],
 );
 
-const ted = (guard: RuntimeGuard, extra: Partial<SolveParams> = {}): SolveParams => paramsOf(choice(), { ergoWeight: 100, useTrueErgo: true, guard, ...extra });
+/** The recoil weight (no part has a recoil modifier) switches the a-priori cap bound off, so an unfinished search has no upper bound at all. */
+const ted = (guard: RuntimeGuard, extra: Partial<SolveParams> = {}): SolveParams => paramsOf(choice(), { ergoWeight: 100, recoilWeight: 1, useTrueErgo: true, guard, ...extra });
 
 for (const preciseMode of [true, false]) {
   const mode = preciseMode ? 'Precise' : 'Fast';
@@ -215,7 +219,7 @@ test('a native exception is a typed SolverError carrying the completion metadata
   let calls = 0;
   const failing: SolveFn = (text, options, extras) => {
     calls++;
-    if (calls === 3) throw new SolverError('solve', new Error('wasm trap')); // node 1 took two solves (its verdict and the second opinion)
+    if (calls === 2) throw new SolverError('solve', new Error('wasm trap')); // node 1 took one solve: it was split on its first opinion
     return nativeSolve(text, options, extras);
   };
   await assert.rejects(
@@ -244,7 +248,7 @@ test('a native exception is a typed SolverError carrying the completion metadata
 
 test('the first-witness policy ends a Precise weight search at its first verified build, without a certificate, without calling it a timeout, with the real native stop (F2) and no bound (G1)', async () => {
   const lookup = choice();
-  const params = paramsOf(lookup, { ergoWeight: 100, useTrueErgo: true });
+  const params = paramsOf(lookup, { ergoWeight: 100, recoilWeight: 1, useTrueErgo: true });
   const first = await solvePrecise({ params, guard: drivenGuard(), stopAtFirstWitness: true });
   assert.equal(first.kind, 'build');
   if (first.kind !== 'build') return;
