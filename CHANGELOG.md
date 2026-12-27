@@ -2,6 +2,11 @@
 
 All notable changes to the Tarkov Weapon Mod Optimizer.
 
+## [v3.6.1] — 2026-12-26
+
+### Changed
+- **Faster TrueErgo in Fast mode**: TrueErgo and Prevent Overswing in Fast mode (also used automatically for the largest guns) now solve a smaller model. Requests that took more than a second usually run about twice as fast, and some more than 4 times as fast. A few that were already quick take up to half a second longer. Most builds are unchanged; some are a different build with an equal or almost equal score. Precise mode, Sweet Spot and Explore are unchanged.
+
 ## [v3.6.0] — 2026-11-30
 
 ### Added
