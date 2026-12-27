@@ -2,6 +2,11 @@
 
 All notable changes to the Tarkov Weapon Mod Optimizer.
 
+## [v3.6.2] — 2026-12-27
+
+### Changed
+- **Faster Precise mode**: Precise mode (also used automatically for most requests) now tries a smaller model first. Requests that took more than a second usually run about twice as fast, and some about 4 times as fast. Precise Explore curves take about a third less time, and Sweet Spot gains less, because only its last step changed. A few requests take up to a second longer. The checks that prove a build is the best have not been loosened. A few builds change to a different one with the same score. Fast mode is unchanged.
+
 ## [v3.6.1] — 2026-12-26
 
 ### Changed
