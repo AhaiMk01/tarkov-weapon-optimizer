@@ -89,13 +89,30 @@ export interface OptimizeExtras {
   allowRepeatedParts?: boolean;
 }
 
+/**
+ * What a weight of 0 is sent as, as a share of the largest weight. Builds often tie on the weighted stats, and with an exact 0 the solver returns any of
+ * them: MP5 with only recoil weighted cost 1.4 million roubles, at the same recoil as a build for 105,000. Price decides a tie first, then the other stats.
+ */
+const PRICE_TIE_BREAK = 1e-4;
+const STAT_TIE_BREAK = 1e-6;
+
+/** The weights to solve with. Sweet Spot keeps them as set: its ties arise in its payoff table, which these do not reach. All at 0 is the equal split the interface shows. */
+function objectiveOf({ ergoWeight, recoilWeight, priceWeight, useTchebycheff }: OptimizeExtras): Pick<OptimizeRequest, 'ergo_weight' | 'recoil_weight' | 'price_weight'> {
+  if (useTchebycheff) return { ergo_weight: ergoWeight, recoil_weight: recoilWeight, price_weight: priceWeight };
+  const largest = Math.max(ergoWeight, recoilWeight, priceWeight);
+  if (largest === 0) return { ergo_weight: 1, recoil_weight: 1, price_weight: 1 };
+  return {
+    ergo_weight: ergoWeight || STAT_TIE_BREAK * largest,
+    recoil_weight: recoilWeight || STAT_TIE_BREAK * largest,
+    price_weight: priceWeight || PRICE_TIE_BREAK * largest,
+  };
+}
+
 /** The Optimize request: the domain plus the objective, the cap and the precision. */
 export function optimizeRequestOf(s: RequestDomainState, x: OptimizeExtras): OptimizeRequest {
   return {
     ...domainRequestOf(s),
-    ergo_weight: x.ergoWeight,
-    recoil_weight: x.recoilWeight,
-    price_weight: x.priceWeight,
+    ...objectiveOf(x),
     use_tchebycheff: x.useTchebycheff || undefined,
     max_moa: x.maxMoa ?? undefined,
     precise_mode: x.precision,

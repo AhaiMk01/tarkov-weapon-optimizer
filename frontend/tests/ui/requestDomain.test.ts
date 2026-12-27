@@ -3,11 +3,11 @@
 // domain, and the floor request reaches the solver intact (the witness scope of the real runtime shows it).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { GunsmithTask, MOAFloorResponse } from '../../src/api/client';
+import type { GunsmithTask, MOAFloorResponse, OptimizeResponse } from '../../src/api/client';
 import {
   domainRequestOf, exploreRequestOf, floorRequestKey, floorRequestOf, gunsmithRequestOf, optimizeRequestOf,
 } from '../../src/api/requestDomain';
-import type { RequestDomainState } from '../../src/api/requestDomain';
+import type { OptimizeExtras, RequestDomainState } from '../../src/api/requestDomain';
 import type { LoadedState } from '../../src/solver/dataService';
 import { epochNow } from '../../src/solver/requestGuard';
 import { DEFAULT_TRADER_LEVELS } from '../../src/solver/types';
@@ -200,6 +200,67 @@ test('a task with no required parts and no constraints sends none of them; the r
   }
   assert.equal(request.precise_mode, true);
   assert.equal(gunsmithRequestOf(DEFAULT, bare, true).allow_repeated_parts, true);
+});
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// A weight of zero: builds that tie on the weighted stats
+// ---------------------------------------------------------------------------------------------------------------------------
+
+type Weights = [ergo: number, recoil: number, price: number];
+type Part = { ergo?: number; recoil?: number; price: number };
+
+/** Solves a gun whose one slot takes `wanted` or `other`, and requires `wanted`. Each part gets each id once, because a missing tie-break can still fall the right way by id. */
+async function assertChosen(wanted: Part, other: Part, weights: Weights, extra: Partial<OptimizeExtras & RequestDomainState> = {}): Promise<void> {
+  const [ergoWeight, recoilWeight, priceWeight] = weights;
+  for (const [wantedId, otherId] of [['a', 'b'], ['b', 'a']]) {
+    const entry = (id: string, { price, ...stats }: Part): [string, ReturnType<typeof modWith>] => [id, modWith(id, { ...stats, offers: [trader('prapor', 1, price)] })];
+    const itemLookup = lookupOf(
+      gunWith(WEAPON, { slots: [slot('s1', ['a', 'b'], true)], offers: [trader('prapor', 1, 1000)] }),
+      entry(wantedId, wanted), entry(otherId, other),
+    );
+    const posted: WorkerOutMessage[] = [];
+    const state: LoadedState = { guns: [], mods: [], itemLookup, loadedAt: 0, generation: 1 };
+    const runtime = createWorkerRuntime({ post: m => { posted.push(structuredClone(m)); }, loadData: async () => state });
+    const request = optimizeRequestOf({ ...DEFAULT, weaponId: WEAPON, ...extra }, { ergoWeight, recoilWeight, priceWeight, useTchebycheff: false, maxMoa: null, precision: 'precise', ...extra });
+    runtime.receive({ type: 'optimize', id: 1, payload: { request, lang: 'en', gameMode: 'regular', deadline: epochNow() + 120_000 } });
+    await runtime.idle();
+    const response = posted.find(m => m.id === 1 && m.type !== 'snapshot')?.payload as OptimizeResponse;
+    assert.equal(response.status, 'optimal', JSON.stringify(response));
+    assert.equal(response.selected_items[0]?.id, wantedId, `weights ${weights}, wanted part is ${wantedId}`);
+  }
+}
+
+for (const precision of ['precise', 'fast'] as const) {
+  for (const useTrueErgo of [false, true]) {
+    test(`with the price weight at 0, builds that tie on the weighted stats are decided by price (${precision}${useTrueErgo ? ', TrueErgo' : ''})`, async () => {
+      for (const weights of [[100, 0, 0], [0, 100, 0], [50, 50, 0], [1, 0, 0]] as Weights[]) {
+        await assertChosen({ ergo: 5, recoil: -0.1, price: 90_000 }, { ergo: 5, recoil: -0.1, price: 1_400_000 }, weights, { precision, useTrueErgo });
+      }
+    });
+  }
+}
+
+test('at the same weighted stat and the same price, the better remaining stat wins', async () => {
+  const [plain, moreErgo, lessRecoil] = [{ ergo: 2, recoil: -0.1, price: 5000 }, { ergo: 5, recoil: -0.1, price: 5000 }, { ergo: 2, recoil: -0.2, price: 5000 }];
+  await assertChosen(moreErgo, plain, [0, 0, 100]);
+  await assertChosen(lessRecoil, plain, [0, 0, 100]);
+  await assertChosen(moreErgo, plain, [0, 100, 0]);
+  await assertChosen(lessRecoil, plain, [100, 0, 0]);
+});
+
+test('a tie-break never costs the weighted stat, and price comes before the other unweighted stat', async () => {
+  await assertChosen({ ergo: 6, price: 1_400_000 }, { ergo: 5, recoil: -0.3, price: 1000 }, [100, 0, 0]);
+  await assertChosen({ ergo: 5, recoil: -0.1, price: 20_000 }, { ergo: 5, recoil: -0.3, price: 40_000 }, [100, 0, 0]);
+});
+
+test('all weights at 0 is the equal split the interface shows for it', async () => {
+  await assertChosen({ ergo: 5, recoil: -0.1, price: 90_000 }, { ergo: 5, recoil: -0.1, price: 1_400_000 }, [0, 0, 0]);
+  await assertChosen({ ergo: 20, recoil: -0.2, price: 90_000 }, { price: 90_000 }, [0, 0, 0]);
+});
+
+test('Sweet Spot keeps the weights as set', () => {
+  const request = optimizeRequestOf(DEFAULT, { ergoWeight: 100, recoilWeight: 0, priceWeight: 0, useTchebycheff: true, maxMoa: null, precision: 'auto' });
+  assert.deepEqual([request.ergo_weight, request.recoil_weight, request.price_weight], [100, 0, 0]);
 });
 
 // ---------------------------------------------------------------------------------------------------------------------------
