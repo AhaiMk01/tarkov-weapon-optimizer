@@ -2,6 +2,14 @@
 
 All notable changes to the Tarkov Weapon Mod Optimizer.
 
+## [v3.6.6] — 2026-12-27
+
+### Changed
+- **Faster TrueErgo and Prevent Overswing**: Builds with either option now usually come about 1.5 to 2 times as fast, with the same score. The "Ergo" button with TrueErgo gains the most: some guns took up to a minute, and now none of the 175 guns we tested needs more than about 3 seconds. Explore curves with TrueErgo take about half the time on the largest guns, and all 66 curves we tested now finish without missing points. A few builds take up to 0.7 seconds longer. Sweet Spot with TrueErgo is about twice as fast too, but on some guns it now recommends a different build.
+
+### Fixed
+- **Cheapest build with "Ergo" and TrueErgo**: On a few of the largest guns (the AK and M4 families), this combination could return a build up to about 9,000 roubles dearer than another one just as good. You now get the cheaper one.
+
 ## [v3.6.5] — 2026-12-27
 
 ### Fixed
