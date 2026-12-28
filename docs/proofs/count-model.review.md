@@ -10,7 +10,7 @@ documentation.
 
 ## Executable checks run for this review
 
-The scripts live outside the repository, in `D:/tarkov_dev/review-scratch-countmodel/`, and were run with `npx tsx` from `frontend/`. Worlds come
+The scripts live outside the repository, in a local scratch folder, and were run with `npx tsx` from `frontend/`. Worlds come
 from the repo's generators (`reference/harness/lpFuzz.differential.ts` `generateCase`, `tests/physical/randomWorlds.ts`, `countCompare.ts`
 `moaWorld`). The oracle is `runOracle`, and production is reached through `toProduction`.
 

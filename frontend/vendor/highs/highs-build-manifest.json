@@ -153,7 +153,7 @@
     }
   },
   "host": {
-    "uname": "Linux zpserver-jy 7.0.0-48-generic #48-Ubuntu SMP PREEMPT_DYNAMIC Wed Dec  2 13:12:37 UTC 2026 x86_64",
+    "uname": "Linux <build-host> 7.0.0-48-generic #48-Ubuntu SMP PREEMPT_DYNAMIC Wed Dec  2 13:12:37 UTC 2026 x86_64",
     "distro": "Ubuntu 26.04.1 LTS",
     "cpuCount": 16
   },
