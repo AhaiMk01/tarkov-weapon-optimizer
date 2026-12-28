@@ -1,5 +1,5 @@
 // Stage 3 evidence, item 3 (ADR 0013 section 4B, docs/stage3/native-evidence.md): coefficients near HiGHS's matrix filters and very wide price
-// normalizations. HiGHS 1.15.1 drops matrix entries at or below `small_matrix_value` (1e-9) and refuses entries at or above `large_matrix_value` (1e15).
+// normalizations. HiGHS 1.15.1 drops matrix entries at or below `small_matrix_value` (1e-12 in production) and refuses entries at or above `large_matrix_value` (1e15).
 // An option setting alone does not make arbitrary coefficients survive, so production must DETECT filtering or withhold the proof. Each sweep below
 // runs production Precise across the thresholds and checks the dichotomy on every point: the outcome is either exact (certified, the true optimum, a bound
 // at least the true optimum) or withheld/uncertified (no certificate; a published bound is still at least the true optimum). Never certified-and-wrong.
@@ -9,6 +9,7 @@ import { ModelReadError } from '../../src/solver/native';
 import { buildCompatibilityMap } from '../../src/solver/compatibilityMap';
 import { preparePhysicalWeapon, prepareSubproblemDomain, specializeCount, specializeFast } from '../../src/solver/physical';
 import { nextDown, nextUp } from '../../src/solver/physical/numeric';
+import { NATIVE_SMALL_MATRIX_VALUE } from '../../src/solver/physical/nativeSolve';
 import { HIGHS_LARGE_MATRIX_VALUE, HIGHS_SMALL_MATRIX_VALUE } from '../../src/solver/physical/proof';
 import { solvePrecise } from '../../src/solver/physical/solvePrecise';
 import { solveFast } from '../../src/solver/physical/solveFast';
@@ -42,9 +43,10 @@ function assertExactOrWithheld(label: string, r: PreciseResult, optimum: number,
   return 'withheld';
 }
 
-test('item 3, small coefficients: a recoil modifier swept across small_matrix_value (1e-11 .. 1e-6, both neighbours of 1e-9): at or below the filter the proof is withheld with the reason, above it the optimum is certified exactly', async t => {
+test('item 3, small coefficients: a recoil modifier swept from 1e-13 to 1e-6, with both neighbours of the filter in force (1e-12) and of the HiGHS default (1e-9): at or below the default the proof is withheld with the reason, above it the optimum is certified exactly', async t => {
+  assert.equal(NATIVE_SMALL_MATRIX_VALUE, 1e-12);
   assert.equal(HIGHS_SMALL_MATRIX_VALUE, 1e-9);
-  const sweep = [1e-11, 1e-10, nextDown(1e-9), 1e-9, nextUp(1e-9), 2e-9, 1e-8, 1e-7, 1e-6];
+  const sweep = [1e-13, nextDown(1e-12), 1e-12, nextUp(1e-12), 1e-11, 1e-10, nextDown(1e-9), 1e-9, nextUp(1e-9), 2e-9, 1e-8, 1e-7, 1e-6];
   const rows: string[] = [];
   for (const r of sweep) {
     // `a` (recoil -r) is worth exactly 1 at this recoil weight; `b` is worth 0.5. Same optional slot: the true optimum is `a`, score 1.
@@ -54,14 +56,14 @@ test('item 3, small coefficients: a recoil modifier swept across small_matrix_va
     const branch = assertExactOrWithheld(`recoil ${r}`, result, 1, ['a'], 1e3);
     const telemetry = result.summary.telemetry;
     if (r <= HIGHS_SMALL_MATRIX_VALUE) {
-      assert.equal(branch, 'withheld', `recoil ${r}: HiGHS dropped the coefficient`);
+      assert.equal(branch, 'withheld', `recoil ${r}: HiGHS dropped the coefficient or cannot resolve it`);
       assert.equal(result.summary.bounds.upper, null, `recoil ${r}: the bound is withheld, not guessed`);
-      assert.ok(telemetry.unqualifiedReasons.some(x => /adjusted the model|different model/.test(x)), `recoil ${r}: ${telemetry.unqualifiedReasons.join(' | ')}`);
+      assert.ok(telemetry.unqualifiedReasons.some(x => (r <= NATIVE_SMALL_MATRIX_VALUE ? /adjusted the model|different model/ : /cannot resolve/).test(x)), `recoil ${r}: ${telemetry.unqualifiedReasons.join(' | ')}`);
     } else {
       assert.equal(branch, 'exact', `recoil ${r}: the coefficient survives, so the request certifies`);
       assert.equal(telemetry.unqualifiedSolves, 0);
     }
-    // the a-priori flag of the model predicts the risk conservatively (it is not the proof: the readback is)
+    // the a-priori flag of the model predicts the risk conservatively, from HiGHS's default threshold (it is not the proof: the readback is)
     const blueprint = preparePhysicalWeapon(lookup, WEAPON);
     const model = specializeCount(blueprint, prepareSubproblemDomain(blueprint, lookup, params), params);
     if (r <= HIGHS_SMALL_MATRIX_VALUE) assert.equal(model.matrixFilterRisk, true, `recoil ${r}: flagged`);

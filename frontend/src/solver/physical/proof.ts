@@ -38,7 +38,10 @@ import { exactWeightPenalty, modelledPenalty, type PenaltyLine, type WeightInter
 // Constants
 // ---------------------------------------------------------------------------------------------
 
-/** HiGHS drops a matrix entry of magnitude at most this when it reads a model (its default `small_matrix_value`; `src/solver/native/options.ts`). */
+/**
+ * The emitted models keep every matrix entry above this magnitude: HiGHS's default `small_matrix_value`, at or below which it drops an entry when it reads a
+ * model. The physical solves run with a lower threshold (`NATIVE_SMALL_MATRIX_VALUE`, `nativeSolve.ts`), so an entry above this one survives either way.
+ */
 export const HIGHS_SMALL_MATRIX_VALUE = 1e-9;
 /** HiGHS rejects a matrix entry of magnitude at least this (its default `large_matrix_value`). */
 export const HIGHS_LARGE_MATRIX_VALUE = 1e15;

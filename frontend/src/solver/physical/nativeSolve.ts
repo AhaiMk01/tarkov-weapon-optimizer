@@ -89,6 +89,14 @@ export const NATIVE_FEASIBILITY_TOLERANCE = 1e-9;
 export const NATIVE_INTEGRALITY_TOLERANCE = 1e-7;
 
 /**
+ * HiGHS drops matrix entries of at most this magnitude (`small_matrix_value`). 1e-12 is the smallest value it accepts. At its default of 1e-9, HiGHS 1.15.1
+ * returned wrong optima, bound included, when the objective weights were very uneven (100 on recoil, 0.01 on price): seeds agreed on them, so a second solve did
+ * not help. No entry of those models is near 1e-9, so the likely place is a cutting plane that loses its price term. The smallest case is
+ * tests/physical/solverDefects/dropped_cut_coefficient_wrong_optimal.lp; the measurement is docs/stage3/dropped-cut-coefficients.md.
+ */
+export const NATIVE_SMALL_MATRIX_VALUE = 1e-12;
+
+/**
  * The largest native MIP gap of {@link nativeSolveOptions}: the pre-cutover value, so a loose request tolerance never loosens the native search. The
  * exception is a Fast TED solve at its default tolerance, which runs uncapped ({@link fastTedNativeSolveOptions}, owner decision 2026-10-27).
  */
@@ -98,7 +106,8 @@ const MAX_NATIVE_ABS_GAP = 1e-9;
  * Native options derived from the request's absolute objective tolerance `tau`. The native MIP gap is at most `tau / 4` (and at most 1e-9; only
  * a Fast TED solve at its default tolerance drops the cap, {@link fastTedNativeSolveOptions}): the final certificate adds the spatial fathoming tolerance and numeric noise on top of the native gap, so the native search has to be
  * finer than the claim it supports. The relative gap is 0, the primal and dual feasibility tolerances are the strict ones the model text was
- * written for, and the integrality tolerance is `NATIVE_INTEGRALITY_TOLERANCE` for every request (decision 5b).
+ * written for, and the integrality tolerance is `NATIVE_INTEGRALITY_TOLERANCE` for every request (decision 5b). Small matrix entries are kept
+ * ({@link NATIVE_SMALL_MATRIX_VALUE}).
  */
 export function nativeSolveOptions(tau: number): HighsOptions {
   const gap = Math.min(MAX_NATIVE_ABS_GAP, Math.max(0, tau) / 4);
@@ -108,6 +117,7 @@ export function nativeSolveOptions(tau: number): HighsOptions {
     mip_feasibility_tolerance: NATIVE_INTEGRALITY_TOLERANCE,
     primal_feasibility_tolerance: NATIVE_FEASIBILITY_TOLERANCE,
     dual_feasibility_tolerance: NATIVE_FEASIBILITY_TOLERANCE,
+    small_matrix_value: NATIVE_SMALL_MATRIX_VALUE,
   };
 }
 

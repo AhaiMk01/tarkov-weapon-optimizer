@@ -49,13 +49,13 @@ test('an ordinary solve is qualified: the parsed model equals the text, every co
 });
 
 test('a coefficient HiGHS filters (at or below small_matrix_value) is a different model: the solve is unqualified and its bound is withheld', async () => {
-  // recoil modifier -1e-10 on part `a`: the row rec_mod_def carries -(-1e-10) = 1e-10, which HiGHS drops on read.
+  // recoil modifier -1e-13 on part `a`: the row rec_mod_def carries -(-1e-13) = 1e-13, which HiGHS drops on read.
   const lookup = lookupOf(
     gunWith(WEAPON, { slots: [slot('s', ['a', 'b'])] }),
-    ['a', modWith('a', { ergo: 0, recoil: -1e-10 })],
+    ['a', modWith('a', { ergo: 0, recoil: -1e-13 })],
     ['b', modWith('b', { ergo: 0.5 })],
   );
-  const prepared = prepare(lookup, WEAPON, { ergoWeight: 1, recoilWeight: 1e7, priceWeight: 0 });
+  const prepared = prepare(lookup, WEAPON, { ergoWeight: 1, recoilWeight: 1e10, priceWeight: 0 });
   assert.equal(prepared.model.matrixFilterRisk, true, 'the a-priori flag predicts it');
   const result = await solved(prepared);
   assert.equal(result.readStatus, 'warning', 'HiGHS itself says it adjusted the model');
@@ -74,6 +74,21 @@ test('a coefficient HiGHS filters (at or below small_matrix_value) is a differen
   const picked = result.colNames?.map((name, i) => [name, (result.colValues as Float64Array)[i]] as const).filter(([n, v]) => n.startsWith('x_') && v > 0.5).map(([n]) => n) ?? [];
   assert.ok(picked.length <= 1);
   assert.ok(!picked.some(n => aColumns.has(n)), `HiGHS installed ${picked.join(', ')}: the part it cannot see`);
+});
+
+test('a coefficient HiGHS keeps but cannot resolve (above the filter in force, at or below the HiGHS default): the solve is unqualified and its bound is withheld', async () => {
+  const lookup = lookupOf(
+    gunWith(WEAPON, { slots: [slot('s', ['a', 'b'])] }),
+    ['a', modWith('a', { ergo: 0, recoil: -1e-10 })],
+    ['b', modWith('b', { ergo: 0.5 })],
+  );
+  const prepared = prepare(lookup, WEAPON, { ergoWeight: 1, recoilWeight: 1e7, priceWeight: 0 });
+  const result = await solved(prepared);
+  const assessment = assessNativeResult({ lpText: prepared.model.lp, proof: prepared.model.proof }, result);
+  assert.equal(assessment.readback.ok, true, 'HiGHS holds the model the text states');
+  assert.equal(assessment.qualified, false);
+  assert.ok(assessment.reasons.some(r => /cannot resolve/.test(r)), assessment.reasons.join(' | '));
+  assert.equal(upperBoundOf(boundEvidenceOf(prepared.model.proof, result, assessment)), null, 'an unqualified bound is unknown, never a finite guess');
 });
 
 test('a parsed right-hand side that does not dominate the exact need of a constructed row is caught: the allowance that counts is the parsed one', async () => {

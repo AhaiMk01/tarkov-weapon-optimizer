@@ -44,13 +44,13 @@ test('every native solve is verified against its text: one readback check per so
 });
 
 test('a filtered coefficient: the verified build is published, the bound and the certificate are withheld, and the upper bound travels as null', async () => {
-  // a: recoil -1e-10 (a coefficient HiGHS drops), worth 1e7 x 1000 x 1e-10 = 1.0; b: +0.5 ergonomics. Same slot: the exact optimum is `a` (1.0).
+  // a: recoil -1e-13 (a coefficient HiGHS drops), worth 1e10 x 1000 x 1e-13 = 1.0; b: +0.5 ergonomics. Same slot: the exact optimum is `a` (1.0).
   const lookup = lookupOf(
     gunWith(WEAPON, { slots: [slot('s', ['a', 'b'])] }),
-    ['a', modWith('a', { ergo: 0, recoil: -1e-10 })],
+    ['a', modWith('a', { ergo: 0, recoil: -1e-13 })],
     ['b', modWith('b', { ergo: 0.5 })],
   );
-  const params = paramsOf(lookup, { recoilWeight: 1e7 });
+  const params = paramsOf(lookup, { recoilWeight: 1e10 });
   const result = await solvePrecise({ params, deadline: FAR() });
   const { certified, reason, summary, best } = built(result);
   // Filtering changes the native model, so its choice of witness is not an exact-optimality claim.

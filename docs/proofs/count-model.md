@@ -6,6 +6,7 @@ Status: **Revision 1 (2026-10-12)**, after the adversarial review (`docs/proofs/
 **Amendment 2026-10-18** (owner, G1 amended: the a-priori cap bound): Proposition A, section 16.
 **Amendment 2026-12-27** (grouped slots before the relaxed edges): Lemma G and Theorem G, section 17.
 **Amendment 2026-12-27** (weight nodes without weight rows): Lemma W, section 19. It replaces the node rows, the TED row, Lemma T's knee case and the root split at 3 kg.
+**Amendment 2026-12-27** (small matrix entries kept, one more qualification check): section 20. It narrows A3 as observed.
 **Amendment 2026-10-18.** The shared Fast and Precise clamp emitter now specializes on the original enclosed bounds.
 Section 3.2 proves the leaf-only formulations, finite auxiliary domains, and tiny-endpoint protection. Its symbol references supersede the historical clamp line citations below. Historical run counts in section 11 are unchanged and are not evidence for this amendment.
 Written against branch `impl/stage2-correctness-cutover` at commit `a19041c`; Revision 1 re-cites every `file:line` at the working tree of
@@ -1001,7 +1002,7 @@ sanity guard caught.
 | --- | --- | --- |
 | A1 | A qualified solve's MIP dual bound (also at a limit stop) is at least the maximum of the parsed model. Known deviations accepted by the owner: floating-point noise (decision 4) and the two-sided integrality shift (decision 5b) | `nativeProof.ts:44`, `:47`; `docs/stage2-plan.md` decisions 4, 5b |
 | A2 | Row feasibility tolerances do not enter an upper bound; primal points are re-validated exactly | `nativeProof.ts:46` |
-| A3 | Two agreeing qualified solves (different seeds, presolve off, declared tolerances) are not wrong the same way | `nativeProof.ts:48`; decision 5a |
+| A3 | Two agreeing qualified solves (different seeds, presolve off, declared tolerances) are not wrong the same way. Broken once by HiGHS at its default `small_matrix_value`, which no solve uses since (section 20) | `nativeProof.ts:48`; decision 5a |
 | A4 | A relaxed-edge text settled Infeasible by two agreeing qualified solves has no feasible point; this is sound but not complete, and a relaxation sharing a false Infeasible is not detected | `nativeProof.ts:49`; decision 5a (2026-10-12) |
 
 No claim is taken from a presolved solve (`nativeProof.ts:148-150`, `nativeSolve.ts:168-211`, decision 5), and statuses that report no verdict
@@ -1410,3 +1411,19 @@ never below it. For a build inside the node that is the exact score, as before. 
 Measurement: `docs/stage3/window-free-nodes.md`. Tests: `tests/physical/windowFreeNodes.test.ts` (every node against the builds the oracle lists, and the
 certificate when an outside build wins), `tests/physical/proof.rows.test.ts` (Lemma W on the emitted lines), `tests/physical/search.test.ts`. The test-only
 occurrence model keeps its weight rows and its split at 3 kg, so it stays a different search (`tests/physical/countVsOccurrence.test.ts`).
+
+## 20. Amendment of 2026-12-27: small matrix entries are kept
+
+**What failed.** A3 says that two agreeing qualified solves are not wrong the same way. HiGHS 1.15.1 broke it on real requests: with presolve off, its default
+`small_matrix_value` of `1e-9` and very uneven objective weights, all seeds could return the same wrong `Optimal` with an equal dual bound, and Precise certified it.
+
+**The change.** Every physical solve sets `small_matrix_value` to `1e-12` (`NATIVE_SMALL_MATRIX_VALUE`), and `assessNativeResult` requires that value in force. All
+failures found are gone with it. A1 and A3 stay assumptions, now about HiGHS with this option. The measurement is evidence for them, not a proof.
+
+**The parsed model.** The emitted text is unchanged, and so is the readback comparison. HiGHS drops fewer entries on read, so a model with an entry between `1e-12`
+and `1e-9` used to differ from its text and now matches it. HiGHS does not solve such a model reliably. So `assessNativeResult` leaves a solve unqualified when
+the model HiGHS holds has a nonzero entry at or below `HIGHS_SMALL_MATRIX_VALUE = 1e-9`. The set of texts that can get a certificate is therefore the same as before.
+Section 3.2 keeps `tau = 1e-9` as the limit its entries must exceed.
+
+Measurement: `docs/stage3/dropped-cut-coefficients.md`. Tests: `tests/physical/solverDefects.test.ts`, `tests/physical/evidence.filtering.test.ts`,
+`tests/physical/nativeProof.test.ts`.
