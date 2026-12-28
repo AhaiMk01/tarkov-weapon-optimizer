@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
-import { App as AntApp, Button, Empty, Input, Modal, Segmented, Select, Space, Typography, theme } from 'antd'
+import { App as AntApp, Button, Card, Empty, Input, Modal, Segmented, Select, Space, Typography, theme } from 'antd'
 import { SearchOutlined } from '@ant-design/icons'
 import type { Gun } from '../../api/client'
 import { caliberLabel, caliberRank, categoryRank } from './caliberLabels'
@@ -17,8 +17,10 @@ type GroupMode = 'caliber' | 'category'
 const SELECT_ALL_WARN_AT = 12
 
 interface WeaponGalleryProps {
-  open: boolean
-  onClose: () => void
+  /** Fill the parent as part of the page instead of opening as a dialog. */
+  embedded?: boolean
+  open?: boolean
+  onClose?: () => void
   guns: Gun[]
   /** Explore picks several weapons; Optimize picks one and closes. */
   multiple?: boolean
@@ -33,6 +35,7 @@ interface WeaponGalleryProps {
 }
 
 export function WeaponGallery({
+  embedded = false,
   open,
   onClose,
   guns,
@@ -116,10 +119,146 @@ export function WeaponGallery({
   const handlePick = (id: string) => {
     if (multiple && atLimit && !selectedIds.includes(id)) return
     onPick(id)
-    if (!multiple) onClose()
+    if (!multiple) onClose?.()
   }
 
-  const vars = galleryVars(token)
+  const title = (
+    <Space>
+      <span>{embedded ? t('gallery.nothing_selected') : t('gallery.title')}</span>
+      <Typography.Text type="secondary" style={{ fontWeight: 400, fontSize: 13 }}>
+        {t('gallery.count', { count: total })}
+      </Typography.Text>
+    </Space>
+  )
+
+  const body = (
+    <div className="wg-root" style={{ ...galleryVars(token), '--wg-scroll-bg': embedded ? token.colorBgContainer : token.colorBgElevated, flex: 1, minHeight: 0 } as CSSProperties}>
+      <div className="wg-toolbar">
+        <Input
+          allowClear
+          autoFocus={!embedded}
+          aria-label={t('gallery.search_placeholder')}
+          prefix={<SearchOutlined />}
+          placeholder={t('gallery.search_placeholder')}
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          style={{ flex: 1, minWidth: 200 }}
+        />
+        <Select
+          allowClear
+          aria-label={t('ui.weapon_category')}
+          value={categoryFilter}
+          onChange={v => setCategoryFilter(v ?? null)}
+          placeholder={t('ui.weapon_category')}
+          options={categoryOptions}
+          style={{ minWidth: 150 }}
+        />
+        <Select
+          allowClear
+          aria-label={t('ui.caliber_type')}
+          value={caliberFilter}
+          onChange={v => setCaliberFilter(v ?? null)}
+          placeholder={t('ui.caliber_type')}
+          options={caliberOptions}
+          style={{ minWidth: 130 }}
+        />
+        <Segmented<GroupMode>
+          aria-label={t('gallery.group_by')}
+          value={groupMode}
+          onChange={setGroupMode}
+          options={[
+            { label: t('gallery.by_caliber'), value: 'caliber' },
+            { label: t('gallery.by_category'), value: 'category' },
+          ]}
+        />
+      </div>
+
+      <div className="wg-scroll" ref={setScrollEl} style={{ flex: 1, minHeight: 0 }}>
+        {total === 0 ? (
+          <Empty description={t('gallery.no_match')} style={{ marginTop: 48 }}>
+            <Button
+              onClick={() => {
+                setSearch('')
+                setCaliberFilter(null)
+                setCategoryFilter(null)
+              }}
+            >
+              {t('gallery.clear_filters')}
+            </Button>
+          </Empty>
+        ) : (
+          groups.map(group => (
+            <div className="wg-grid" key={`${staggerKey}:${group.name}`}>
+              <div className="wg-group-header">
+                {group.name}
+                <span className="wg-group-count">{group.guns.length}</span>
+                {multiple && onPickMany && (
+                  <Button
+                    size="small"
+                    type="link"
+                    className="wg-group-action"
+                    onClick={() => {
+                      const ids = group.guns.map(g => g.id)
+                      const allSelected = ids.every(id => selectedSet.has(id))
+                      if (allSelected) {
+                        onPickMany(ids, false)
+                        return
+                      }
+                      const nextCount = new Set([...selectedIds, ...ids]).size
+                      if (nextCount > SELECT_ALL_WARN_AT) {
+                        modal.confirm({
+                          title: t('gallery.select_all_confirm_title'),
+                          content: t('gallery.select_all_confirm', { count: nextCount }),
+                          okText: t('gallery.select_all'),
+                          onOk: () => onPickMany(ids, true),
+                        })
+                        return
+                      }
+                      onPickMany(ids, true)
+                    }}
+                  >
+                    {group.guns.every(g => selectedSet.has(g.id))
+                      ? t('gallery.deselect_all')
+                      : t('gallery.select_all')}
+                  </Button>
+                )}
+              </div>
+              {group.guns.map((gun, i) => {
+                const selected = selectedSet.has(gun.id)
+                return (
+                  <GalleryCard
+                    key={gun.id}
+                    itemId={gun.id}
+                    name={gun.name}
+                    image={gun.image}
+                    index={i}
+                    state={selected ? 'on' : 'none'}
+                    blocked={multiple && atLimit && !selected}
+                    meta={groupMode === 'caliber' ? gun.category : caliberLabel(gun.caliber)}
+                    showBadge={multiple}
+                    onPick={handlePick}
+                  />
+                )
+              })}
+            </div>
+          ))
+        )}
+      </div>
+    </div>
+  )
+
+  if (embedded) {
+    return (
+      <Card
+        size="small"
+        title={title}
+        style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}
+        styles={{ body: { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' } }}
+      >
+        {body}
+      </Card>
+    )
+  }
 
   return (
     <Modal
@@ -128,14 +267,7 @@ export function WeaponGallery({
       width="min(1280px, 94vw)"
       centered
       destroyOnHidden
-      title={
-        <Space>
-          <span>{t('gallery.title')}</span>
-          <Typography.Text type="secondary" style={{ fontWeight: 400, fontSize: 13 }}>
-            {t('gallery.count', { count: total })}
-          </Typography.Text>
-        </Space>
-      }
+      title={title}
       footer={
         multiple ? (
           <Space>
@@ -160,119 +292,7 @@ export function WeaponGallery({
       }
       styles={{ body: { display: 'flex', flexDirection: 'column', height: '72vh', minHeight: 0 } }}
     >
-      <div className="wg-root" style={{ ...vars, flex: 1, minHeight: 0 }}>
-        <div className="wg-toolbar">
-          <Input
-            allowClear
-            autoFocus
-            aria-label={t('gallery.search_placeholder')}
-            prefix={<SearchOutlined />}
-            placeholder={t('gallery.search_placeholder')}
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            style={{ flex: 1, minWidth: 200 }}
-          />
-          <Select
-            allowClear
-            aria-label={t('ui.weapon_category')}
-            value={categoryFilter}
-            onChange={v => setCategoryFilter(v ?? null)}
-            placeholder={t('ui.weapon_category')}
-            options={categoryOptions}
-            style={{ minWidth: 150 }}
-          />
-          <Select
-            allowClear
-            aria-label={t('ui.caliber_type')}
-            value={caliberFilter}
-            onChange={v => setCaliberFilter(v ?? null)}
-            placeholder={t('ui.caliber_type')}
-            options={caliberOptions}
-            style={{ minWidth: 130 }}
-          />
-          <Segmented<GroupMode>
-            aria-label={t('gallery.group_by')}
-            value={groupMode}
-            onChange={setGroupMode}
-            options={[
-              { label: t('gallery.by_caliber'), value: 'caliber' },
-              { label: t('gallery.by_category'), value: 'category' },
-            ]}
-          />
-        </div>
-
-        <div className="wg-scroll" ref={setScrollEl} style={{ flex: 1, minHeight: 0 }}>
-          {total === 0 ? (
-            <Empty description={t('gallery.no_match')} style={{ marginTop: 48 }}>
-              <Button
-                onClick={() => {
-                  setSearch('')
-                  setCaliberFilter(null)
-                  setCategoryFilter(null)
-                }}
-              >
-                {t('gallery.clear_filters')}
-              </Button>
-            </Empty>
-          ) : (
-            groups.map(group => (
-              <div className="wg-grid" key={`${staggerKey}:${group.name}`}>
-                <div className="wg-group-header">
-                  {group.name}
-                  <span className="wg-group-count">{group.guns.length}</span>
-                  {multiple && onPickMany && (
-                    <Button
-                      size="small"
-                      type="link"
-                      className="wg-group-action"
-                      onClick={() => {
-                        const ids = group.guns.map(g => g.id)
-                        const allSelected = ids.every(id => selectedSet.has(id))
-                        if (allSelected) {
-                          onPickMany(ids, false)
-                          return
-                        }
-                        const nextCount = new Set([...selectedIds, ...ids]).size
-                        if (nextCount > SELECT_ALL_WARN_AT) {
-                          modal.confirm({
-                            title: t('gallery.select_all_confirm_title'),
-                            content: t('gallery.select_all_confirm', { count: nextCount }),
-                            okText: t('gallery.select_all'),
-                            onOk: () => onPickMany(ids, true),
-                          })
-                          return
-                        }
-                        onPickMany(ids, true)
-                      }}
-                    >
-                      {group.guns.every(g => selectedSet.has(g.id))
-                        ? t('gallery.deselect_all')
-                        : t('gallery.select_all')}
-                    </Button>
-                  )}
-                </div>
-                {group.guns.map((gun, i) => {
-                  const selected = selectedSet.has(gun.id)
-                  return (
-                    <GalleryCard
-                      key={gun.id}
-                      itemId={gun.id}
-                      name={gun.name}
-                      image={gun.image}
-                      index={i}
-                      state={selected ? 'on' : 'none'}
-                      blocked={multiple && atLimit && !selected}
-                      meta={groupMode === 'caliber' ? gun.category : caliberLabel(gun.caliber)}
-                      showBadge={multiple}
-                      onPick={handlePick}
-                    />
-                  )
-                })}
-              </div>
-            ))
-          )}
-        </div>
-      </div>
+      {body}
     </Modal>
   )
 }
