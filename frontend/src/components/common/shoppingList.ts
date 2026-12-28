@@ -19,13 +19,17 @@ export interface ShoppingLabels {
 
 const SELLER_NAMES: Record<string, string> = { fleamarket: 'Flea Market' };
 
+export function formatSeller(name: string, traderLevel: number | undefined, barter: string | null): string {
+  return `${name}${traderLevel === undefined ? '' : ` LL${traderLevel}`}${barter === null ? '' : ` (${barter})`}`;
+}
+
 /** The seller named by an offer's source key: `fleaMarket`, a trader key, or `barter:<trader>`. */
-export function sellerLabelOf(offerSource: string | null | undefined, labels: Pick<ShoppingLabels, 'barter' | 'unknownSource'>): string {
+export function sellerLabelOf(offerSource: string | null | undefined, labels: Pick<ShoppingLabels, 'barter' | 'unknownSource'>, traderLevel?: number): string {
   if (offerSource === null || offerSource === undefined || offerSource === '') return labels.unknownSource;
   const isBarter = offerSource.startsWith('barter:');
   const key = isBarter ? offerSource.slice('barter:'.length) : offerSource;
   const name = SELLER_NAMES[key.toLowerCase()] ?? (key.charAt(0).toUpperCase() + key.slice(1));
-  return isBarter ? `${name} (${labels.barter})` : name;
+  return formatSeller(name, traderLevel, isBarter ? labels.barter : null);
 }
 
 /** The charge of one occurrence: a paid lot is charged on its first unit, the other units of the lot ride on it at 0. */
@@ -42,14 +46,14 @@ export function manifestSpend(result: Pick<OptimizeResponse, 'selected_items' | 
 /**
  * One line per group of occurrences that share a template and a provenance, in order of first appearance. Copies are counted ("x2"), never
  * merged across provenance: an occurrence the preset supplies, one taken from the stash and one bought are different lines even for one template.
- * The first line is the base: bought at its price, or the player's own receiver with no price (it is never a purchase). A paid line carries the
+ * The first line is the base: bought from its seller at its price, or the player's own receiver with no price (it is never a purchase). A paid line carries the
  * summed charge of its occurrences, so the lines add up to the true spend.
  */
 export function shoppingListLines(result: Pick<OptimizeResponse, 'selected_items' | 'selected_preset'>, labels: ShoppingLabels): string[] {
   const lines: string[] = [];
   const base = result.selected_preset;
   if (base !== undefined) {
-    lines.push(base.acquisition.source === 'owned' ? `${base.name} — ${labels.ownedBase}` : `${base.name} — ${labels.base} — ₽${base.price.toLocaleString()}`);
+    lines.push(base.acquisition.source === 'owned' ? `${base.name} — ${labels.ownedBase}` : `${base.name} — ${labels.base} — ${sellerLabelOf(base.source, labels, base.trader_level)} — ₽${base.price.toLocaleString()}`);
   }
 
   interface Group { name: string; count: number; spend: number; label: string }
@@ -57,8 +61,8 @@ export function shoppingListLines(result: Pick<OptimizeResponse, 'selected_items
   for (const item of result.selected_items) {
     const supply = supplyOf(item);
     const offerSource = item.acquisition?.offerSource ?? item.source ?? null;
-    const label = supply === 'preset' ? labels.preset : supply === 'owned' ? labels.owned : sellerLabelOf(offerSource, labels);
-    const key = `${item.id}\u0000${supply ?? ''}\u0000${supply === 'offer' || supply === null ? offerSource ?? '' : ''}`;
+    const label = supply === 'preset' ? labels.preset : supply === 'owned' ? labels.owned : sellerLabelOf(offerSource, labels, item.trader_level);
+    const key = `${item.id}\u0000${supply ?? ''}\u0000${label}`;
     const group = groups.get(key);
     if (group === undefined) groups.set(key, { name: item.name, count: 1, spend: chargeOf(item), label });
     else { group.count += 1; group.spend += chargeOf(item); }

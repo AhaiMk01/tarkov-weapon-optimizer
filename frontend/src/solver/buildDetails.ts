@@ -53,8 +53,9 @@ export function itemDetails(params: SolveParams, build: PhysicalBuild, stats: Ph
     if (occurrence) {
       detail.acquisition = { source: occurrence.source === 'unavailable' ? 'offer' : occurrence.source, presetId: occurrence.presetId, offerSource: occurrence.offerSource, offerIndex: occurrence.offerIndex };
       if (occurrence.source === 'offer' && occurrence.offerIndex !== null) {
-        const requirements = ms.offers[occurrence.offerIndex]?.barter_requirements;
-        if (requirements) detail.barter_requirements = requirements;
+        const offer = ms.offers[occurrence.offerIndex];
+        detail.trader_level = offer?.trader_level ?? undefined;
+        if (offer?.barter_requirements) detail.barter_requirements = offer.barter_requirements;
       }
     }
     if (detail.weight != null || detail.ergonomics) {
@@ -68,7 +69,7 @@ export function itemDetails(params: SolveParams, build: PhysicalBuild, stats: Ph
 /** The cheapest legal offer of a base and the seller it names; ties keep the earlier offer, as the exact cover does. */
 function cheapestLegalOffer(
   offers: GunLookupEntry['stats']['offers'], gate: number, market: ReturnType<typeof resolveMarket>,
-): { source: string; label: string; barterRequirements?: PresetDetail['barter_requirements'] } | undefined {
+): { source: string; label: string; traderLevel?: number; barterRequirements?: PresetDetail['barter_requirements'] } | undefined {
   let best: ReturnType<typeof legalOffers>[number] | undefined;
   for (const offer of legalOffers(offers, gate, market)) if (best === undefined || offer.price < best.price) best = offer;
   if (best === undefined) return undefined;
@@ -76,6 +77,7 @@ function cheapestLegalOffer(
   return {
     source: best.source,
     label: best.source === 'fleaMarket' ? 'Flea Market' : (info.vendor_name || info.vendor_normalized || best.source),
+    traderLevel: info.trader_level ?? undefined,
     ...(best.source.startsWith('barter:') && info.barter_requirements ? { barterRequirements: info.barter_requirements } : {}),
   };
 }
@@ -113,6 +115,7 @@ export function presetDetail(params: SolveParams, build: PhysicalBuild, stats: P
       icon: (data.iconLink ?? data.iconLinkFallback ?? wStats.default_preset_image) as string | undefined,
       image_large: (data.image512pxLink ?? data.imageLink ?? data.image8xLink) as string | undefined,
       source: seller?.source,
+      trader_level: seller?.traderLevel,
       purchase_label: seller?.label,
       barter_requirements: seller?.barterRequirements,
       acquisition: { source: owned ? 'owned' : 'offer' },
@@ -132,6 +135,7 @@ export function presetDetail(params: SolveParams, build: PhysicalBuild, stats: P
     icon: preset.image ?? undefined,
     image_large: preset.image ?? undefined,
     source: seller?.source ?? (preset.price_source && preset.price_source !== 'not_available' ? preset.price_source : undefined),
+    trader_level: seller?.traderLevel,
     purchase_label: seller?.label ?? (preset.price_source === 'fleaMarket' ? 'Flea Market' : undefined),
     barter_requirements: seller?.barterRequirements,
     parts_count: presetSupply(preset.items).size || undefined,
