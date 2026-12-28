@@ -31,15 +31,14 @@ test('only 3 mod categories are both some mod\'s own category and an ancestor of
   assert.deepEqual(both, ['cylinder-magazine', 'magazine', 'special-scope']);
 });
 
-test('all 19 Gunsmith task category groups name categories that are some mod\'s own category', () => {
-  assert.equal(groups.length, 19);
+test('all Gunsmith task category groups name categories that are some mod\'s own category', () => {
+  assert.ok(groups.length > 0, 'the catalogue has category groups (their number changes with the live quests)');
   const own = new Set(mods.map(m => m.categoryIds[0]));
   for (const { task, group } of groups) for (const category of group) assert.ok(own.has(category), `${task.task_name}: ${category} (${nameOf(category)}) is no mod's own category`);
 });
 
 test('on every task group the own-category rule and the chain rule select the same items of the task weapon closure', () => {
-  // One group names `magazine`, the only group category that is also an ancestor (of the 5 cylinder magazines); no Gunsmith weapon reaches a
-  // cylinder, so the two rules still coincide there. Over the whole catalogue they differ: `magazine` has 219 own and 224 chain members.
+  // Over the whole mod catalogue the rules differ: `magazine` has 219 own and 224 chain members (the 5 cylinder magazines).
   let compared = 0;
   for (const { task, group } of groups) {
     const { fixture } = fixtureForWeapon(world, task.weapon_id);
@@ -48,7 +47,7 @@ test('on every task group the own-category rule and the chain rule select the sa
     assert.deepEqual(chain, leaf, `${task.task_name}: ${group.map(nameOf).join('|')}`);
     compared++;
   }
-  assert.equal(compared, 19);
+  assert.ok(compared > 0 && compared === groups.length);
   const magazine = [...world.categories.values()].find(c => c.normalizedName === 'magazine');
   assert.ok(magazine);
   assert.equal(mods.filter(m => m.categoryIds[0] === magazine.id).length, 219);

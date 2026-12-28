@@ -97,7 +97,7 @@ const PRICE_TIE_BREAK = 1e-4;
 const STAT_TIE_BREAK = 1e-6;
 
 /** The weights to solve with. Sweet Spot keeps them as set: its ties arise in its payoff table, which has weights of its own (`PAYOFF_WEIGHTS`, solver.ts). All at 0 is the equal split the interface shows. */
-function objectiveOf({ ergoWeight, recoilWeight, priceWeight, useTchebycheff }: OptimizeExtras): Pick<OptimizeRequest, 'ergo_weight' | 'recoil_weight' | 'price_weight'> {
+function objectiveOf({ ergoWeight, recoilWeight, priceWeight, useTchebycheff }: Pick<OptimizeExtras, 'ergoWeight' | 'recoilWeight' | 'priceWeight' | 'useTchebycheff'>): Pick<OptimizeRequest, 'ergo_weight' | 'recoil_weight' | 'price_weight'> {
   if (useTchebycheff) return { ergo_weight: ergoWeight, recoil_weight: recoilWeight, price_weight: priceWeight };
   const largest = Math.max(ergoWeight, recoilWeight, priceWeight);
   if (largest === 0) return { ergo_weight: 1, recoil_weight: 1, price_weight: 1 };
@@ -149,23 +149,31 @@ export function exploreRequestOf(s: RequestDomainState, x: ExploreExtras): Explo
   };
 }
 
+/** What a Gunsmith build is made for, once it meets the task. */
+export type GunsmithGoal = 'cheapest' | 'stats';
+
+const GUNSMITH_WEIGHTS: Record<GunsmithGoal, Pick<OptimizeExtras, 'ergoWeight' | 'recoilWeight' | 'priceWeight'>> = {
+  cheapest: { ergoWeight: 0, recoilWeight: 0, priceWeight: 1 },
+  stats: { ergoWeight: 1, recoilWeight: 1, priceWeight: 0.5 },
+};
+
 /**
- * The Gunsmith request for one task: the task's weapon, constraints and required parts, asked under the player's acquisition settings. It is always
- * Precise and carries none of the other controls of the Optimize tab (budget, filters, TrueErgo), which are not the task's. `allowRepeatedParts` is
- * carried so every request of the app reads the one setting; Precise ignores it.
+ * The Gunsmith request for one task: the task's weapon, constraints and required parts, asked under the player's acquisition settings. The quest gives
+ * nothing for a better gun, so the cheapest build that passes is the default. It is always Precise and carries none of the other controls of the
+ * Optimize tab (budget, filters, TrueErgo), which are not the task's. `allowRepeatedParts` is carried so every request of the app reads the one
+ * setting; Precise ignores it.
  */
-export function gunsmithRequestOf(s: RequestDomainState, task: GunsmithTask, allowRepeatedParts: boolean): OptimizeRequest {
+export function gunsmithRequestOf(s: RequestDomainState, task: GunsmithTask, allowRepeatedParts: boolean, goal: GunsmithGoal = 'cheapest'): OptimizeRequest {
   return {
     weapon_id: task.weapon_id,
-    ergo_weight: 1.0,
-    recoil_weight: 1.0,
-    price_weight: 0.5,
+    ...objectiveOf({ ...GUNSMITH_WEIGHTS[goal], useTchebycheff: false }),
     min_ergonomics: task.constraints.min_ergonomics,
     max_recoil_sum: task.constraints.max_recoil_sum,
     min_mag_capacity: task.constraints.min_mag_capacity,
     min_sighting_range: task.constraints.min_sighting_range,
     max_weight: task.constraints.max_weight,
     include_items: task.required_item_ids.length > 0 ? task.required_item_ids : undefined,
+    exclude_items: task.excluded_item_ids.length > 0 ? task.excluded_item_ids : undefined,
     include_categories: task.required_category_group_ids.length > 0 ? task.required_category_group_ids : undefined,
     ...acquisitionRequestOf(s),
     precise_mode: true,

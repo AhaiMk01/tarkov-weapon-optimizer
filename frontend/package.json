@@ -11,6 +11,7 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
+    "update:tasks": "tsx scripts/update-gunsmith-tasks.ts",
     "test:reference": "tsx --test \"reference/**/*.test.ts\"",
     "test:unit": "tsx --test \"tests/**/*.test.ts\""
   },

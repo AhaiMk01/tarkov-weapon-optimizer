@@ -145,24 +145,26 @@ test('the floor is asked again when ANY domain field changes, and not otherwise'
 // ---------------------------------------------------------------------------------------------------------------------------
 
 const TASK: GunsmithTask = {
+  id: 'objective-1', unchecked: [], excluded_item_ids: ['big-mag'],
   task_name: 'Task', weapon_id: 'gun-7', weapon_name: 'Gun 7',
   constraints: { min_ergonomics: 38, max_recoil_sum: 600, min_mag_capacity: 20, min_sighting_range: 150, max_weight: 4.2 },
   required_item_ids: ['r1', 'r2'], required_item_names: ['R1', 'R2'],
   required_category_group_ids: [['c1', 'c2'], ['c3']], required_category_names: [['C1', 'C2'], ['C3']],
 };
 
-test('the Gunsmith request is the task asked under the player acquisition settings: always Precise, with the Gunsmith objective', () => {
+test('the Gunsmith request is the task asked under the player acquisition settings: always Precise, and by default for the cheapest build', () => {
   assert.deepEqual(gunsmithRequestOf(FULL, TASK, true), {
     weapon_id: 'gun-7',
-    ergo_weight: 1,
-    recoil_weight: 1,
-    price_weight: 0.5,
+    ergo_weight: 1e-6,
+    recoil_weight: 1e-6,
+    price_weight: 1,
     min_ergonomics: 38,
     max_recoil_sum: 600,
     min_mag_capacity: 20,
     min_sighting_range: 150,
     max_weight: 4.2,
     include_items: ['r1', 'r2'],
+    exclude_items: ['big-mag'],
     include_categories: [['c1', 'c2'], ['c3']],
     trader_levels: { ...DEFAULT_TRADER_LEVELS, prapor: 2, ref: 0 },
     player_level: 42,
@@ -172,6 +174,13 @@ test('the Gunsmith request is the task asked under the player acquisition settin
     precise_mode: true,
     allow_repeated_parts: true,
   });
+});
+
+test('the better-stats goal weighs ergonomics, recoil and price, and asks for the same build otherwise', () => {
+  const { ergo_weight, recoil_weight, price_weight, ...rest } = gunsmithRequestOf(FULL, TASK, true, 'stats');
+  assert.deepEqual([ergo_weight, recoil_weight, price_weight], [1, 1, 0.5]);
+  const cheapest = gunsmithRequestOf(FULL, TASK, true, 'cheapest');
+  assert.deepEqual({ ...cheapest, ergo_weight, recoil_weight, price_weight }, { ...rest, ergo_weight, recoil_weight, price_weight });
 });
 
 test('the Gunsmith request asks under the same acquisition settings as Optimize, Explore and the floor, and carries none of the Optimize controls', () => {
@@ -184,18 +193,19 @@ test('the Gunsmith request asks under the same acquisition settings as Optimize,
     assert.notDeepEqual(gunsmithRequestOf({ ...FULL, ...change }, TASK, false), gunsmithRequestOf(FULL, TASK, false), JSON.stringify(change));
   }
   // The budget, the minimums, the filters and the TrueErgo / Prevent Overswing controls are not the task's.
-  for (const key of ['max_price', 'use_true_ergo', 'prevent_overswing', 'equip_ergo_modifier', 'exclude_items', 'exclude_categories', 'max_moa', 'use_tchebycheff', 'owned_items']) {
+  for (const key of ['max_price', 'use_true_ergo', 'prevent_overswing', 'equip_ergo_modifier', 'exclude_categories', 'max_moa', 'use_tchebycheff', 'owned_items']) {
     assert.equal(gunsmith[key], undefined, key);
   }
+  assert.deepEqual(gunsmith.exclude_items, ['big-mag'], 'the parts the task rules out, not the player filter');
   assert.equal(gunsmith.min_ergonomics, 38, 'the task minimum, not the 45 of the Optimize control');
   assert.equal(gunsmith.min_mag_capacity, 20, 'the task minimum, not the 30 of the Optimize control');
   assert.equal(gunsmith.weapon_id, 'gun-7', 'the task weapon, not the selected gun');
 });
 
 test('a task with no required parts and no constraints sends none of them; the repeated-parts option is carried only when on', () => {
-  const bare: GunsmithTask = { ...TASK, constraints: {}, required_item_ids: [], required_category_group_ids: [] };
+  const bare: GunsmithTask = { ...TASK, constraints: {}, required_item_ids: [], excluded_item_ids: [], required_category_group_ids: [] };
   const request = gunsmithRequestOf(DEFAULT, bare, false);
-  for (const key of ['min_ergonomics', 'max_recoil_sum', 'min_mag_capacity', 'min_sighting_range', 'max_weight', 'include_items', 'include_categories', 'allow_repeated_parts'] as const) {
+  for (const key of ['min_ergonomics', 'max_recoil_sum', 'min_mag_capacity', 'min_sighting_range', 'max_weight', 'include_items', 'exclude_items', 'include_categories', 'allow_repeated_parts'] as const) {
     assert.equal(request[key], undefined, key);
   }
   assert.equal(request.precise_mode, true);

@@ -1,17 +1,24 @@
 import { useTranslation } from 'react-i18next'
-import { Card, Select, Space, Tag, Typography, message } from 'antd'
+import { Alert, Card, Segmented, Select, Space, Tag, Typography, message } from 'antd'
 import { CopyName } from '../common/CopyName'
 import { LevelConfig } from '../common/LevelConfig'
 import type { GunsmithTask } from '../../api/client'
+import type { GunsmithGoal } from '../../api/requestDomain'
 import type { TraderLevels } from '../../solver/types'
 
 const { Text, Title } = Typography
 
+/** The unchecked requirements the live tasks use today; a new one is shown under the source's own name. */
+const UNCHECKED_LABEL: Record<string, string> = { width: 'constraints.inventory_width', height: 'constraints.inventory_height' }
+
 interface GunsmithPanelProps {
   gunsmithTasks: GunsmithTask[]
-  selectedTaskName: string
-  onTaskNameChange: (v: string) => void
+  /** The live task list could not be read; these are the saved tasks. */
+  tasksSaved: boolean
+  onTaskChange: (id: string) => void
   selectedTask: GunsmithTask | undefined
+  goal: GunsmithGoal
+  onGoalChange: (v: GunsmithGoal) => void
   fleaAvailable: boolean
   onFleaChange: (v: boolean) => void
   barterAvailable: boolean
@@ -47,7 +54,20 @@ export function GunsmithPanel(props: GunsmithPanelProps) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       {contextHolder}
       <Card size="small" title={<span style={{ userSelect: 'none' }}>{t('gunsmith.select_task')}</span>}>
-        <Select showSearch style={{ width: '100%' }} value={props.selectedTaskName} onChange={props.onTaskNameChange} filterOption={(input, option) => (option?.label ?? '').toLowerCase().includes(input.toLowerCase())} options={props.gunsmithTasks.map(t => ({ value: t.task_name, label: `${t.task_name} - ${t.weapon_name}` }))} />
+        <Space orientation="vertical" style={{ width: '100%' }}>
+          <Select showSearch style={{ width: '100%' }} value={props.selectedTask?.id} onChange={props.onTaskChange} filterOption={(input, option) => (option?.label ?? '').toLowerCase().includes(input.toLowerCase())} options={props.gunsmithTasks.map(task => ({ value: task.id, label: `${task.task_name} - ${task.weapon_name}` }))} />
+          {props.tasksSaved && <Alert type="warning" showIcon title={t('gunsmith.saved_list')} />}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+            <Text type="secondary" style={{ fontSize: 12 }}>{t('gunsmith.goal')}</Text>
+            <Segmented
+              size="small"
+              aria-label={t('gunsmith.goal')}
+              value={props.goal}
+              onChange={props.onGoalChange}
+              options={[{ label: t('gunsmith.goal_cheapest'), value: 'cheapest' }, { label: t('gunsmith.goal_stats'), value: 'stats' }]}
+            />
+          </div>
+        </Space>
       </Card>
       {props.selectedTask && (
         <Card size="small" title={<span style={{ userSelect: 'none' }}>{props.selectedTask.task_name}</span>}>
@@ -65,11 +85,20 @@ export function GunsmithPanel(props: GunsmithPanelProps) {
                   {props.selectedTask.constraints.min_ergonomics && <Tag color="blue">{t('constraints.min_ergo_tag')} {props.selectedTask.constraints.min_ergonomics}</Tag>}
                   {props.selectedTask.constraints.max_recoil_sum && <Tag color="green">{t('constraints.max_recoil_sum_tag')} {props.selectedTask.constraints.max_recoil_sum}</Tag>}
                   {props.selectedTask.constraints.min_mag_capacity && <Tag color="purple">{t('constraints.min_mag_capacity_tag')} {props.selectedTask.constraints.min_mag_capacity}</Tag>}
+                  {props.selectedTask.constraints.max_mag_capacity && <Tag color="purple">{t('constraints.max_mag_capacity_tag')} {props.selectedTask.constraints.max_mag_capacity}</Tag>}
                   {props.selectedTask.constraints.min_sighting_range && <Tag color="cyan">{t('constraints.min_sighting_range_tag')} {props.selectedTask.constraints.min_sighting_range}</Tag>}
                   {props.selectedTask.constraints.max_weight && <Tag color="orange">{t('constraints.max_weight_tag')} {props.selectedTask.constraints.max_weight}kg</Tag>}
                 </Space>
               </div>
             </div>
+            {props.selectedTask.unchecked.length > 0 && (
+              <div>
+                <Text strong>{t('gunsmith.unchecked')}</Text>
+                <div style={{ marginTop: 8 }}>
+                  <Space wrap>{props.selectedTask.unchecked.map(r => <Tag key={`${r.attribute}${r.compare}`}>{r.attribute in UNCHECKED_LABEL ? t(UNCHECKED_LABEL[r.attribute]) : r.attribute} {r.compare === '<=' ? '≤' : '≥'} {r.value}</Tag>)}</Space>
+                </div>
+              </div>
+            )}
             {props.selectedTask.required_item_names.length > 0 && (
               <div>
                 <Text strong>{t('gunsmith.required_items')}</Text>
@@ -90,7 +119,7 @@ export function GunsmithPanel(props: GunsmithPanelProps) {
               <div>
                 <Text strong>{t('gunsmith.required_categories')}</Text>
                 <div style={{ marginTop: 8 }}>
-                  <Space wrap>{props.selectedTask.required_category_names.map((group, i) => <Tag key={i}>{group.map(n => n.includes('>') ? n.split(/[>/\\]/).pop()?.trim() : n).join(' / ')}</Tag>)}</Space>
+                  <Space wrap>{props.selectedTask.required_category_names.map((group, i) => <Tag key={i}>{group.join(' / ')}</Tag>)}</Space>
                 </div>
               </div>
             )}

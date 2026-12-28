@@ -7,7 +7,7 @@ import { ThunderboltOutlined, BarChartOutlined, ToolOutlined, MoonOutlined, Menu
 import { getInfo, optimize, explore, getWeaponMods, getGunsmithTasks, computeMOAFloor, clearDataCache } from './api/client'
 import type { Gun, OptimizeResponse, ModInfo, ModCompatibility, ModCategoryOption, GunsmithTask, GameMode, PrecisionRequest } from './api/client'
 import { exploreRequestOf, floorRequestKey, floorRequestOf, gunsmithRequestOf, optimizeRequestOf } from './api/requestDomain'
-import type { RequestDomainState } from './api/requestDomain'
+import type { GunsmithGoal, RequestDomainState } from './api/requestDomain'
 import { ResponsiveLayout } from './layouts/ResponsiveLayout'
 import { shoppingListLines } from './components/common/shoppingList'
 import { useRequestController } from './components/common/useRequestController'
@@ -307,7 +307,9 @@ function AppContent({
   const [useExploreBudget, setUseExploreBudget] = useState(false)
   const [exploreBudgetValue, setExploreBudgetValue] = useState<number>(0)
   const [gunsmithTasks, setGunsmithTasks] = useState<GunsmithTask[]>([])
-  const [selectedTaskName, setSelectedTaskName] = useState<string>('')
+  const [gunsmithTasksSaved, setGunsmithTasksSaved] = useState(false)
+  const [selectedTaskId, setSelectedTaskId] = useState<string>('')
+  const [gunsmithGoal, setGunsmithGoal] = useState<GunsmithGoal>(() => localStorage.getItem('gunsmithGoal') === 'stats' ? 'stats' : 'cheapest')
   const modsRequestSeq = useRef(0)
   const [changelogOpen, setChangelogOpen] = useState<boolean | null>(null)
   const [methodologyOpen, setMethodologyOpen] = useState<boolean | null>(null)
@@ -360,6 +362,7 @@ function AppContent({
   useEffect(() => { localStorage.setItem('manifestTreeView', String(treeView)) }, [treeView])
   useEffect(() => { localStorage.setItem('solverPrecision', solverPrecision) }, [solverPrecision])
   useEffect(() => { localStorage.setItem(ALLOW_REPEATED_PARTS_STORAGE_KEY, String(allowRepeatedParts)) }, [allowRepeatedParts])
+  useEffect(() => { localStorage.setItem('gunsmithGoal', gunsmithGoal) }, [gunsmithGoal])
   useEffect(() => { localStorage.setItem('useExactMOAFloor', String(useExactMOAFloor)) }, [useExactMOAFloor])
   useEffect(() => { localStorage.setItem('useTrueErgo', String(useTrueErgo)); localStorage.removeItem('useEvoErgo') }, [useTrueErgo])
   useEffect(() => { localStorage.setItem('useTchebycheff', String(useTchebycheff)) }, [useTchebycheff])
@@ -426,7 +429,8 @@ function AppContent({
           })
         }
         setGunsmithTasks(tasksData.tasks)
-        if (tasksData.tasks.length > 0) setSelectedTaskName(tasksData.tasks[0].task_name)
+        setGunsmithTasksSaved(tasksData.saved)
+        setSelectedTaskId(prev => tasksData.tasks.some(task => task.id === prev) ? prev : tasksData.tasks[0]?.id ?? '')
         const elapsed = Date.now() - startTime
         const remaining = Math.max(0, minLoadTime - elapsed)
         setTimeout(() => setLoading(false), remaining)
@@ -584,7 +588,7 @@ function AppContent({
   // The cap actually used: never below the lower end of the control. A floor that arrives after the user picked a value moves that end up, and a cap
   // below it could only report "no build under the MOA limit"; the control shows the same value.
   const effectiveMaxMOA = Math.max(maxMOA, moaRange.min)
-  const selectedTask = gunsmithTasks.find(t => t.task_name === selectedTaskName)
+  const selectedTask = gunsmithTasks.find(task => task.id === selectedTaskId)
 
   // Seed a default pick once data lands, and recover if the current id vanishes
   // across a language/game-mode reload. The category/caliber narrowing that used
@@ -657,7 +661,7 @@ function AppContent({
 
   const handleGunsmithOptimize = () => {
     if (!selectedTask) return
-    void runs.run('gunsmith', () => gunsmithRequestOf(domainState, selectedTask, allowRepeatedParts), gameMode, () => i18n.language || 'en')
+    void runs.run('gunsmith', () => gunsmithRequestOf(domainState, selectedTask, allowRepeatedParts, gunsmithGoal), gameMode, () => i18n.language || 'en')
   }
 
   // Required and banned are one tri-state per part, so each toggle also clears
@@ -912,9 +916,11 @@ function AppContent({
           left={
             <GunsmithPanel
               gunsmithTasks={gunsmithTasks}
-              selectedTaskName={selectedTaskName}
-              onTaskNameChange={setSelectedTaskName}
+              tasksSaved={gunsmithTasksSaved}
+              onTaskChange={setSelectedTaskId}
               selectedTask={selectedTask}
+              goal={gunsmithGoal}
+              onGoalChange={setGunsmithGoal}
               fleaAvailable={fleaAvailable}
               onFleaChange={setFleaAvailable}
               barterAvailable={barterAvailable}

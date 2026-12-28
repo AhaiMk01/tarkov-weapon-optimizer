@@ -5,8 +5,9 @@
  */
 
 import type {
-  ItemLookup, SlotInfo, GunStats, ModStats, OfferInfo, PresetComponent, PresetInfo,
+  GunsmithTaskRecord, ItemLookup, SlotInfo, GunStats, ModStats, OfferInfo, PresetComponent, PresetInfo,
 } from './types.ts';
+import { fetchGunsmithTasksFromJsonApi } from './gunsmithTasks.ts';
 import { FETCH_TIMEOUT_MS, fetchAllDataFromJsonApi } from './jsonApiAdapter.ts';
 import { barterIngredientCount, barterLotSize, presetComponentCount, SourceDataError } from './sourceErrors.ts';
 import { barterLotPrice } from './physical/barterPrice.ts';
@@ -883,6 +884,35 @@ function normalizeLang(lang: string): string {
   const base = lang.split('-')[0].toLowerCase();
   if (VALID_LANGS.has(base)) return base;
   return 'en';
+}
+
+export interface GunsmithTaskList {
+  tasks: GunsmithTaskRecord[];
+  /** The live list could not be read: these are the tasks of `public/tasks.json`, which may be out of date and have English quest names. */
+  saved: boolean;
+}
+
+async function fetchSavedGunsmithTasks(): Promise<GunsmithTaskRecord[]> {
+  const base = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL || '/';
+  const response = await fetch(`${base}tasks.json`);
+  if (!response.ok) throw new Error(`HTTP ${response.status} for tasks.json`);
+  return (await response.json()) as GunsmithTaskRecord[];
+}
+
+/** The Gunsmith tasks of a language and game mode: live and cached like the item data, else the saved list (never cached, so the next load asks again). */
+export async function loadGunsmithTasks(lang: string, gameMode: string): Promise<GunsmithTaskList> {
+  lang = normalizeLang(lang);
+  const cacheKey = `tasks:${lang}:${gameMode}`;
+  const cached = await getCached<GunsmithTaskRecord[]>(cacheKey);
+  if (cached) return { tasks: cached, saved: false };
+  try {
+    const tasks = await fetchGunsmithTasksFromJsonApi(lang, gameMode);
+    await setCache(cacheKey, tasks);
+    return { tasks, saved: false };
+  } catch (error) {
+    console.warn('Live Gunsmith tasks unavailable, using the saved list', error);
+    return { tasks: await fetchSavedGunsmithTasks(), saved: true };
+  }
 }
 
 const stateCache = new Map<string, LoadedState>();
