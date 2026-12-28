@@ -27,7 +27,9 @@
     "title": "고급",
     "solver_precision": "솔버 정밀도",
     "allow_repeated_parts": "중복 부품 허용",
-    "allow_repeated_parts_tooltip": "빠른 모드에서는 이 옵션을 켜지 않으면 각 부품을 최대 1개까지만 사용합니다. 정밀 모드는 항상 중복 부품을 허용합니다. 중복을 허용하면 극단적인 설정에서 조금 더 나은 빌드를 찾을 수 있지만 약간 느려집니다."
+    "allow_repeated_parts_tooltip": "빠른 모드에서는 이 옵션을 켜지 않으면 각 부품을 최대 1개까지만 사용합니다. 정밀 모드는 항상 중복 부품을 허용합니다. 중복을 허용하면 극단적인 설정에서 조금 더 나은 빌드를 찾을 수 있지만 약간 느려집니다.",
+    "time_limit": "시간 제한",
+    "time_limit_tooltip": "한 번의 검색에 쓸 수 있는 시간입니다. 시간이 다 되면 그때까지 찾은 가장 좋은 빌드를 보여 줍니다(있는 경우). 큰 무기나 분석에서는 늘리고, 빨리 결과를 보려면 줄이세요. 분석에서는 무기마다 이 시간이 주어집니다. 건스미스에도 적용됩니다."
   },
   "tabs": {
     "explore": "분석",
@@ -455,7 +457,7 @@
     "timeLimitReached": "시간 제한에 도달했습니다.",
     "nodeLimitReached": "노드 한도에 도달했습니다.",
     "nativeSolutionLimitReached": "솔버의 해 개수 한도에 도달했습니다.",
-    "advice_timeLimitReached": "다시 실행하거나, 제약을 완화하거나, 큰 무기에는 빠른 모드를 사용해 보세요.",
+    "advice_timeLimitReached": "고급에서 시간 제한을 늘리거나, 제약을 완화하거나, 큰 무기에는 빠른 모드를 사용해 보세요.",
     "advice_nodeLimitReached": "제약을 완화하거나 빠른 모드를 사용해 보세요. 더 큰 탐색이 필요했습니다.",
     "advice_nativeSolutionLimitReached": "더 충분한 탐색을 하려면 다시 실행하세요."
   },

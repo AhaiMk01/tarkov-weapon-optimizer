@@ -104,6 +104,24 @@ test('allow_repeated_parts (Advanced menu, Fast only): carried by Optimize and E
   assert.deepEqual(without(exploreRequestOf(FULL, { ...e, allowRepeatedParts: true })), without(exploreRequestOf(FULL, e)));
 });
 
+test('the time limit (Advanced menu): carried by Optimize, Explore and Gunsmith in milliseconds, never by the floor; the 60 s default changes no request', () => {
+  const x = { ergoWeight: 1, recoilWeight: 1, priceWeight: 0, useTchebycheff: false, maxMoa: null, precision: 'auto' as const };
+  const e = { ignore: 'price' as const, steps: 10, maxMoa: null, precision: 'auto' as const, axisLimit: null };
+  const builders = {
+    optimize: (timeLimitSec?: number) => optimizeRequestOf(FULL, { ...x, timeLimitSec }),
+    explore: (timeLimitSec?: number) => exploreRequestOf(FULL, { ...e, timeLimitSec }),
+    gunsmith: (timeLimitSec?: number) => gunsmithRequestOf(FULL, TASK, false, 'cheapest', timeLimitSec),
+  };
+  for (const [name, build] of Object.entries(builders)) {
+    const plain = build();
+    assert.ok(!('time_limit_ms' in plain), name);
+    assert.deepEqual(build(60), plain, `${name}: the default is not sent`);
+    assert.deepEqual(build(15), { ...plain, time_limit_ms: 15_000 }, name);
+    assert.deepEqual(build(300), { ...plain, time_limit_ms: 300_000 }, name);
+  }
+  assert.ok(!('time_limit_ms' in floorRequestOf(FULL)), 'changing the limit never asks the floor again');
+});
+
 test('the Explore axis limit lands on the swept axis; a control already set on that axis wins; a zero or absent limit sets nothing', () => {
   const x = { steps: 10, maxMoa: null, precision: 'auto' as const };
   const price = exploreRequestOf(DEFAULT, { ...x, ignore: 'price', axisLimit: 90000 });

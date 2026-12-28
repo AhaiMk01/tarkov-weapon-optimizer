@@ -4,6 +4,7 @@ import { WeaponSelector } from '../common/WeaponSelector'
 import { ModFilter } from '../common/ModFilter'
 import { LevelConfig } from '../common/LevelConfig'
 import { AdvancedOptions } from '../common/AdvancedOptions'
+import type { TimeLimitSec } from '../common/advancedDefaults'
 import type { Gun, ModInfo, ModCompatibility, ModCategoryOption, PrecisionRequest } from '../../api/client'
 import type { TraderLevels } from '../../solver/types'
 import { FocusTooltip } from '../common/FocusTooltip'
@@ -43,6 +44,8 @@ interface ExplorePanelProps {
   onSolverPrecisionChange: (v: PrecisionRequest) => void
   allowRepeatedParts: boolean
   onAllowRepeatedPartsChange: (v: boolean) => void
+  timeLimitSec: TimeLimitSec
+  onTimeLimitSecChange: (v: TimeLimitSec) => void
   availableMods: ModInfo[]
   modCompat?: ModCompatibility
   loadingMods: boolean
@@ -176,6 +179,8 @@ export function ExplorePanel(props: ExplorePanelProps) {
         onSolverPrecisionChange={props.onSolverPrecisionChange}
         allowRepeatedParts={props.allowRepeatedParts}
         onAllowRepeatedPartsChange={props.onAllowRepeatedPartsChange}
+        timeLimitSec={props.timeLimitSec}
+        onTimeLimitSecChange={props.onTimeLimitSecChange}
       />
     </div>
   )

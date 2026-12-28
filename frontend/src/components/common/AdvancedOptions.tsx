@@ -3,7 +3,8 @@ import { Collapse, Segmented, Space, Typography } from 'antd'
 import { HelpTip } from './HelpTip'
 import type { PrecisionRequest } from '../../api/client'
 import { ResetButton } from './ResetButton'
-import { ADVANCED_DEFAULTS, isAdvancedDefault, repeatedPartsApply } from './advancedDefaults'
+import { ADVANCED_DEFAULTS, isAdvancedDefault, repeatedPartsApply, TIME_LIMIT_CHOICES_SEC } from './advancedDefaults'
+import type { TimeLimitSec } from './advancedDefaults'
 
 const { Text } = Typography
 
@@ -15,6 +16,8 @@ interface AdvancedOptionsProps {
   onSolverPrecisionChange: (v: PrecisionRequest) => void
   allowRepeatedParts: boolean
   onAllowRepeatedPartsChange: (v: boolean) => void
+  timeLimitSec: TimeLimitSec
+  onTimeLimitSecChange: (v: TimeLimitSec) => void
   /** Sweet Spot Mode belongs to Optimize: a panel that has no such request leaves both props out and the row is not shown. */
   useTchebycheff?: boolean
   onUseTchebycheffChange?: (v: boolean) => void
@@ -22,24 +25,28 @@ interface AdvancedOptionsProps {
 
 /**
  * The power-user menu: a compact section, closed by default, at the end of the optimize and explore side panels. Solver precision first, then
- * "Allow repeated parts" right under it (it only matters to Fast), then Sweet Spot Mode on the Optimize tab. Later options go here too.
+ * "Allow repeated parts" right under it (it only matters to Fast), the time limit, then Sweet Spot Mode on the Optimize tab. Later options go here too.
  */
 export function AdvancedOptions({
   solverPrecision,
   onSolverPrecisionChange,
   allowRepeatedParts,
   onAllowRepeatedPartsChange,
+  timeLimitSec,
+  onTimeLimitSecChange,
   useTchebycheff,
   onUseTchebycheffChange,
 }: AdvancedOptionsProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const seconds = new Intl.NumberFormat(i18n.language || 'en', { style: 'unit', unit: 'second', unitDisplay: 'narrow' })
   const hint = (title: string) => <HelpTip tone="tertiary" title={title} />
   const onOff = [{ label: t('ui.on'), value: 'on' }, { label: t('ui.off'), value: 'off' }]
   const showSweetSpot = useTchebycheff !== undefined && onUseTchebycheffChange !== undefined
-  const atDefaults = isAdvancedDefault({ solverPrecision, allowRepeatedParts, useTchebycheff })
+  const atDefaults = isAdvancedDefault({ solverPrecision, allowRepeatedParts, timeLimitSec, useTchebycheff })
   const reset = () => {
     onSolverPrecisionChange(ADVANCED_DEFAULTS.solverPrecision)
     onAllowRepeatedPartsChange(ADVANCED_DEFAULTS.allowRepeatedParts)
+    onTimeLimitSecChange(ADVANCED_DEFAULTS.timeLimitSec)
     if (showSweetSpot) onUseTchebycheffChange(ADVANCED_DEFAULTS.useTchebycheff)
   }
   return (
@@ -79,6 +86,19 @@ export function AdvancedOptions({
                 value={allowRepeatedParts ? 'on' : 'off'}
                 onChange={(v) => onAllowRepeatedPartsChange(v === 'on')}
                 options={onOff}
+              />
+            </div>
+            <div style={rowStyle}>
+              <Space size={4}>
+                <Text type="secondary" style={labelStyle}>{t('advanced.time_limit')}</Text>
+                {hint(t('advanced.time_limit_tooltip'))}
+              </Space>
+              <Segmented
+                size="small"
+                aria-label={t('advanced.time_limit')}
+                value={timeLimitSec}
+                onChange={onTimeLimitSecChange}
+                options={TIME_LIMIT_CHOICES_SEC.map(sec => ({ label: seconds.format(sec), value: sec }))}
               />
             </div>
             {showSweetSpot && (

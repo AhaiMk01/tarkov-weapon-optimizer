@@ -27,7 +27,9 @@
     "title": "Advanced",
     "solver_precision": "Solver precision",
     "allow_repeated_parts": "Allow repeated parts",
-    "allow_repeated_parts_tooltip": "In Fast mode, builds use at most one of each part unless this is on. Precise always allows repeated parts. Allowing repeats can find slightly better builds for extreme settings and is a little slower."
+    "allow_repeated_parts_tooltip": "In Fast mode, builds use at most one of each part unless this is on. Precise always allows repeated parts. Allowing repeats can find slightly better builds for extreme settings and is a little slower.",
+    "time_limit": "Time limit",
+    "time_limit_tooltip": "How long one search may run. When time is up, you get the best build found so far, if there is one. Raise it for large weapons and Explore, lower it for a quick answer. In Explore, each weapon gets this much time. Gunsmith uses it too."
   },
   "tabs": {
     "explore": "Explore",
@@ -455,7 +457,7 @@
     "timeLimitReached": "Time limit reached.",
     "nodeLimitReached": "Node limit reached.",
     "nativeSolutionLimitReached": "The solver's solution limit was reached.",
-    "advice_timeLimitReached": "Run again, loosen a constraint, or use Fast mode for large weapons.",
+    "advice_timeLimitReached": "Raise the time limit under Advanced, loosen a constraint, or use Fast mode for large weapons.",
     "advice_nodeLimitReached": "Loosen a constraint or use Fast mode; a larger search was needed.",
     "advice_nativeSolutionLimitReached": "Run again for a fuller search."
   },

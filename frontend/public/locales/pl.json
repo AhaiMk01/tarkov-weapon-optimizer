@@ -27,7 +27,9 @@
     "title": "Zaawansowane",
     "solver_precision": "Dokładność solwera",
     "allow_repeated_parts": "Zezwalaj na powtarzające się części",
-    "allow_repeated_parts_tooltip": "W trybie Szybkim build używa najwyżej jednej sztuki każdej części, chyba że ta opcja jest włączona. Tryb Precyzyjny zawsze pozwala na powtórzenia. Powtórzenia mogą dać nieco lepsze buildy przy skrajnych ustawieniach i trochę spowalniają obliczenia."
+    "allow_repeated_parts_tooltip": "W trybie Szybkim build używa najwyżej jednej sztuki każdej części, chyba że ta opcja jest włączona. Tryb Precyzyjny zawsze pozwala na powtórzenia. Powtórzenia mogą dać nieco lepsze buildy przy skrajnych ustawieniach i trochę spowalniają obliczenia.",
+    "time_limit": "Limit czasu",
+    "time_limit_tooltip": "Jak długo może trwać jedno wyszukiwanie. Po upływie czasu dostajesz najlepszy znaleziony dotąd build, jeśli jakiś jest. Zwiększ limit dla dużych broni i Analizy, zmniejsz, gdy chcesz szybkiej odpowiedzi. W Analizie każda broń ma tyle czasu. Dotyczy też zakładki Rusznikarz."
   },
   "tabs": {
     "explore": "Analiza",
@@ -455,7 +457,7 @@
     "timeLimitReached": "Osiągnięto limit czasu.",
     "nodeLimitReached": "Osiągnięto limit węzłów.",
     "nativeSolutionLimitReached": "Osiągnięto limit rozwiązań solwera.",
-    "advice_timeLimitReached": "Uruchom ponownie, poluzuj ograniczenie lub użyj trybu Szybkiego dla dużych broni.",
+    "advice_timeLimitReached": "Zwiększ limit czasu w menu Zaawansowane, poluzuj ograniczenie lub użyj trybu Szybkiego dla dużych broni.",
     "advice_nodeLimitReached": "Poluzuj ograniczenie lub użyj trybu Szybkiego; potrzebne było większe wyszukiwanie.",
     "advice_nativeSolutionLimitReached": "Uruchom ponownie, aby przeszukać dokładniej."
   },

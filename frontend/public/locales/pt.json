@@ -27,7 +27,9 @@
     "title": "Avançado",
     "solver_precision": "Precisão do solucionador",
     "allow_repeated_parts": "Permitir peças repetidas",
-    "allow_repeated_parts_tooltip": "No modo Rápido, cada build usa no máximo uma unidade de cada peça, a menos que esta opção esteja ativada. O modo Preciso sempre permite peças repetidas. Permitir repetições pode encontrar builds um pouco melhores em configurações extremas e é um pouco mais lento."
+    "allow_repeated_parts_tooltip": "No modo Rápido, cada build usa no máximo uma unidade de cada peça, a menos que esta opção esteja ativada. O modo Preciso sempre permite peças repetidas. Permitir repetições pode encontrar builds um pouco melhores em configurações extremas e é um pouco mais lento.",
+    "time_limit": "Limite de tempo",
+    "time_limit_tooltip": "Quanto tempo uma busca pode durar. Quando o tempo acaba, você recebe o melhor build encontrado até então, se houver. Aumente para armas grandes e para Explorar, diminua para uma resposta rápida. Em Explorar, cada arma tem esse tempo. Também vale para Armeiro."
   },
   "tabs": {
     "explore": "Explorar",
@@ -455,7 +457,7 @@
     "timeLimitReached": "Limite de tempo atingido.",
     "nodeLimitReached": "Limite de nós atingido.",
     "nativeSolutionLimitReached": "O limite de soluções do solucionador foi atingido.",
-    "advice_timeLimitReached": "Execute de novo, relaxe uma restrição ou use o modo Rápido em armas grandes.",
+    "advice_timeLimitReached": "Aumente o limite de tempo em Avançado, relaxe uma restrição ou use o modo Rápido em armas grandes.",
     "advice_nodeLimitReached": "Relaxe uma restrição ou use o modo Rápido; era preciso uma busca maior.",
     "advice_nativeSolutionLimitReached": "Execute de novo para uma busca mais completa."
   },
