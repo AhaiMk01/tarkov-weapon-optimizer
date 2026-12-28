@@ -2,6 +2,12 @@
 
 All notable changes to the Tarkov Weapon Mod Optimizer.
 
+## [v3.6.7] — 2026-12-27
+
+### Fixed
+- **Cheaper Sweet Spot builds when stats tie**: Sweet Spot first looks for the best ergonomics and the best recoil a gun can reach, and often many builds reach them equally well. It used to take any of those, so the recommendation depended on the order of the parts in the data: the same M16A1 request could come out at about 270,000 or 138,000 roubles. It now takes the cheapest of them. On the 23 largest guns, more than half of the recommendations we tested got cheaper, and the average over all of them is about 13,000 roubles less. A few cost more, by up to about 12,000 roubles. Sweet Spot with TrueErgo or Prevent Overswing also finishes sooner on these guns, with Prevent Overswing in about a quarter to a third less time.
+- **Best build missed when one weight is far larger than the rest**: On rare requests, such as the "Recoil" button with Prevent Overswing on the AK-74M or AK-103, Precise mode could label a build as the best although another one with the same recoil was up to about 3,800 roubles cheaper. You now get the cheaper one.
+
 ## [v3.6.6] — 2026-12-27
 
 ### Changed
