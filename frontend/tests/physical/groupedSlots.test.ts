@@ -32,7 +32,7 @@ test('a certified model groups its slots; a plain weighted Fast model keeps its 
   assert.equal(specializeFast(bp, domain, { ...request, useTchebycheff: false }).groupedSlotRelaxation(), null);
 });
 
-test('a weighted TrueErgo or Prevent Overswing request groups its slots; as a payoff endpoint or with its own tolerance (Explore) it does not', async () => {
+test('a weighted TrueErgo or Prevent Overswing request groups its slots, as a payoff endpoint too; with its own tolerance (Explore) it does not', async () => {
   for (const ted of [{ useTrueErgo: true }, { preventOverswing: true }]) {
     const params: SolveParams = { ...request, ...ted, useTchebycheff: false, idealPoint: undefined };
     const textsOf = async (payoffEndpoint: boolean, objectiveTolerance?: number) => {
@@ -44,13 +44,13 @@ test('a weighted TrueErgo or Prevent Overswing request groups its slots; as a pa
       assert.ok(result.kind === 'build' && result.optimal);
       return { texts, spend: result.best.stats.spend };
     };
-    const grouped = await textsOf(false);
-    assert.ok(grouped.texts.length > 0 && grouped.texts.every(lp => /gf_in_/.test(lp)));
-    assert.equal(grouped.spend, 5400);
-    for (const ungrouped of [await textsOf(true), await textsOf(false, 1e-5)]) {
-      assert.ok(ungrouped.texts.length > 0 && ungrouped.texts.every(lp => !/gf_in_/.test(lp)));
-      assert.equal(ungrouped.spend, 5400);
+    for (const grouped of [await textsOf(false), await textsOf(true)]) {
+      assert.ok(grouped.texts.length > 0 && grouped.texts.every(lp => /gf_in_/.test(lp)));
+      assert.equal(grouped.spend, 5400);
     }
+    const ungrouped = await textsOf(false, 1e-5);
+    assert.ok(ungrouped.texts.length > 0 && ungrouped.texts.every(lp => !/gf_in_/.test(lp)));
+    assert.equal(ungrouped.spend, 5400);
   }
 });
 
@@ -67,7 +67,7 @@ test('seeded TED worlds: grouped slots reach the score of the ungrouped model wi
         params, deadline: performance.now() + 20_000,
         solve(lp, options, extras) { if (/gf_in_/.test(lp)) groupedTexts++; return nativeSolve(lp, options, extras); },
       });
-      const ungrouped = await solveFast({ params, payoffEndpoint: true, deadline: performance.now() + 20_000 });
+      const ungrouped = await solveFast({ params, groupSlots: false, deadline: performance.now() + 20_000 });
       const label = `ted world ${k}, repeats ${allowRepeatedParts}`;
       assert.equal(grouped.kind, ungrouped.kind, label);
       if (grouped.kind !== 'build' || ungrouped.kind !== 'build') continue;

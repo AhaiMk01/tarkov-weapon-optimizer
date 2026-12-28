@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import type { HighsOptions } from '../../src/solver/native';
 import { fastTedNativeSolveOptions, nativeSolve, nativeSolveOptions } from '../../src/solver/physical/nativeSolve';
 import type { SolveFn } from '../../src/solver/physical/nativeSolve';
-import { FAST_TED_PRICE_TOLERANCE, FAST_TED_TCHEBYCHEFF_TOLERANCE, FAST_TED_TOLERANCE_PER_WEIGHT, resolveFastTolerance, solveFast } from '../../src/solver/physical/solveFast';
+import { FAST_TED_PAYOFF_TOLERANCE, FAST_TED_PRICE_TOLERANCE, FAST_TED_TCHEBYCHEFF_TOLERANCE, FAST_TED_TOLERANCE_PER_WEIGHT, resolveFastTolerance, solveFast } from '../../src/solver/physical/solveFast';
 import { DEFAULT_OBJECTIVE_TOLERANCE, solvePrecise } from '../../src/solver/physical/solvePrecise';
 import { randomTedWorld, randomWorld } from './randomWorlds';
 
@@ -22,7 +22,7 @@ test('a TED request scales its tolerance with the summed weights; Tchebycheff ge
   const plain = resolveFastTolerance({ ...weights, useTrueErgo: true });
   assert.equal(plain.tedDefault, true);
   assert.ok(Math.abs(plain.tolerance - FAST_TED_TOLERANCE_PER_WEIGHT * 2.5) < 1e-12);
-  // The ergonomics endpoint of the payoff table: weights 100 / 0 / 0, so 0.1 TED points.
+  // 0.1 TED points at an ergonomics weight of 100.
   assert.equal(resolveFastTolerance({ ergoWeight: 100, recoilWeight: 0, priceWeight: 0, preventOverswing: true }).tolerance, 10);
   assert.deepEqual(resolveFastTolerance({ ...weights, useTrueErgo: true, useTchebycheff: true }), { tolerance: FAST_TED_TCHEBYCHEFF_TOLERANCE, tedDefault: true });
   // Never below the shared default (tiny weights).
@@ -47,6 +47,14 @@ test('a small price weight caps the tolerance at 1,000 roubles of price; no pric
   assert.equal(resolveFastTolerance({ ergoWeight: 60, recoilWeight: 40, priceWeight: 6e-3, preventOverswing: true }).tolerance, FAST_TED_PRICE_TOLERANCE * 6e-3);
   assert.equal(resolveFastTolerance({ ergoWeight: 33, recoilWeight: 34, priceWeight: 33, useTrueErgo: true }).tolerance, FAST_TED_TOLERANCE_PER_WEIGHT * 100);
   assert.equal(resolveFastTolerance({ ergoWeight: 60, recoilWeight: 40, priceWeight: 0, useTrueErgo: true }).tolerance, FAST_TED_TOLERANCE_PER_WEIGHT * 100);
+});
+
+test('a payoff endpoint gets its own, finer TED tolerance; without TED it keeps the shared default', () => {
+  const recoil = { ergoWeight: 1e-3, recoilWeight: 100, priceWeight: 1e-1 };
+  assert.deepEqual(resolveFastTolerance({ ...recoil, useTrueErgo: true }, true), { tolerance: FAST_TED_PAYOFF_TOLERANCE, tedDefault: true });
+  assert.deepEqual(resolveFastTolerance({ ...recoil, preventOverswing: true }, true), { tolerance: FAST_TED_PAYOFF_TOLERANCE, tedDefault: true });
+  assert.deepEqual(resolveFastTolerance(recoil, true), { tolerance: DEFAULT_OBJECTIVE_TOLERANCE, tedDefault: false });
+  assert.deepEqual(resolveFastTolerance({ ...recoil, useTrueErgo: true, objectiveTolerance: 1e-2 }, true), { tolerance: 1e-2, tedDefault: false }, 'an explicit tolerance wins');
 });
 
 test('pure ergonomics with a price tie-break: Fast is within 1,000 roubles of the certified best', { timeout: 300_000 }, async () => {

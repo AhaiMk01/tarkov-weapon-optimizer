@@ -47,6 +47,7 @@ test('the table production computes and reports is admissible for the oracle, an
   // Which of the two admissible tables was it? The ledger gives the exact optimum and maximizers under each.
   const entry = payoff.tables.find(t => KEYS.every(k => toNumber(parseQ(t.table[k])) === reported[k]));
   assert.ok(entry, `the reported table ${JSON.stringify(reported)} is one of the ledger's admissible tables`);
+  assert.equal(entry.table.nadP, '1200', 'the ergonomics tie goes to the cheaper build a (1150 RUB), not b (1400 RUB)');
   // Gate B in miniature: the oracle's score of the returned build under the reported table is that table's maximum.
   const decoded = decodeBuild(c.fixture, c.request, response);
   assert.deepEqual(decoded.issues, []);

@@ -354,8 +354,10 @@ These are mapping choices of `bridge/toFixture.ts` (see `bridge/README.md`), not
     provided here.
 * **ADR silence.** ADR 0010 section 2 defines the score for a given ideal point and ADR 0012 / #38 fix the three-solve normalization, but
   no ADR says what an ideal point is when an axis has several tied optima.
-* **Production.** `computeIdealPoint` takes the three endpoints as the solver returns them (each an arbitrary tied optimum) and takes
-  min/max over them, so the table depends on which tie it hit. ADR 0013 section 5's result shape carries `ideal_point`; Stage 2 must
+* **Production.** `computeIdealPoint` takes min/max over the three endpoints. Since 2026-12-27 the ergonomics and recoil endpoints settle their ties: the cheapest
+  build, then the better one on the third axis (`PAYOFF_WEIGHTS`, `solver.ts`). The price endpoint still returns an arbitrary tied optimum. The rule above is
+  unchanged: it accepts any tied optimum per axis, and production picks one of them. The price weight of an endpoint is small but not zero, so under TED
+  production may give up 1e-7 TED per rouble saved. ADR 0013 section 5's result shape carries `ideal_point`; Stage 2 must
   report the table it used so Stage 3 can check it with `checkIdealPoint`.
 * **Exercised by.** `F11-payoff-table-admissibility-tied-endpoints` (the ergonomics optimum is tied between two builds of different
   price, so there are exactly two admissible tables, a table from a non-optimal build is rejected, and the Tchebycheff optimum differs

@@ -19,7 +19,7 @@ interface PreciseRun {
   summary: { bounds: { upper: number | null }; telemetry: Record<'groupedSlotSolves' | 'groupedSlotFallbacks' | 'relaxedEdgeSolves', number> };
 }
 interface PreciseLike {
-  solvePrecise(context: { params: SolveParams; deadline: number; payoffEndpoint?: boolean }): Promise<PreciseRun>;
+  solvePrecise(context: { params: SolveParams; deadline: number; groupSlots?: boolean }): Promise<PreciseRun>;
 }
 const SOLVE_PRECISE = '../../src/solver/physical/solvePrecise.ts';
 
@@ -50,23 +50,23 @@ for (const family of FAMILIES) {
       const slack = TOLERANCE + 1e-9 * Math.max(1, Math.abs(optimum ?? 0));
       const certified: boolean[] = [];
       let cyclic = false;
-      for (const payoffEndpoint of [false, true]) {
+      for (const groupSlots of [true, false]) {
         let run: PreciseRun;
         try {
-          run = await solvePrecise({ params, deadline: performance.now() + 30_000, payoffEndpoint });
+          run = await solvePrecise({ params, deadline: performance.now() + 30_000, groupSlots });
         } catch (error) {
           if ((error as { code?: string }).code !== 'CYCLIC_PART_GRAPH') throw error;
           cyclic = true;
           break;
         }
-        const label = `seed ${seed} ${payoffEndpoint ? 'ungrouped' : 'grouped'}: ${run.kind}, proved ${run.certified}, score ${run.best?.score}, bound ${run.summary.bounds.upper}; oracle ${optimum}`;
+        const label = `seed ${seed} ${groupSlots ? 'grouped' : 'ungrouped'}: ${run.kind}, proved ${run.certified}, score ${run.best?.score}, bound ${run.summary.bounds.upper}; oracle ${optimum}`;
         if (run.kind === 'empty' && !oracle.empty) wrong.push(label);
         if (run.kind === 'build' && (optimum === null || run.best!.score > optimum + slack)) wrong.push(label);
         if (run.certified === true && (optimum === null || run.best!.score < optimum - slack)) wrong.push(label);
         if (run.summary.bounds.upper !== null && optimum !== null && run.summary.bounds.upper < optimum - slack) wrong.push(label);
         certified.push(run.kind === 'empty' || run.certified === true);
         const { groupedSlotSolves, groupedSlotFallbacks } = run.summary.telemetry;
-        if (payoffEndpoint) assert.equal(groupedSlotSolves, 0, label);
+        if (!groupSlots) assert.equal(groupedSlotSolves, 0, label);
         else if (groupedSlotSolves > 0) {
           tally.grouped++;
           if (groupedSlotFallbacks < groupedSlotSolves) tally.settledGrouped++;

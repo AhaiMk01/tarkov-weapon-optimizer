@@ -47,7 +47,7 @@ const stoppedAs = (real: NativeResult, code: number, name: ModelStatusName): Nat
 const partsOf = (result: PreciseResult): string[] => (result.kind === 'build' ? result.best.build.placements.map(p => p.itemId).sort() : []);
 const OPTIMUM = ['b', 'b', 'lock'];
 
-test('a plain and a TrueErgo request settle on the grouped text alone; payoff endpoints, floor queries and integer-only runs never use it', async () => {
+test('a plain and a TrueErgo request settle on the grouped text alone; floor queries and integer-only runs never use it', async () => {
   for (const params of [request, { ...request, useTrueErgo: true }]) {
     const { result, texts } = await run(honest, { params });
     assert.ok(result.kind === 'build' && result.certified);
@@ -55,7 +55,7 @@ test('a plain and a TrueErgo request settle on the grouped text alone; payoff en
     assert.ok(texts.length > 0 && texts.every(isGrouped));
     assert.equal(result.summary.telemetry.groupedSlotFallbacks, 0);
   }
-  for (const context of [{ payoffEndpoint: true }, { stopAtFirstWitness: true }, { edgeIntegrality: 'integer' as const }]) {
+  for (const context of [{ groupSlots: false }, { stopAtFirstWitness: true }, { edgeIntegrality: 'integer' as const }]) {
     const { result, texts } = await run(honest, context);
     assert.equal(result.kind, 'build');
     assert.ok(texts.length > 0 && !texts.some(isGrouped), JSON.stringify(context));

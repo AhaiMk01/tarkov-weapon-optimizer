@@ -11,7 +11,6 @@ import { configurePayoff, solve, solveRequest } from '../../src/solver/solver';
 import type { PayoffOptions } from '../../src/solver/solver';
 import type { ItemLookup, SolveParams } from '../../src/solver/types';
 import { fixedGuard } from '../../src/solver/runtimeGuard';
-import { getNativeHighs } from '../../src/solver/native';
 import { SolverError } from '../../src/solver/native/errors';
 import { gun, lookupOf, mod, slot, trader, WEAPON } from '../physical/lpFixtures';
 
@@ -85,32 +84,30 @@ test('concurrent endpoints give the sequential response bit for bit, whatever or
   }
 });
 
-test('Fast Sweet Spot TrueErgo: the endpoints of the payoff table keep ungrouped slots, the final solve groups them', async t => {
-  // Two interchangeable slots, so the model has a grouped form.
-  const lookup = lookupOf(
-    gun(WEAPON, { weight: 2, ergo: 0, slots: [slot('left', ['p1', 'p2', 'p3'], true), slot('right', ['p1', 'p2', 'p3'], true)] }),
-    ['p1', mod('p1', { ergo: 50, recoil: 0, weight: 0.4, offers: [trader('prapor', 1, 100)] })],
-    ['p2', mod('p2', { ergo: 10, recoil: -0.3, weight: 0.6, offers: [trader('prapor', 1, 100)] })],
-    ['p3', mod('p3', { ergo: 0, recoil: 0, weight: 1.5, offers: [trader('prapor', 1, 10)] })],
-  );
-  const native = getNativeHighs();
-  const spy = t.mock.method(native, 'solveStructured');
-  const base = paramsOf(lookup, { useTrueErgo: true, preciseMode: false });
-  /** Whether each solve since the last call was grouped. */
-  const grouped = (): boolean[] => {
-    const texts = spy.mock.calls.map(call => /gf_in_/.test(call.arguments[0]));
-    spy.mock.resetCalls();
-    return texts;
-  };
-  const report = await solveRequest(base);
-  assert.equal(report.response.status, 'optimal');
-  const all = grouped();
-  await solve({ ...base, idealPoint: report.payoff?.idealPoint });
-  const final = grouped();
-  assert.ok(final.length > 0 && final.every(Boolean), 'the final solve is grouped');
-  const endpoints = all.slice(0, all.length - final.length);
-  assert.ok(endpoints.length >= 3 && !endpoints.some(Boolean), 'no endpoint solve is grouped');
-  assert.deepEqual(all.slice(-final.length), final);
+test('builds that tie on ergonomics or on recoil: the cheapest, then the best on the third axis, gives the table, whatever order the parts come in', async () => {
+  const offer = (price: number) => [trader('prapor', 1, price)];
+  const parts: [string, ReturnType<typeof mod>][] = [
+    // ergonomics 50: 'e' is the cheapest, and the better one on recoil at that price
+    ['eDear', mod('eDear', { ergo: 50, recoil: 0, offers: offer(300) })],
+    ['eKick', mod('eKick', { ergo: 50, recoil: 0.1, offers: offer(200) })],
+    ['e', mod('e', { ergo: 50, recoil: -0.05, offers: offer(200) })],
+    // recoil -0.3: 'r' is the cheapest, and the better one on ergonomics at that price
+    ['rDear', mod('rDear', { ergo: 10, recoil: -0.3, offers: offer(400) })],
+    ['rClumsy', mod('rClumsy', { ergo: 1, recoil: -0.3, offers: offer(150) })],
+    ['r', mod('r', { ergo: 10, recoil: -0.3, offers: offer(150) })],
+    ['p', mod('p', { ergo: 5, recoil: 0, offers: offer(10) })],
+  ];
+  // e (500, -50, 5200), r (100, -300, 5150), p (50, 0, 5010): any other tied build moves one worst value.
+  const table = { zE: 500, nadE: 50, zR: -300, nadR: 0, zP: 5010, nadP: 5200 };
+  for (const order of [parts, [...parts].reverse()]) {
+    const lookup = lookupOf(gun(WEAPON, { weight: 1, ergo: 0, slots: [slot('choice', order.map(([id]) => id), true)] }), ...order);
+    for (const mode of [{}, { useTrueErgo: true }, { preventOverswing: true }]) {
+      for (const preciseMode of [true, false]) {
+        const response = await solve(paramsOf(lookup, { ...mode, preciseMode }));
+        assert.deepEqual(response.ideal_point, table, JSON.stringify({ first: order[0][0], ...mode, preciseMode }));
+      }
+    }
+  }
 });
 
 test('error precedence: the first failing endpoint in weight order is reported, as sequentially, even when a later one fails first', async () => {
@@ -193,12 +190,12 @@ test('real pool workers: a cancel during the endpoints of a slow Sweet Spot True
     assert.ok(await acquireNativePool(), 'the worker_threads pool loaded');
     let cancelled = false;
     const guard = fixedGuard(performance.now() + 60_000, { cancelled: () => cancelled });
-    setTimeout(() => { cancelled = true; }, 800);
+    setTimeout(() => { cancelled = true; }, 300);
     const started = performance.now();
-    const response = await solve(request(idOf('AKMS'), guard));
+    const response = await solve(request(idOf('M4A1'), guard));
     const elapsed = performance.now() - started;
-    t.diagnostic(`cancelled after ${elapsed.toFixed(0)} ms (cancel at 800 ms)`);
-    assert.ok(elapsed < 800 + 1_000, 'observed while the endpoint solves ran');
+    t.diagnostic(`cancelled after ${elapsed.toFixed(0)} ms (cancel at 300 ms)`);
+    assert.ok(elapsed < 300 + 1_000, 'observed while the endpoint solves ran');
     assert.equal(response.status, 'incomplete');
     assert.equal(response.reason, 'Cancelled by user');
     assert.equal(response.ideal_point, undefined);

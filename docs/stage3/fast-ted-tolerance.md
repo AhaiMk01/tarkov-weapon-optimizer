@@ -11,8 +11,9 @@ A Fast solve that reads TED (TrueErgo or Prevent Overswing) and sets no valid `o
 non-negative) gets:
 
 - the final Sweet Spot (Tchebycheff) solve: `1e-4` (its objective is normalized, about 0.06, so a weight-scaled tolerance would accept almost any build);
-- every other solve, the payoff-table endpoints included: `0.1 x (e + r + p)`, the weights the objective reads (`trueErgo.ts objectiveWeights`:
-  defaults 1 / 1 / 0, negatives 0), never below the shared `1e-5`. At the ergonomics endpoint (100 / 0 / 0) that is 10, i.e. 0.1 TED points;
+- since 2026-12-27 a payoff-table endpoint: `1e-4`, so that its tie-break weights count (`sweet-spot.md`, "Ties at the endpoints"). Before, the next rule;
+- every other solve: `0.1 x (e + r + p)`, the weights the objective reads (`trueErgo.ts objectiveWeights`:
+  defaults 1 / 1 / 0, negatives 0), never below the shared `1e-5`. At weights 100 / 0 / 0 that is 10, i.e. 0.1 TED points;
 - since 2026-12-27, with a positive price weight `p`: at most `1 x p`, that is 1,000 roubles of price (`FAST_TED_PRICE_TOLERANCE`, see the last section);
 - the native MIP gap `tolerance / 4` without the 1e-9 cap of `nativeSolveOptions`. Fast proves nothing (every answer is `approximate`), so the
   cap bought proof work no Fast result can use.
@@ -54,4 +55,4 @@ Live data, the 23 guns above 3,000 edges (where Auto uses Fast), TrueErgo, CPU t
 
 On the third row 3 guns get the best recoil at the best price with up to 1.7 TED less than the certified best, in every column: that difference is 1.7e-4 of
 the score. A cap of `10 x p` left 2 dearer builds on the first row and saved 1.2 s. Even weights keep the old tolerance (33 / 34 / 33: 10, below the cap of
-33), and so do requests without a price weight, the payoff-table endpoints among them.
+33), and so do requests without a price weight.
