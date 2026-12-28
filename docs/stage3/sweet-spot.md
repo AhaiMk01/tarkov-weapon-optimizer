@@ -12,8 +12,8 @@ answers on most TrueErgo guns and would save at most about 4%. Its code was remo
 
 A Sweet Spot request (`use_tchebycheff`) needs a payoff table (ideal and nadir point) before its own solve.
 
-1. `computePayoff` (`src/solver/solver.ts`) runs three endpoint solves with weights (100, 0, 0), (0, 100, 0) and (0, 0, 100). Each must end
-   `optimal`, or the request stops with that endpoint's reason.
+1. `computePayoff` (`src/solver/solver.ts`) runs three endpoint solves with weights (100, 0, 0), (0, 100, 0) and (0, 0, 100), since 2026-12-27 with
+   small weights that settle ties ("Ties at the endpoints" below). Each must end `optimal`, or the request stops with that endpoint's reason.
 2. The ideal and nadir come from the three builds' axes: `zE = max fE`, `nadE = min fE`, and the same for recoil and price.
 3. The final solve uses the augmented Tchebycheff objective with that table.
 
@@ -182,11 +182,72 @@ AKMN and AK-105 TrueErgo went from `feasible` (time limit) to `certified_optimal
 - `frontend/tests/solver/determinism.test.ts`: pinned Sweet Spot requests (MP5 plain, MP5 and SR-25 TrueErgo, MP5 TrueErgo + Prevent Overswing),
   pool 1 and 3, sequential and concurrent: bit for bit.
 
+## Ties at the endpoints (2026-12-27)
+
+Branch `fix/sweet-spot-tie-break`, base `6aebead` (v3.6.6). This closes the first open item below.
+
+**The problem.** An endpoint looks at one axis only. Builds often tie on it, and with zeros on the other axes the solver returned any of them. The worst values
+of the table, and so the recommended build, then depended on the order of the parts in the data. With the parts in reverse order, 162 of 257 Precise requests
+(TrueErgo on 82 guns, plain on 175) got another table and 81 another build. M16A1 plain was recommended at 270,382 or 138,460 roubles.
+
+**The rule.** `PAYOFF_WEIGHTS` in `solver.ts`:
+
+| endpoint | ergonomics | recoil | price |
+| --- | ---: | ---: | ---: |
+| ergonomics or TED | 100 | 1e-4 | 1e-2 |
+| recoil | 1e-3 | 100 | 1e-1 |
+| price | 0 | 0 | 100 |
+
+Among builds that tie on ergonomics or on recoil the cheapest wins, then the better one on the third axis. The price weight is small: at the recoil endpoint a
+build would have to be about a million roubles cheaper to win with 0.1 percent more recoil.
+
+- `(1e-4, 100, 1e-2)` and `(1e-3, 100, 1e-2)` at the recoil endpoint gave wrong optima or an order-dependent table in Fast, measured before
+  the HiGHS fix below. `(1e-2, 100, 1e-1)` makes exact ties: on AK-74N 300 roubles weigh as much as 3 ergonomics points.
+- Two steps (the best recoil, then the cheapest build at that recoil) gave the same tables and took about seven times as long at that endpoint.
+- Such uneven weights exposed a HiGHS defect, fixed on the same branch (`dropped-cut-coefficients.md`).
+
+**Why the price endpoint keeps its zeros.** Many builds share the lowest price, because leaving out a part the gun comes with saves nothing. The solver often
+returns a gun stripped of them (AKM without its stock and muzzle brake), and its recoil is the worst value of the table. With `(1e-4, 1e-4, 100)` that endpoint
+keeps the useful free parts. No table depends on the part order any more, but the recoil range shrinks (to 0.62 of its size in the median of 18 guns), so recoil
+counts more in the final solve. Precise with TrueErgo, today's recommendation against the new one, two part orders per gun:
+
+| | price rule only (chosen) | price endpoint settled too |
+| --- | ---: | ---: |
+| 18 large guns: median change of ergonomics / recoil / price | 0 / 0 % / 0 % | -4 / -3.9 % / +7.3 % |
+| same, mean change of price | -9,208 | +3,342 |
+| 64 small guns: median change of ergonomics / recoil / price | 0 / 0 % / 0 % | -0.5 / -1.1 % / +0.4 % |
+| same, mean change of price | -1,405 | +3,837 |
+| table changes with the part order, 257 requests | 5 | 0 |
+
+The worst case is MP9-N: its recoil range shrinks to an eighth, and the recommendation goes from 92 ergonomics, 43.86 recoil and 47,607 roubles to 76.5, 42.84
+and 88,401. That is a different product, not a tie-break, so the smaller rule was chosen. Of the five tables that still change, the recommended prices differ by
+at most 8 % (Saiga-12K FA with TrueErgo: 112,370 or 103,712).
+
+**Grouped slots and tolerance.** The endpoints now use grouped slots in both modes. With all ties settled, 138 of 138 paired Precise endpoint solves gave the
+same build, in 61 s instead of 89.6 s. A Fast TED endpoint has a tolerance of 1e-4 (`FAST_TED_PAYOFF_TOLERANCE`), because 0.1 per unit of weight would hide the
+small weights.
+
+**Result.** Live data of 2026-12-27, flea, trader level 4, weights 33 / 34 / 33, solve pool of 3, before and after in the same process in alternating order. The
+23 guns above 3,000 candidate edges:
+
+| request | seconds, sum | tables that follow the part order | recommended builds that do |
+| --- | ---: | ---: | ---: |
+| Precise, TrueErgo | 53.9 -> 51.4 | 17 -> 1 | 13 -> 2 |
+| Precise, Prevent Overswing | 35.2 -> 24.2 | 17 -> 1 | 16 -> 3 |
+| Fast, TrueErgo | 84.4 -> 75.4 | 16 -> 0 | 14 -> 2 |
+| Fast, Prevent Overswing | 33.0 -> 24.9 | 16 -> 1 | 17 -> 6 |
+| Fast, plain | 22.1 -> 23.7 | 18 -> 1 | 15 -> 3 |
+
+Smaller guns, Precise: TrueErgo on 64 guns 64.6 -> 64.8 s. Plain on all 175 guns 54.9 -> 44.4 s. Most builds that still change have the same price and differ in
+weight.
+
+Over the 230 answers behind the table (two part orders), the recommendation keeps its price in 83, gets cheaper in 133 and dearer in 14 (at most 11,610 roubles,
+TX-15 DML). The mean change is -12,721 roubles. The median gun loses no ergonomics and at most 1 % recoil.
+
 ## Open items
 
-- The payoff table depends on which maximizer an endpoint returns (the skip trial above showed how much). A lexicographic tie-break per endpoint (for example,
-  among builds with the best recoil, the best ergonomics, then the lowest price) would make the nadir well defined. It changes answers and costs
-  extra solves; not done.
+- The payoff table depends on which maximizer an endpoint returns (the skip trial above showed how much). Settled on 2026-12-27 for the ergonomics and recoil
+  endpoints, see the section above.
 - Where TrueErgo Sweet Spot time goes: the ergonomics endpoint (283 s) and the final solve (693 s) of 1403 s. Concurrency cannot help there. The
   ergonomics endpoint is the same request as a TrueErgo Optimize with weights (100, 0, 0); the Precise TrueErgo speedups apply to it unchanged.
 - Six plain and up to four TrueErgo requests stop on "Required proof prerequisite unavailable" in an endpoint (a withheld objective coefficient).

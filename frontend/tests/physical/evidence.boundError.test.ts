@@ -12,9 +12,9 @@ import { buildCompatibilityMap } from '../../src/solver/compatibilityMap';
 import { preparePhysicalWeapon, prepareSubproblemDomain, specializeCount } from '../../src/solver/physical';
 import { assessNativeResult, boundEvidenceOf, NATIVE_FRAME } from '../../src/solver/physical/nativeProof';
 import {
-  NATIVE_FEASIBILITY_TOLERANCE, NATIVE_INTEGRALITY_TOLERANCE, nativeSolve, nativeSolveOptions, type SolveFn,
+  NATIVE_FEASIBILITY_TOLERANCE, NATIVE_INTEGRALITY_TOLERANCE, NATIVE_SMALL_MATRIX_VALUE, nativeSolve, nativeSolveOptions, type SolveFn,
 } from '../../src/solver/physical/nativeSolve';
-import { EMPTY_MODEL_PROOF, HIGHS_LARGE_MATRIX_VALUE, HIGHS_SMALL_MATRIX_VALUE, upperBoundOf } from '../../src/solver/physical/proof';
+import { EMPTY_MODEL_PROOF, HIGHS_LARGE_MATRIX_VALUE, upperBoundOf } from '../../src/solver/physical/proof';
 import { BOUND_SANITY_RELATIVE, PRECISE_RANDOM_SEEDS, solvePrecise, type PreciseResult } from '../../src/solver/physical/solvePrecise';
 import type { ItemLookup, SolveParams } from '../../src/solver/types';
 import { gun, gunWith, lookupOf, mod, modWith, slot, WEAPON } from './lpFixtures';
@@ -23,7 +23,7 @@ test('item 6, the stated frame: NATIVE_FRAME carries the declared tolerances and
   assert.equal(NATIVE_FRAME.primalFeasibilityTolerance, 1e-9);
   assert.equal(NATIVE_FRAME.dualFeasibilityTolerance, 1e-9);
   assert.equal(NATIVE_FRAME.mipFeasibilityTolerance, 1e-7);
-  assert.equal(NATIVE_FRAME.smallMatrixValue, 1e-9);
+  assert.equal(NATIVE_FRAME.smallMatrixValue, 1e-12);
   assert.equal(NATIVE_FRAME.largeMatrixValue, 1e15);
   assert.equal(BOUND_SANITY_RELATIVE, 1e-9);
   const text = NATIVE_FRAME.assumptions.join('\n');
@@ -170,7 +170,7 @@ test('item 6, the defect fixture count_presolve_off_wrong_optimal.lp under the p
 
 test('item 6, the matrix thresholds production declares are the ones HiGHS holds on every solve', async () => {
   const result = await nativeSolve('Maximize\n obj: x\nSubject To\n c: x <= 1\nEnd\n', { ...nativeSolveOptions(1e-9), presolve: 'off' });
-  assert.equal(result.effectiveOptions.small_matrix_value, HIGHS_SMALL_MATRIX_VALUE);
+  assert.equal(result.effectiveOptions.small_matrix_value, NATIVE_SMALL_MATRIX_VALUE);
   assert.equal(result.effectiveOptions.large_matrix_value, HIGHS_LARGE_MATRIX_VALUE);
 });
 

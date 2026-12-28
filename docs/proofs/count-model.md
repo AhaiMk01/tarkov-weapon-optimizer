@@ -6,6 +6,8 @@ Status: **Revision 1 (2026-10-12)**, after the adversarial review (`docs/proofs/
 **Amendment 2026-10-18** (owner, G1 amended: the a-priori cap bound): Proposition A, section 16.
 **Amendment 2026-12-27** (grouped slots before the relaxed edges): Lemma G and Theorem G, section 17.
 **Amendment 2026-12-27** (weight nodes without weight rows): Lemma W, section 19. It replaces the node rows, the TED row, Lemma T's knee case and the root split at 3 kg.
+**Amendment 2026-12-27** (small matrix entries kept, one more qualification check): section 20. It narrows A3 as observed.
+**Amendment 2026-12-27** (payoff endpoints with tie-break weights and grouped slots): section 21.
 **Amendment 2026-10-18.** The shared Fast and Precise clamp emitter now specializes on the original enclosed bounds.
 Section 3.2 proves the leaf-only formulations, finite auxiliary domains, and tiny-endpoint protection. Its symbol references supersede the historical clamp line citations below. Historical run counts in section 11 are unchanged and are not evidence for this amendment.
 Written against branch `impl/stage2-correctness-cutover` at commit `a19041c`; Revision 1 re-cites every `file:line` at the working tree of
@@ -1001,7 +1003,7 @@ sanity guard caught.
 | --- | --- | --- |
 | A1 | A qualified solve's MIP dual bound (also at a limit stop) is at least the maximum of the parsed model. Known deviations accepted by the owner: floating-point noise (decision 4) and the two-sided integrality shift (decision 5b) | `nativeProof.ts:44`, `:47`; `docs/stage2-plan.md` decisions 4, 5b |
 | A2 | Row feasibility tolerances do not enter an upper bound; primal points are re-validated exactly | `nativeProof.ts:46` |
-| A3 | Two agreeing qualified solves (different seeds, presolve off, declared tolerances) are not wrong the same way | `nativeProof.ts:48`; decision 5a |
+| A3 | Two agreeing qualified solves (different seeds, presolve off, declared tolerances) are not wrong the same way. Broken once by HiGHS at its default `small_matrix_value`, which no solve uses since (section 20) | `nativeProof.ts:48`; decision 5a |
 | A4 | A relaxed-edge text settled Infeasible by two agreeing qualified solves has no feasible point; this is sound but not complete, and a relaxation sharing a false Infeasible is not detected | `nativeProof.ts:49`; decision 5a (2026-10-12) |
 
 No claim is taken from a presolved solve (`nativeProof.ts:148-150`, `nativeSolve.ts:168-211`, decision 5), and statuses that report no verdict
@@ -1157,7 +1159,7 @@ citations of Proposition F1 are left as written.
 
 ## 14. Amendment of 2026-10-13: concurrent payoff endpoints
 
-Sweet Spot computes its payoff table from three endpoint solves with weights `(100, 0, 0)`, `(0, 100, 0)` and `(0, 0, 100)`
+Sweet Spot computes its payoff table from three endpoint solves with weights `(100, 0, 0)`, `(0, 100, 0)` and `(0, 0, 100)` (since 2026-12-27 those of section 21)
 (`src/solver/solver.ts`, `computePayoff`). Measurement: `docs/stage3/sweet-spot.md`.
 
 **Concurrent endpoints.** The three endpoints now run at the same time (`computePayoff`, `PayoffOptions.concurrent`). This changes no solve:
@@ -1249,8 +1251,9 @@ cap bound `A(lo)` of Proposition A, which rests on no native assumption.
 end, evaluated in exact arithmetic, and its validity is the oracle's own TED definition (Proposition A). A second seed has nothing to disagree
 about.
 
-**Scope.** Active on every TrueErgo request scored `e x TED`. In practice that is the ergonomics payoff endpoint `(100, 0, 0)` of a TrueErgo Sweet
-Spot or Explore payoff table, and an Optimize with recoil and price weights 0. Inactive under Tchebycheff (the Sweet Spot final solve), any
+**Scope.** Active on every TrueErgo request scored `e x TED`. At this amendment that was the ergonomics payoff endpoint `(100, 0, 0)` of a TrueErgo Sweet
+Spot table, and an Optimize with recoil and price weights 0. Since 2026-12-27 both carry small tie-break weights (section 21 for the endpoint), so the bound is
+off there and only a caller that sends exact zeros gets it. Inactive under Tchebycheff (the Sweet Spot final solve), any
 `r > 0` or `p > 0` (the default Optimize weights are 1, 1, 0.1), and with TrueErgo off (Prevent Overswing alone scores capped ergonomics, which has
 no weight term). Prevent Overswing with TrueErgo only adds `ted >= 0` (`specializeFast.ts:993`, the validator's `OVERSWING_PREVENTED`). It
 shrinks `F_phys` and leaves the score alone, so Proposition A holds there unchanged. Fast passes the same bound to the same search
@@ -1272,8 +1275,8 @@ unevaluated node. No oracle, ledger or baseline file changed.
 ## 17. Amendment of 2026-12-27: grouped slots before the relaxed edges
 
 Production Precise now solves a third text of a node before the two of section 7: the *grouped* text (`CountModel.groupedSlotRelaxation`,
-`src/solver/physical/groupedSlots.ts`). It may settle or split the node on an optimum and nothing else. Payoff-table endpoints
-(`PreciseContext.payoffEndpoint`) and MOA floor queries never use it. This section names symbols, not lines. Measurement and reasons:
+`src/solver/physical/groupedSlots.ts`). It may settle or split the node on an optimum and nothing else. MOA floor queries
+never use it. Payoff-table endpoints did not either until section 21. This section names symbols, not lines. Measurement and reasons:
 `docs/stage3/precise-grouped-slots.md`.
 
 **The text.** Call a graph slot *blocked* when an active template conflicts with it. Two unblocked graph slots are in the same slot group `S` when they
@@ -1410,3 +1413,39 @@ never below it. For a build inside the node that is the exact score, as before. 
 Measurement: `docs/stage3/window-free-nodes.md`. Tests: `tests/physical/windowFreeNodes.test.ts` (every node against the builds the oracle lists, and the
 certificate when an outside build wins), `tests/physical/proof.rows.test.ts` (Lemma W on the emitted lines), `tests/physical/search.test.ts`. The test-only
 occurrence model keeps its weight rows and its split at 3 kg, so it stays a different search (`tests/physical/countVsOccurrence.test.ts`).
+
+## 20. Amendment of 2026-12-27: small matrix entries are kept
+
+**What failed.** A3 says that two agreeing qualified solves are not wrong the same way. HiGHS 1.15.1 broke it on real requests: with presolve off, its default
+`small_matrix_value` of `1e-9` and very uneven objective weights, all seeds could return the same wrong `Optimal` with an equal dual bound, and Precise certified it.
+
+**The change.** Every physical solve sets `small_matrix_value` to `1e-12` (`NATIVE_SMALL_MATRIX_VALUE`), and `assessNativeResult` requires that value in force. All
+failures found are gone with it. A1 and A3 stay assumptions, now about HiGHS with this option. The measurement is evidence for them, not a proof.
+
+**The parsed model.** The emitted text is unchanged, and so is the readback comparison. HiGHS drops fewer entries on read, so a model with an entry between `1e-12`
+and `1e-9` used to differ from its text and now matches it. HiGHS does not solve such a model reliably. So `assessNativeResult` leaves a solve unqualified when
+the model HiGHS holds has a nonzero entry at or below `HIGHS_SMALL_MATRIX_VALUE = 1e-9`. The set of texts that can get a certificate is therefore the same as before.
+Section 3.2 keeps `tau = 1e-9` as the limit its entries must exceed.
+
+Measurement: `docs/stage3/dropped-cut-coefficients.md`. Tests: `tests/physical/solverDefects.test.ts`, `tests/physical/evidence.filtering.test.ts`,
+`tests/physical/nativeProof.test.ts`.
+
+## 21. Amendment of 2026-12-27: payoff endpoints settle their ties
+
+The ergonomics and recoil solves of a payoff table now have the weights `(100, 1e-4, 1e-2)` and `(1e-3, 100, 1e-1)` (`PAYOFF_WEIGHTS`,
+`src/solver/solver.ts`) in place of zeros next to the 100. The price solve keeps `(0, 0, 100)`.
+
+- **Certificates.** Each endpoint is a weighted request like any other, so Theorem S applies to it with these weights. What it certifies is the optimum of the
+  weighted score within `tau = 2e-5` (section 18), not the exact optimum of one axis.
+- **From the weighted score to the axis.** Let `B` be the build of an endpoint with weight 100 on axis `a`, and `B*` one that is better on `a` by `d > 0` in
+  score units of that axis. Then `100 d <= tau + g`, with `g` what the small weights give `B` over `B*`. At the recoil endpoint one recoil unit (0.1 percent) is
+  worth 100, and the price term is `1e-4` per rouble, so `B` can only be worse by a unit if it is about a million roubles cheaper. At the ergonomics
+  endpoint one point is worth 100 and the price term is `1e-5` per rouble: ten million roubles. TED is not a whole number of steps, so there a build 100,000
+  roubles cheaper may win with up to 0.01 TED less.
+- **The table.** It is still the best and worst of each axis over the three certified builds. The final solve takes it as an input (Theorem S with an
+  ideal point), so its certificate does not depend on how ties were settled.
+- **Proposition A** (section 16) needs recoil and price weights of 0, so its bound is off at the ergonomics endpoint. That is a loss of speed only.
+- **Grouped slots** (section 17) are now used at the endpoints. They stayed out because another tied build changes the table. Theorem G never needed that
+  exception.
+
+Measurement and the choice of the weights: `docs/stage3/sweet-spot.md`, "Ties at the endpoints".

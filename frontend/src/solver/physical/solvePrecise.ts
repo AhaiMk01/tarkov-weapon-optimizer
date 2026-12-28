@@ -30,7 +30,7 @@
  * flow expands to placements. It is an accelerator only: it may settle or split a node on an optimum, under the same qualification and second opinion.
  * Anything else, an Infeasible verdict above all, leaves the node to the relaxed-edge and integer texts as if it had never run, except that a verified
  * build or a point it found still counts. (Ledger case F04-near-cap-min-ergonomics-gap-2e-20: HiGHS calls its grouped text Infeasible under two seeds, and
- * it has a build.) Payoff endpoints (`PreciseContext.payoffEndpoint`) and MOA floor queries do not use it (`docs/stage3/precise-grouped-slots.md`).
+ * it has a build.) MOA floor queries do not use it (`docs/stage3/precise-grouped-slots.md`).
  *
  * Every request runs through the one spatial search (`search.ts`). A request that reads no TED (no TrueErgo, no Prevent Overswing) has a
  * single root with no weight interval and an exact model, so the search is one node. A TED request starts from the whole active weight range
@@ -358,12 +358,8 @@ export interface PreciseContext {
    * `PRECISE_EDGE_INTEGRALITY` ('relaxed-first', decided by the Phase 2.10 measurement).
    */
   edgeIntegrality?: 'relaxed-first' | 'integer';
-  /**
-   * The solve is an endpoint of a payoff table. An endpoint leaves two axes unpriced, so tied optima differ on them, and the table's worst values are
-   * read from the build returned. Grouped slots may return another tied build, which changes the final Sweet Spot answer, so an endpoint is solved
-   * without them (as `FastContext.payoffEndpoint`). Default false.
-   */
-  payoffEndpoint?: boolean;
+  /** `false` leaves out the grouped text, to compare with (tests, benchmarks). Default true. */
+  groupSlots?: boolean;
   /** The split-only shortcut (`leadsOnlyToSplit`); default `PRECISE_SPLIT_SHORTCUT`. A floor query (`stopAtFirstWitness` or `nativeStop`) always uses 'f1'. */
   splitShortcut?: SplitShortcut;
   /**
@@ -721,7 +717,7 @@ export async function solvePrecise(context: PreciseContext): Promise<PreciseResu
   /** A MOA floor query: its first witness ends a node without a second opinion, so nothing is started early for it. */
   const floorQuery = context.stopAtFirstWitness === true || context.nativeStop !== undefined;
   const speculation: Speculation = requests === null || floorQuery ? 'off' : (context.speculation ?? PRECISE_SPECULATION);
-  const groupSlots = relaxEdges && context.payoffEndpoint !== true && !floorQuery;
+  const groupSlots = relaxEdges && context.groupSlots !== false && !floorQuery;
   const groupedText = (model: CountModel): NodeText | null => (groupSlots && model.edges.length > 0 ? timed('lpTextMs', () => groupedSlotText(model)) : null);
   /** The first text `evaluateNative` solves for a node. */
   const firstText = (model: CountModel): NodeText =>

@@ -21,8 +21,8 @@ solved as in v3.6.1:
 A build or a point the grouped text found counts against the later texts. If they agree on Infeasible, or on a bound below that build, the
 certificate is withheld.
 
-Payoff-table endpoints stay ungrouped because another tied build would change the Sweet Spot answer. MOA floor queries stay ungrouped because they stop at
-their first build.
+MOA floor queries stay ungrouped because they stop at their first build. Payoff-table endpoints stayed ungrouped until 2026-12-27, because another tied build
+changed the Sweet Spot answer. Two of the three now settle their ties, and all three group (`sweet-spot.md`, "Ties at the endpoints").
 
 ## Correctness checks
 

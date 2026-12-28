@@ -15,7 +15,9 @@
  *   3. the native tolerances in force are the declared ones (`effectiveOptions`), HiGHS did not adjust the model while reading it, and the
  *      solve ran with presolve OFF (HiGHS 1.15.1 with presolve ON reports a suboptimal point as `Optimal` and a feasible model as `Infeasible`:
  *      see nativeSolve.ts, so no claim, bound included, is accepted from a presolved solve);
- *   4. the model's own proof inputs were not withheld at construction (`ModelProof.withheld`).
+ *   4. no matrix entry HiGHS holds is at or below its default filter (`HIGHS_SMALL_MATRIX_VALUE`). The threshold in force is lower
+ *      (`NATIVE_SMALL_MATRIX_VALUE`), so HiGHS keeps such an entry, and has published a bound below the true optimum with one;
+ *   5. the model's own proof inputs were not withheld at construction (`ModelProof.withheld`).
  *
  * Anything else is UNQUALIFIED: verified builds may still be published, but the bound is unknown (null) and an infeasibility verdict is
  * unresolved with the reason `Required proof prerequisite unavailable`. The check costs one strict parse and one comparison per solve; measured
@@ -28,7 +30,7 @@
 import { compareReadback, LpParseError, parseLpText } from '../native';
 import type { NativeResult } from '../native';
 import { ratCmp, ratFromDouble } from './exact';
-import { NATIVE_FEASIBILITY_TOLERANCE, NATIVE_INTEGRALITY_TOLERANCE } from './nativeSolve';
+import { NATIVE_FEASIBILITY_TOLERANCE, NATIVE_INTEGRALITY_TOLERANCE, NATIVE_SMALL_MATRIX_VALUE } from './nativeSolve';
 import { HIGHS_LARGE_MATRIX_VALUE, HIGHS_SMALL_MATRIX_VALUE, type BoundEvidence, type ModelProof } from './proof';
 
 /** The native tolerance frame the proofs are stated in: what `nativeSolveOptions` sets and `DEFAULT_HIGHS_OPTIONS` pins. */
@@ -37,7 +39,7 @@ export const NATIVE_FRAME = {
   dualFeasibilityTolerance: NATIVE_FEASIBILITY_TOLERANCE,
   /** The integrality tolerance (`mip_feasibility_tolerance`), 1e-7 on every solve (owner decision 5b). */
   mipFeasibilityTolerance: NATIVE_INTEGRALITY_TOLERANCE,
-  smallMatrixValue: HIGHS_SMALL_MATRIX_VALUE,
+  smallMatrixValue: NATIVE_SMALL_MATRIX_VALUE,
   largeMatrixValue: HIGHS_LARGE_MATRIX_VALUE,
   /** Accepted, not proved. A qualified bound is only as sound as these. */
   assumptions: [
@@ -104,7 +106,7 @@ export function assessNativeResult(input: AssessInput, result: NativeResult): Na
       reasons.push(`the emitted text is outside the strict subset the independent parser reads: ${error.message}`);
     }
     if (expected !== null) {
-      const smallMatrixValue = NUMERIC_OPTION(result, 'small_matrix_value') ?? HIGHS_SMALL_MATRIX_VALUE;
+      const smallMatrixValue = NUMERIC_OPTION(result, 'small_matrix_value') ?? NATIVE_SMALL_MATRIX_VALUE;
       const largeMatrixValue = NUMERIC_OPTION(result, 'large_matrix_value') ?? HIGHS_LARGE_MATRIX_VALUE;
       const comparison = compareReadback(expected, parsed, { smallMatrixValue, largeMatrixValue });
       readback.compared = true;
@@ -117,6 +119,8 @@ export function assessNativeResult(input: AssessInput, result: NativeResult): Na
         reasons.push(`HiGHS holds a different model than the text states: ${JSON.stringify(comparison.counts)}, ${comparison.filtered} filtered, first ${JSON.stringify(first)}`);
       }
     }
+    const unresolved = parsed.matrix.value.find(v => v !== 0 && Math.abs(v) <= HIGHS_SMALL_MATRIX_VALUE);
+    if (unresolved !== undefined) reasons.push(`HiGHS kept a matrix entry it cannot resolve: ${unresolved} (at most ${HIGHS_SMALL_MATRIX_VALUE} in magnitude)`);
     if (input.proof.rows.length > 0) {
       const rowIndex = new Map<string, number>();
       parsed.rowNames.forEach((name, i) => rowIndex.set(name, i));
@@ -142,7 +146,7 @@ export function assessNativeResult(input: AssessInput, result: NativeResult): Na
     return value !== null && value <= declared[name];
   });
   if (!tolerancesInForce) reasons.push('the native feasibility tolerances in force are not the declared ones');
-  const thresholdsInForce = NUMERIC_OPTION(result, 'small_matrix_value') === HIGHS_SMALL_MATRIX_VALUE
+  const thresholdsInForce = NUMERIC_OPTION(result, 'small_matrix_value') === NATIVE_SMALL_MATRIX_VALUE
     && NUMERIC_OPTION(result, 'large_matrix_value') === HIGHS_LARGE_MATRIX_VALUE;
   if (!thresholdsInForce) reasons.push('the matrix thresholds in force are not the declared ones');
   const presolve = (result.effectiveOptions as NativeResult['effectiveOptions'] | undefined)?.presolve;

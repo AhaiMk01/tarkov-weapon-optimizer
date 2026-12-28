@@ -96,7 +96,7 @@ export interface OptimizeExtras {
 const PRICE_TIE_BREAK = 1e-4;
 const STAT_TIE_BREAK = 1e-6;
 
-/** The weights to solve with. Sweet Spot keeps them as set: its ties arise in its payoff table, which these do not reach. All at 0 is the equal split the interface shows. */
+/** The weights to solve with. Sweet Spot keeps them as set: its ties arise in its payoff table, which has weights of its own (`PAYOFF_WEIGHTS`, solver.ts). All at 0 is the equal split the interface shows. */
 function objectiveOf({ ergoWeight, recoilWeight, priceWeight, useTchebycheff }: OptimizeExtras): Pick<OptimizeRequest, 'ergo_weight' | 'recoil_weight' | 'price_weight'> {
   if (useTchebycheff) return { ergo_weight: ergoWeight, recoil_weight: recoilWeight, price_weight: priceWeight };
   const largest = Math.max(ergoWeight, recoilWeight, priceWeight);

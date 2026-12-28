@@ -101,6 +101,21 @@ test('the Fast template model of random world 123 (fast_presolve_wrong_optimal.l
   t.diagnostic(`presolve on: ${on.modelStatus.name} ${on.objectiveValue}, dual bound ${on.mipDualBound}${wrong ? ' (wrong: the maximum is 335.35)' : ''}`);
 });
 
+test('uneven objective weights (dropped_cut_coefficient_wrong_optimal.lp): the production options find the cheaper of two builds with the same recoil, under every seed; at the default small_matrix_value HiGHS 1.15.1 calls the dearer one Optimal', async t => {
+  // Reduced from the AK-74M recoil request with Prevent Overswing (weights 1e-4 / 100 / 1e-2). Without n_103 (the overswing row excludes it) the best recoil modifier is
+  // -0.02: n_2 with n_53 costs 25344 + 20880 = 46224, n_2 with n_52 costs 25344 + 31296 = 56640. So the maximum is 100 x 20 - 1e-5 x 46224 = 1999.53776.
+  const lp = model('dropped_cut_coefficient_wrong_optimal.lp');
+  const best = 1999.53776;
+  for (const random_seed of PRECISE_RANDOM_SEEDS) {
+    const r = await getNativeHighs().solveStructured(lp, { ...nativeSolveOptions(1e-5), presolve: 'off', random_seed });
+    assert.equal(r.modelStatus.name, 'Optimal', `seed ${random_seed}`);
+    assert.ok(Math.abs((r.objectiveValue as number) - best) < 1e-6, `seed ${random_seed}: ${r.objectiveValue}`);
+    assert.ok(r.mipDualBound !== null && r.mipDualBound >= best - 1e-6, `seed ${random_seed}: the dual bound ${r.mipDualBound} is an upper bound of the maximum`);
+  }
+  const old = await getNativeHighs().solveStructured(lp, { ...nativeSolveOptions(1e-5), presolve: 'off', small_matrix_value: 1e-9 });
+  t.diagnostic(`small_matrix_value 1e-9: ${old.modelStatus.name} ${old.objectiveValue}, dual bound ${old.mipDualBound}`);
+});
+
 test('the COUNT model node [1.5, 3] of TED world 2105 (count_presolve_off_wrong_optimal.lp): at the production integrality tolerance of 1e-7 (owner decision 5b) presolve off with the default seed returns the true optimum 100 with a dual bound of at least 100; at 1e-9 HiGHS 1.15.1 may report Optimal 93.6 with a dual bound of 93.6', async t => {
   // Seeded world `randomTedWorld(2105)`, weight node [1.5, 3], request weights 1 / 0 / 0, TrueErgo, equipment modifier +0.2. Three templates (t1: 22 ergonomics and two
   // slots, t3: 9, t2: 5). The physical build {t1, t1, t3, t3} (2.75 kg, raw ergonomics 87, x 1.2 = 104.4, clamped 100, no weight penalty below 3 kg) scores 100, and the

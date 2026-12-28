@@ -181,7 +181,13 @@ class PayoffTableError extends Error {
   }
 }
 
-const PAYOFF_WEIGHTS: readonly (readonly [number, number, number])[] = [[100, 0, 0], [0, 100, 0], [0, 0, 100]];
+/**
+ * The weights of the three endpoint solves: ergonomics (or TED), recoil, price. Each endpoint has 100 on its own axis. The small weights decide between
+ * builds that tie there: first the cheaper one, then the better one on the third axis. With zeros the solver may return any of them, and the table, so the
+ * recommended build, follows the order of the parts. The price endpoint keeps its zeros: settling its ties narrows the recoil range and moves most
+ * recommendations toward recoil. The measurements are in `docs/stage3/sweet-spot.md`, "Ties at the endpoints".
+ */
+const PAYOFF_WEIGHTS: readonly (readonly [number, number, number])[] = [[100, 1e-4, 1e-2], [1e-3, 100, 1e-1], [0, 0, 100]];
 
 /** The default tolerance the three endpoints of a Precise payoff table are certified under (the coarsest of them). */
 export const PRECISE_PAYOFF_TOLERANCE = Math.max(...PAYOFF_WEIGHTS.map(([ergoWeight, recoilWeight, priceWeight]) => resolvePreciseTolerance({ ergoWeight, recoilWeight, priceWeight })));
@@ -310,7 +316,7 @@ async function computePayoff(params: SolveParams, guard: RuntimeGuard): Promise<
 }
 
 /**
- * Endpoint payoff table (ADR 0013 section 4D): three solves with weights [100, 0, 0], [0, 100, 0] and [0, 0, 100], in the SAME frames as
+ * Endpoint payoff table (ADR 0013 section 4D): one solve per axis with {@link PAYOFF_WEIGHTS}, in the SAME frames as
  * the final objective (fE = 10 x ergonomics or TED, fR = 1000 x recoil modifier sum, fP = RUB spend). Each endpoint keeps every user
  * feasibility constraint and must be certified optimal; the six coordinates are derived from those three vectors.
  */
@@ -433,8 +439,8 @@ function buildResponse(
 // Precise
 // ---------------------------------------------------------------------------------------------
 
-async function solveExact(params: SolveParams, guard: RuntimeGuard, assembly: Assembly, payoffEndpoint: boolean): Promise<Detailed> {
-  const result = await solvePrecise({ params, guard, payoffEndpoint });
+async function solveExact(params: SolveParams, guard: RuntimeGuard, assembly: Assembly): Promise<Detailed> {
+  const result = await solvePrecise({ params, guard });
   const { outcome, summary } = result;
   if (result.kind !== 'build') return noBuildResponse(assembly, outcome, preciseOptimization(summary, outcome));
   const { best } = result;
@@ -462,7 +468,7 @@ async function solveApproximate(params: SolveParams, guard: RuntimeGuard, assemb
 // Request driver
 // ---------------------------------------------------------------------------------------------
 
-/** `payoffEndpoint`: this solve is one endpoint of a payoff table (`payoffEndpoint` of `PreciseContext` and `FastContext`), not a request of its own. */
+/** `payoffEndpoint`: this solve is one endpoint of a payoff table (`FastContext.payoffEndpoint`), not a request of its own. */
 async function solveDetailed(input: SolveParams, { payoffEndpoint = false }: { payoffEndpoint?: boolean } = {}): Promise<Detailed> {
   const guard = guardOfParams(input);
   const now = guard.now;
@@ -515,6 +521,6 @@ async function solveDetailed(input: SolveParams, { payoffEndpoint = false }: { p
   const midStop = guardStop(guard);
   if (midStop !== null) return unstarted(guardObservation(midStop), idealPoint);
   const assembly: Assembly = { precisionRequest, start, now, idealPoint, singleCopy };
-  const detailed = await (params.preciseMode ? solveExact(params, guard, assembly, payoffEndpoint) : solveApproximate(params, guard, assembly, payoffEndpoint));
+  const detailed = await (params.preciseMode ? solveExact(params, guard, assembly) : solveApproximate(params, guard, assembly, payoffEndpoint));
   return payoff === undefined ? detailed : { ...detailed, payoff };
 }

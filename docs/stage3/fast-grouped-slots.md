@@ -8,8 +8,8 @@ validated. Anything else falls back to the original integer model.
 
 ## Where slots stay ungrouped
 
-- **Payoff-table endpoints** (`FastContext.payoffEndpoint`). An endpoint leaves two axes unpriced, so tied optima differ on them, and the worst values
-  of the table come from the build returned. Another tied build would change the final Sweet Spot answer.
+- **Payoff-table endpoints**, until 2026-12-27. Tied builds changed the table, and grouping returns another tied build. The ergonomics and recoil endpoints
+  now settle their ties, and all three group (`sweet-spot.md`, "Ties at the endpoints").
 - **Weighted TED requests with their own tolerance**, which today means Explore. HiGHS reports a wrong optimum more often on the grouped text when the
   weights are very uneven. Seen first on AK-74N: the better build is feasible in the grouped model (494.98459), and HiGHS returned `Optimal` with
   494.98422 as both value and dual bound. Second weight node, 8 guns, 12 seeds each:
@@ -18,6 +18,8 @@ validated. Anything else falls back to the original integer model.
   | --- | ---: | ---: | ---: |
   | 1 / 1 / 0.1 | 0 of 96 | 0 of 96 | - |
   | 1e-4 / 1 / 1e-4 (Explore) | 1 of 96 | 17 of 96 | 3.7e-4 |
+
+  This looks like the defect of `dropped-cut-coefficients.md`, fixed on 2026-12-27. Explore was not measured again and stays ungrouped.
 
   Explore asks for 1e-5, so the error can move a point of its curve. The default Fast TED tolerance is 0.1 per unit of weight, far above it. At the
   default tolerance, 23 guns under six weightings (98/1/1, 1/98/1, 1/1/98, 34/33/33, 100/0/0, 0/100/0) gave the ungrouped score in 134 of 138 pairs;
@@ -51,4 +53,4 @@ answers and times are unchanged.
 
 - `frontend/tests/physical/groupedSlots.test.ts`: which requests group their slots; 80 TED worlds, with and without repeated parts, reach the ungrouped
   score within the tolerance.
-- `frontend/tests/solver/sweetSpot.test.ts`: no endpoint of the payoff table is solved with grouped slots, and the final solve is.
+- `frontend/tests/solver/sweetSpot.test.ts`: tied ergonomics and recoil optima give the same table in any part order.
