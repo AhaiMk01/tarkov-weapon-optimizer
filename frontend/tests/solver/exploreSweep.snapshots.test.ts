@@ -17,7 +17,7 @@ const LIMIT: OptimizationMetadata = { lower_bound: null, upper_bound: null, abso
 /** A published witness: ergonomics and vertical recoil rise together, so witnesses of a sweep do not dominate each other on the displayed frontier. */
 const witness = (ergo: number, price: number): OptimizeResponse => ({
   status: 'optimal', precision_request: 'precise', precision_resolved: 'precise', model_qualification: 'exact', moa_qualification: null,
-  physical_certificate: 'certified_optimal', selected_items: [], selected_item_ids: [], slot_pairs: [], objective_value: 1, optimization: OPT,
+  physical_certificate: 'certified_optimal', proof_authority: 'native_two_seed', selected_items: [], selected_item_ids: [], slot_pairs: [], objective_value: 1, optimization: OPT,
   final_stats: { ergonomics: ergo, recoil_vertical: ergo + 20, recoil_horizontal: 40, total_price: price, total_weight: 3, true_ergo_delta: ergo, moa: 2 }, solve_time_ms: 5,
 });
 const timeout = (): OptimizeResponse => ({

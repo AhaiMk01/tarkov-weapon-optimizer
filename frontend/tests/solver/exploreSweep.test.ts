@@ -21,6 +21,8 @@ import { fixedGuard } from '../../src/solver/runtimeGuard';
 import { solve } from '../../src/solver/solver';
 import type { GunLookupEntry, ItemLookup, SolveParams } from '../../src/solver/types';
 import { gunWith, lookupOf, modWith, slot, trader, WEAPON } from '../physical/lpFixtures';
+import { certified } from '../support/certified';
+import type { Draft } from '../support/certified';
 
 // ---------------------------------------------------------------------------------------------
 // Harness
@@ -42,17 +44,17 @@ const LIMIT: OptimizationMetadata = { lower_bound: null, upper_bound: null, abso
 interface Stats { ergo?: number; ted?: number; recoilV?: number; price?: number }
 
 /** A published witness: optimal and certified by default. */
-function witness(stats: Stats = {}, over: Partial<OptimizeResponse> = {}): OptimizeResponse {
-  return {
+function witness(stats: Stats = {}, over: Partial<Draft<OptimizeResponse>> = {}): OptimizeResponse {
+  return certified({
     status: 'optimal', precision_request: 'precise', precision_resolved: 'precise', model_qualification: 'exact', moa_qualification: null,
     physical_certificate: 'certified_optimal',
     selected_items: [], selected_item_ids: [], slot_pairs: [], objective_value: 1, optimization: OPT,
     final_stats: { ergonomics: stats.ergo ?? 50, recoil_vertical: stats.recoilV ?? 80, recoil_horizontal: 40, total_price: stats.price ?? 1000, total_weight: 3, true_ergo_delta: stats.ted ?? stats.ergo ?? 50, moa: 2 },
     solve_time_ms: 5, ...over,
-  };
+  });
 }
 const feasible = (stats: Stats = {}): OptimizeResponse => witness(stats, { status: 'feasible', physical_certificate: 'feasible', optimization: { ...OPT, termination: 'limit' }, reason: PUBLIC_REASONS.timeLimitReached });
-const noBuild = (over: Partial<OptimizeResponse>): OptimizeResponse => ({
+const noBuild = (over: Partial<Draft<OptimizeResponse>>): OptimizeResponse => certified({
   status: 'incomplete', precision_request: 'precise', precision_resolved: 'precise', model_qualification: 'exact', moa_qualification: null, physical_certificate: 'none',
   selected_items: [], selected_item_ids: [], slot_pairs: [], objective_value: null, optimization: LIMIT, solve_time_ms: 5, ...over,
 });
@@ -112,7 +114,7 @@ test('I is status infeasible AND certified_infeasible from a Precise MOA-indepen
   assert.equal(classifyResponse(noBuild({ ...fastEmpty(), moa_qualification: 'provisional_model', reason: PUBLIC_REASONS.fastProvisionalMoaModelInfeasible })), 'U');
   assert.equal(classifyResponse({ ...infeasible(), moa_qualification: 'provisional_model' }), 'U', 'a MOA-dependent response is never a physical certificate');
   assert.equal(classifyResponse({ ...infeasible(), precision_resolved: 'fast', model_qualification: 'approximate' }), 'U');
-  assert.equal(classifyResponse({ ...infeasible(), physical_certificate: 'none' }), 'U');
+  assert.equal(classifyResponse(certified({ ...infeasible(), physical_certificate: 'none' })), 'U');
   assert.equal(classifyResponse(timeout()), 'U');
   assert.equal(classifyResponse(noBuild({ reason: PUBLIC_REASONS.independentBuildValidationFailed })), 'U');
 });

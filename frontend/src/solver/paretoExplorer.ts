@@ -77,10 +77,22 @@ function endpointWeights(axis: ExploreAxis, ignore: ExploreAxis): Weights {
   return { ergoWeight: weight('ergo'), recoilWeight: weight('recoil'), priceWeight: weight('price') };
 }
 
+const stepWeights = (ignore: ExploreAxis): Weights =>
+  (ignore === 'price' ? { ergoWeight: 0.01, recoilWeight: 1, priceWeight: IGNORED_WEIGHT }
+    : ignore === 'recoil' ? { ergoWeight: 0.01, recoilWeight: IGNORED_WEIGHT, priceWeight: 1 }
+      : { ergoWeight: IGNORED_WEIGHT, recoilWeight: 0.01, priceWeight: 1 });
+
 const isAxis = (ignore: unknown): ignore is ExploreAxis => ignore === 'price' || ignore === 'recoil' || ignore === 'ergo';
 
 /** The statistics of a settled target that produced a witness, else `null`. */
 const witnessStats = (settled: SettledTarget) => (settled.outcome === 'V' && settled.response?.final_stats ? settled.response.final_stats : null);
+
+/** One request of every kind the sweep sends (an endpoint, a step), for a solver that must be able to answer all of them. */
+export function sweepKinds({ ignore, base }: ExploreRunRequest): SolveParams[] {
+  if (!isAxis(ignore)) return [];
+  const step = { ...base, ...stepWeights(ignore) };
+  return [{ ...base, ...endpointWeights(ignore === 'recoil' ? 'price' : 'recoil', ignore) }, ignore === 'ergo' ? { ...step, maxRecoilV: base.maxRecoilV ?? 0 } : step];
+}
 
 /**
  * The recorded schedule of a sweep: the two endpoint targets, and the step generator that extends it. Single-use.
@@ -103,9 +115,7 @@ export function buildSweepSchedule(request: ExploreRunRequest): SweepSchedule {
   const shared: Partial<SolveParams> = tedAxis ? { tedSweep: new TedFloorSweep() } : {};
   const low = endpointWeights(ignore === 'recoil' ? 'price' : 'recoil', ignore);
   const high = endpointWeights(ignore === 'ergo' ? 'price' : 'ergo', ignore);
-  const step: Weights = ignore === 'price' ? { ergoWeight: 0.01, recoilWeight: 1, priceWeight: IGNORED_WEIGHT }
-    : ignore === 'recoil' ? { ergoWeight: 0.01, recoilWeight: IGNORED_WEIGHT, priceWeight: 1 }
-      : { ergoWeight: IGNORED_WEIGHT, recoilWeight: 0.01, priceWeight: 1 };
+  const step = stepWeights(ignore);
   const stepOverrides = (value: number): Partial<SolveParams> => (tedAxis ? { ...shared, minTed: value - STEP_SLACK }
     : ergoAxis ? { minErgonomics: value - STEP_SLACK }
       : { minErgonomics, maxRecoilV: value + STEP_SLACK });

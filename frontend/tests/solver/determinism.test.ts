@@ -8,6 +8,8 @@
 //     maximizers; then the score is the same and the build is reported, and a ledger case with a single maximizer must give the same build);
 //   - across native pool sizes (docs/stage3/parallel-pool.md): pool size 1 (the in-thread instance) and 3 (worker_threads lanes with early second
 //     opinions and prefetched nodes) give the same response bit for bit, the build included (ledger Precise; MP5, SR-25, M4A1 and AKMS TrueErgo).
+// Seeds and pool sizes are matters of the MILP, so those tests ask for it. The repeated runs cover both exact solvers (ADR 0014).
+//
 //   - across Sweet Spot's payoff modes (docs/stage3/sweet-spot.md): sequential and concurrent endpoints give the same response bit for bit.
 //
 // On every Stage 1 ledger case in scope (Precise and Fast; the cyclic ones are out of scope) and on pinned real guns (MP5, SR-25 and M4A1 plain; MP5 TrueErgo; MP5 Sweet Spot for the endpoint cache).
@@ -19,9 +21,9 @@ import { fileURLToPath } from 'node:url';
 import type { OptimizeResponse } from '../../src/api/client';
 import type { LoadedState } from '../../src/solver/dataService';
 import { buildItemLookup } from '../../src/solver/dataService';
-import { configurePayoff, solve } from '../../src/solver/solver';
+import { configurePayoff, solve, solveRequest } from '../../src/solver/solver';
 import { DEFAULT_TRADER_LEVELS } from '../../src/solver/types';
-import type { ItemLookup } from '../../src/solver/types';
+import type { ItemLookup, SolveParams } from '../../src/solver/types';
 import { createWorkerRuntime } from '../../src/solver/workerRuntime';
 import type { WorkerOutMessage } from '../../src/solver/workerProtocol';
 import { LEDGER } from '../../reference/ledger/index';
@@ -45,6 +47,9 @@ function fingerprint(r: OptimizeResponse): string {
     objective: r.objective_value, optimization: r.optimization, stats: r.final_stats ?? null, ideal: r.ideal_point ?? null,
   });
 }
+
+/** The request on the Precise MILP, whichever solver would answer it otherwise. */
+const onMilp = (params: SolveParams): SolveParams => ({ ...params, exactSolver: { kind: 'milp' } });
 
 /** What the seed permutation must not move: the public verdict and the certified score. */
 const verdictOf = (r: OptimizeResponse) => ({ status: r.status, certificate: r.physical_certificate, reason: r.reason ?? null, resolved: r.precision_resolved });
@@ -81,19 +86,20 @@ const IN_SCOPE = LEDGER.filter(c => !Object.hasOwn(OUT_OF_SCOPE_CASES, c.id));
 const inputsOf = (c: LedgerCase, precise: boolean) =>
   toProduction(c.fixture, c.request, { preciseMode: precise, timeLimitMs: 20_000, objectiveTolerance: c.runtimeTolerance.absolute });
 
-interface LedgerRow { id: string; mode: 'precise' | 'fast'; certified: boolean; status: string; seedBuildChanged: boolean; uniqueMaximizer: boolean }
+const LEDGER_MODES = ['precise', 'milp', 'fast'] as const;
+interface LedgerRow { id: string; mode: (typeof LEDGER_MODES)[number]; certified: boolean; status: string; seedBuildChanged: boolean; uniqueMaximizer: boolean }
 const ledgerRows: LedgerRow[] = [];
 
-test('ledger: every case gives the same response on a fresh state, on warm caches and on a second fresh state, in both modes', { timeout: 900_000 }, async () => {
+test('ledger: every case gives the same response on a fresh state, on warm caches and on a second fresh state, on both exact solvers and on Fast', { timeout: 900_000 }, async () => {
   const problems: string[] = [];
   for (const c of IN_SCOPE) {
-    for (const precise of [true, false]) {
+    for (const mode of LEDGER_MODES) {
+      const precise = mode !== 'fast', routed = mode === 'milp' ? onMilp : (params: SolveParams) => params;
       const first = inputsOf(c, precise);
       if (first.unsupported.length > 0) { problems.push(`${c.id}: unsupported ${first.unsupported.map(u => u.feature).join(',')}`); continue; }
-      const fresh = await withNative(honest, () => solve(first.params));
-      const warm = await withNative(honest, () => solve({ ...first.params }));
-      const again = await withNative(honest, () => solve(inputsOf(c, precise).params));
-      const mode = precise ? 'precise' : 'fast';
+      const fresh = await withNative(honest, () => solve(routed(first.params)));
+      const warm = await withNative(honest, () => solve(routed({ ...first.params })));
+      const again = await withNative(honest, () => solve(routed(inputsOf(c, precise).params)));
       if (fingerprint(warm) !== fingerprint(fresh)) problems.push(`${c.id} ${mode}: warm caches changed the response`);
       if (fingerprint(again) !== fingerprint(fresh)) problems.push(`${c.id} ${mode}: a second fresh state changed the response`);
       ledgerRows.push({
@@ -103,7 +109,7 @@ test('ledger: every case gives the same response on a fresh state, on warm cache
     }
   }
   assert.deepEqual(problems, [], `${problems.length} problem(s)`);
-  assert.equal(ledgerRows.length, IN_SCOPE.length * 2);
+  assert.equal(ledgerRows.length, IN_SCOPE.length * LEDGER_MODES.length);
 });
 
 test('ledger: seed permutations preserve certified claims and unique maximizers; native-noise gaps can only withhold proof below the seed-sensitive tolerance', { timeout: 900_000 }, async t => {
@@ -113,11 +119,11 @@ test('ledger: seed permutations preserve certified claims and unique maximizers;
   let tieBuildsMoved = 0;
   let treesMoved = 0;
   for (const c of IN_SCOPE) {
-    const base = await withNative(honest, () => solve(inputsOf(c, true).params));
+    const base = await withNative(honest, () => solve(onMilp(inputsOf(c, true).params)));
     if (base.physical_certificate !== 'certified_optimal' && base.physical_certificate !== 'certified_infeasible') continue;
     certified++;
     for (const perm of PERMUTATIONS) {
-      const r = await withNative(permuted(perm), () => solve(inputsOf(c, true).params));
+      const r = await withNative(permuted(perm), () => solve(onMilp(inputsOf(c, true).params)));
       const label = `${c.id} seeds ${perm.join('/')}`;
       if (JSON.stringify(verdictOf(r)) !== JSON.stringify(verdictOf(base))) {
         // The only admissible change: a certified optimum whose certificate another seed order withholds, at a tolerance below the 5b effect, with the
@@ -133,7 +139,7 @@ test('ledger: seed permutations preserve certified claims and unique maximizers;
       if (r.objective_value === null || Math.abs(r.objective_value - base.objective_value) > tolerance) problems.push(`${label}: certified score ${base.objective_value} -> ${String(r.objective_value)}`);
       if (buildOf(r) !== buildOf(base)) treesMoved++;
       if (projectionOf(r) !== projectionOf(base)) {
-        const row = ledgerRows.find(x => x.id === c.id && x.mode === 'precise');
+        const row = ledgerRows.find(x => x.id === c.id && x.mode === 'milp');
         if (row) row.seedBuildChanged = true;
         // A single exact maximizer must be found again, unless the ledger itself says the runtime tolerance cannot separate it from the runner-up
         // (`resolvableAtTolerance: false`: any build within the tolerance is a correct certified optimum).
@@ -180,10 +186,10 @@ const PINNED: { name: string; request: Record<string, unknown> }[] = [
 ];
 
 /** A runtime over one loaded lookup; `optimize` sends one request and returns its result. */
-function pinnedRuntime(lookup: ItemLookup) {
+function pinnedRuntime(lookup: ItemLookup, solver: typeof solveRequest = solveRequest) {
   const posted: WorkerOutMessage[] = [];
   const state: LoadedState = { guns: [], mods: [], itemLookup: lookup, loadedAt: 0, generation: 1 };
-  const runtime = createWorkerRuntime({ post: m => { posted.push(m); }, loadData: async () => state });
+  const runtime = createWorkerRuntime({ post: m => { posted.push(m); }, loadData: async () => state, solve: solver });
   let id = 0;
   return async (request: Record<string, unknown>): Promise<OptimizeResponse> => {
     const mine = ++id;
@@ -217,7 +223,7 @@ test('pinned guns: a fresh runtime, the same runtime again (warm caches) and a s
 });
 
 test('pinned guns: across the second-opinion seed permutations every certificate, status and certified score is unchanged', { skip, timeout: 900_000 }, async t => {
-  const optimize = pinnedRuntime(freshLookup());
+  const optimize = pinnedRuntime(freshLookup(), params => solveRequest(onMilp(params)));
   const problems: string[] = [];
   for (const { name, request } of PINNED) {
     if (request.precise_mode !== 'precise' || request.use_tchebycheff === true) continue; // the Sweet Spot table is cached; seeds are checked on a cold one
@@ -262,7 +268,7 @@ test('ledger: pool sizes 1 and 3 give the same Precise response bit for bit on e
       for (const c of IN_SCOPE) {
         const inputs = inputsOf(c, true);
         if (inputs.unsupported.length > 0) continue;
-        bySize.set(c.id, fingerprint(await solve(inputs.params)));
+        bySize.set(c.id, fingerprint(await solve(onMilp(inputs.params))));
       }
     });
   }
@@ -285,7 +291,7 @@ test('pinned guns: pool sizes 1 and 3 give the same response bit for bit (MP5, S
   const bySize = new Map<number, string[]>();
   for (const size of POOL_SIZES) {
     bySize.set(size, await withPoolSize(size, async () => {
-      const optimize = pinnedRuntime(freshLookup());
+      const optimize = pinnedRuntime(freshLookup(), params => solveRequest(onMilp(params)));
       const out: string[] = [];
       for (const { name, request } of requests) {
         const r = await optimize(request);

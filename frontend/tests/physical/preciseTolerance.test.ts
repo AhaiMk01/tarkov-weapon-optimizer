@@ -60,7 +60,7 @@ test('pinned capture: the guns whose recoil optimum was withheld are certified a
   const { lookup, gunsNamed } = loadPinned();
   const market = { fleaAvailable: true, barterAvailable: false, playerLevel: 50, traderLevels: { prapor: 4, skier: 4, peacekeeper: 4, mechanic: 4, jaeger: 4, ref: 4 } };
   for (const { id, shortName } of ['Mk 16', 'Mk 17', 'X-17'].flatMap(gunsNamed)) {
-    const base: SolveParams = { weaponId: id, itemLookup: lookup, compatibilityMap: buildCompatibilityMap(id, lookup), ...market, ...weighted(0, 100, 0), preciseMode: true, timeLimitMs: 60_000 };
+    const base: SolveParams = { weaponId: id, itemLookup: lookup, compatibilityMap: buildCompatibilityMap(id, lookup), ...market, ...weighted(0, 100, 0), preciseMode: true, timeLimitMs: 60_000, exactSolver: { kind: 'milp' } };
     const recoil = await solve(base);
     assert.equal(recoil.physical_certificate, 'certified_optimal', `${shortName} ${id}: ${String(recoil.reason)}`);
     const fixed = await solve({ ...base, objectiveTolerance: DEFAULT_OBJECTIVE_TOLERANCE });

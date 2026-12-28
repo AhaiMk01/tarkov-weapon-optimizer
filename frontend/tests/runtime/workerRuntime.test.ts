@@ -17,6 +17,8 @@ import { createWorkerRuntime } from '../../src/solver/workerRuntime';
 import type { ExploreRunInput, FloorRunInput, WorkerDeps } from '../../src/solver/workerRuntime';
 import type { WorkerInMessage, WorkerOperation, WorkerOutMessage } from '../../src/solver/workerProtocol';
 import { gun, lookupOf, mod, slot, WEAPON } from '../physical/lpFixtures';
+import { certified } from '../support/certified';
+import type { Draft } from '../support/certified';
 
 // ---------------------------------------------------------------------------------------------------------------------------
 // Harness
@@ -35,10 +37,10 @@ const makeState = (generation: number): LoadedState => ({
   generation,
 });
 
-const cannedResponse = (extra: Partial<OptimizeResponse> = {}): OptimizeResponse => {
+const cannedResponse = (extra: Partial<Draft<OptimizeResponse>> = {}): OptimizeResponse => {
   const base = optimizeEnvelope('cancelled', { precisionRequest: 'precise', moaDependent: false });
   delete base.reason;
-  return { ...base, status: 'optimal', precision_resolved: 'precise', model_qualification: 'exact', physical_certificate: 'certified_optimal', ...extra };
+  return certified({ ...base, status: 'optimal', precision_resolved: 'precise', model_qualification: 'exact', physical_certificate: 'certified_optimal', ...extra });
 };
 
 const certifiedEndpoints = (): EndpointRecord[] => [0, 1, 2].map(i => ({

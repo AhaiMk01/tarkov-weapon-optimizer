@@ -9,6 +9,7 @@
  */
 
 import type { ExploreResponse, MOAFloorResponse, OptimizeResponse } from '../api/client';
+import { certificationOf } from './types';
 import type { PrecisionRequest } from './types';
 import { invalidOwnedItemsOutcome } from './physical/outcome';
 import { PUBLIC_REASONS } from './physical/reasons';
@@ -46,7 +47,7 @@ export function optimizeEnvelope(stop: PreModelStop, input: OptimizeEnvelopeInpu
     precision_resolved: outcome.precision_resolved,
     model_qualification: outcome.model_qualification,
     moa_qualification: outcome.moa_qualification,
-    physical_certificate: outcome.physical_certificate,
+    ...certificationOf(outcome),
     selected_items: [],
     selected_item_ids: [],
     slot_pairs: [],

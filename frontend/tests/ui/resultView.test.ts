@@ -14,11 +14,13 @@ import {
   reasonKey, reasonViewOf, resultViewOf, shownReason, toastOf,
 } from '../../src/components/common/resultView';
 import type { AuthorityInput, NoticeId } from '../../src/components/common/resultView';
+import { certified } from '../support/certified';
+import type { Draft } from '../support/certified';
 
 type Status = OptimizeResponse['status'];
 type Cert = OptimizeResponse['physical_certificate'];
 
-const input = (over: Partial<AuthorityInput> = {}): AuthorityInput => ({
+const input = (over: Partial<Draft<AuthorityInput>> = {}): AuthorityInput => certified({
   status: 'optimal', physical_certificate: 'certified_optimal', model_qualification: 'exact', moa_qualification: null, precision_resolved: 'precise', ...over,
 });
 
@@ -40,6 +42,23 @@ test('a Precise MOA-independent certified optimum is the only result shown as a 
   assert.equal(a.tone, 'success');
   assert.deepEqual(a.qualifiers, []);
   assert.equal(a.titleKey, 'results.authority_certified_optimal');
+});
+
+test('both proofs look the same to the player; only the Details differ: a proof without a gap has its own sentence and one exact score', () => {
+  const optimization = { lower_bound: 640.5, upper_bound: 640.5, absolute_gap: 0, tolerance: 0, nodes: 0, termination: 'optimal' } as const;
+  const [native, exact] = (['native_two_seed', 'frontier_dp_closure'] as const).map(proof_authority => resultViewOf({ ...input({ proof_authority }), optimization }));
+  assert.deepEqual({ ...exact, authority: { ...exact.authority, detailKey: native.authority.detailKey }, bounds: native.bounds }, native);
+  assert.deepEqual([native.authority.detailKey, exact.authority.detailKey], ['results.authority_certified_optimal_detail', 'results.authority_certified_optimal_exact_detail']);
+  assert.deepEqual([native.bounds.exact, exact.bounds.exact, exact.bounds.lower], [false, true, '640.50']);
+  const empty = authorityOf(input({ status: 'infeasible', physical_certificate: 'certified_infeasible', proof_authority: 'frontier_dp_closure' }));
+  assert.deepEqual([empty.titleKey, empty.detailKey], ['results.authority_certified_infeasible', 'results.authority_certified_infeasible_exact_detail']);
+});
+
+test('a certificate that names no authority (a payload the types never saw) is not shown as proved', () => {
+  for (const [status, physical_certificate] of [['optimal', 'certified_optimal'], ['infeasible', 'certified_infeasible']] as const) {
+    const unnamed = { ...input({ status, physical_certificate }), proof_authority: undefined } as unknown as AuthorityInput;
+    assert.equal(authorityOf(unnamed).proved, false);
+  }
 });
 
 test('a Fast optimum is approximate and says it ran on the Fast model, including Fast TrueErgo / Prevent Overswing (same fields)', () => {
@@ -106,7 +125,7 @@ test('exhaustive over every status, certificate, qualification and resolved mode
   let count = 0;
   for (const status of STATUSES) for (const physical_certificate of CERTS) for (const model_qualification of MODELS) for (const moa_qualification of MOAS) for (const precision_resolved of PRECISIONS) {
     count++;
-    const r: AuthorityInput = { status, physical_certificate, model_qualification, moa_qualification, precision_resolved };
+    const r = certified<AuthorityInput>({ status, physical_certificate, model_qualification, moa_qualification, precision_resolved });
     const a = authorityOf(r);
     const label = JSON.stringify(r);
     assert.equal(a.hasBuild, status === 'optimal' || status === 'feasible', label);
@@ -216,7 +235,7 @@ test('a reason outside the closed set (an Explore E-row diagnostic) is shown as 
 
 test('nullable bounds are guarded: an unknown bound is null, a known zero is formatted, and non-finite numbers are unknown', () => {
   const unknown = boundsViewOf({ lower_bound: null, upper_bound: null, absolute_gap: null, tolerance: 1e-5 });
-  assert.deepEqual(unknown, { lower: null, upper: null, gap: null, tolerance: '0.0000100', anyKnown: false });
+  assert.deepEqual(unknown, { lower: null, upper: null, gap: null, tolerance: '0.0000100', anyKnown: false, exact: false });
   const partial = boundsViewOf({ lower_bound: 12.3456789, upper_bound: null, absolute_gap: null, tolerance: 1e-5 });
   assert.deepEqual([partial.lower, partial.upper, partial.gap, partial.anyKnown], ['12.346', null, null, true]);
   const zero = boundsViewOf({ lower_bound: 0, upper_bound: 0, absolute_gap: 0, tolerance: 1e-5 });
@@ -307,7 +326,7 @@ test('every status / certificate / qualification / mode / reason maps to exactly
   for (const status of STATUSES) for (const physical_certificate of CERTS) for (const model_qualification of MODELS) for (const moa_qualification of MOAS) for (const precision_resolved of PRECISIONS) {
     for (const reason of REASON_CASES) {
       count++;
-      const r: AuthorityInput = { status, physical_certificate, model_qualification, moa_qualification, precision_resolved };
+      const r = certified<AuthorityInput>({ status, physical_certificate, model_qualification, moa_qualification, precision_resolved });
       const view = viewOf(r, reason);
       const label = `${JSON.stringify(r)} ${reason}`;
       const { headline, authority } = view;

@@ -49,8 +49,8 @@ const choice = (): ItemLookup => lookupOf(
   ['a', mod('a', { weight: 1, ergo: 20 })], ['b', mod('b', { weight: 3, ergo: 60 })], ['c', mod('c', { weight: 9, ergo: 41 })],
 );
 
-/** The recoil weight (no part has a recoil modifier) switches the a-priori cap bound off, so an unfinished search has no upper bound at all. */
-const ted = (guard: RuntimeGuard, extra: Partial<SolveParams> = {}): SolveParams => paramsOf(choice(), { ergoWeight: 100, recoilWeight: 1, useTrueErgo: true, guard, ...extra });
+/** On the MILP, whose spatial search these tests stop. The recoil weight (no part has a recoil modifier) switches the a-priori cap bound off, so an unfinished search has no upper bound at all. */
+const ted = (guard: RuntimeGuard, extra: Partial<SolveParams> = {}): SolveParams => paramsOf(choice(), { ergoWeight: 100, recoilWeight: 1, useTrueErgo: true, guard, exactSolver: { kind: 'milp' }, ...extra });
 
 for (const preciseMode of [true, false]) {
   const mode = preciseMode ? 'Precise' : 'Fast';

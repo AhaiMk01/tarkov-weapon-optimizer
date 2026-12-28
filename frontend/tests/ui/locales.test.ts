@@ -67,6 +67,7 @@ const RELAX_KEYS = [
 const helperKeys = (): string[] => [
   ...allReasonKeys(),
   ...LEVELS.flatMap(level => [`results.authority_${level}`, `results.authority_${level}_short`, `results.authority_${level}_detail`]),
+  'results.authority_certified_optimal_exact_detail', 'results.authority_certified_infeasible_exact_detail', 'results.optimization_score_exact',
   ...(['fast_model', 'provisional_moa'] as const).flatMap(q => [qualifierKey(q), `${qualifierKey(q)}_tooltip`]),
   ...CURVE_STATUSES.flatMap(s => [curveStatusKey(s), curveMeaningKey(s)]),
   // The plain default view: the two badges, one sentence per situation, the floor line of each status, the Explore lines.
@@ -108,6 +109,15 @@ test('every literal t(\'...\') key in the UI source exists in en.json and zh.jso
     }
   }
   assert.deepEqual(missing, []);
+});
+
+test('the Details text of a proof without a gap names no tolerance and no solver word, in any language (ADR 0014, decision 1)', () => {
+  for (const lang of EXPECTED) {
+    for (const key of ['results.authority_certified_optimal_exact_detail', 'results.authority_certified_infeasible_exact_detail', 'results.optimization_score_exact']) {
+      assert.doesNotMatch(locales[lang][key] as string, /frontier|closure|\bDP\b|label|toleran|MILP|HiGHS|seed/i, `${lang} ${key}`);
+    }
+    assert.match(locales[lang]['results.optimization_score_exact'] as string, /0/, lang);
+  }
 });
 
 // ---------------------------------------------------------------------------------------------

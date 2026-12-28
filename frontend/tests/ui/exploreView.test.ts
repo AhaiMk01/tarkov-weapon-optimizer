@@ -18,16 +18,18 @@ import type { RuntimeGuard } from '../../src/solver/runtimeGuard';
 import { CancellationError } from '../../src/solver/runtimeErrors';
 import type { ItemLookup } from '../../src/solver/types';
 import { WEAPON } from '../physical/lpFixtures';
+import { certified } from '../support/certified';
+import type { Draft } from '../support/certified';
 
 const OPT: OptimizationMetadata = { lower_bound: 1, upper_bound: 1, absolute_gap: 0, tolerance: 1e-5, nodes: 1, termination: 'optimal' };
 const LIMIT: OptimizationMetadata = { lower_bound: null, upper_bound: null, absolute_gap: null, tolerance: 1e-5, nodes: 0, termination: 'limit' };
 
-const witness = (ergo: number, over: Partial<OptimizeResponse> = {}): OptimizeResponse => ({
+const witness = (ergo: number, over: Partial<Draft<OptimizeResponse>> = {}): OptimizeResponse => certified({
   status: 'optimal', precision_request: 'precise', precision_resolved: 'precise', model_qualification: 'exact', moa_qualification: null,
   physical_certificate: 'certified_optimal', selected_items: [], selected_item_ids: [], slot_pairs: [], objective_value: 1, optimization: OPT,
   final_stats: { ergonomics: ergo, recoil_vertical: ergo + 20, recoil_horizontal: 40, total_price: ergo * 100, total_weight: 3, true_ergo_delta: 50, moa: 2 }, solve_time_ms: 5, ...over,
 });
-const noBuild = (over: Partial<OptimizeResponse>): OptimizeResponse => ({
+const noBuild = (over: Partial<Draft<OptimizeResponse>>): OptimizeResponse => certified({
   status: 'incomplete', precision_request: 'precise', precision_resolved: 'precise', model_qualification: 'exact', moa_qualification: null, physical_certificate: 'none',
   selected_items: [], selected_item_ids: [], slot_pairs: [], objective_value: null, optimization: LIMIT, solve_time_ms: 5, ...over,
 });

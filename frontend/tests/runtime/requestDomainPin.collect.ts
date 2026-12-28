@@ -46,6 +46,7 @@ const cannedResponse = (params: SolveParams) => {
     precision_resolved: 'precise' as const,
     model_qualification: 'exact' as const,
     physical_certificate: 'certified_optimal' as const,
+    proof_authority: 'native_two_seed' as const,
     objective_value: 1,
     final_stats: {
       ergonomics: Math.max(params.minErgonomics ?? 0, params.ergoWeight === 1 ? 70 : 30),
@@ -59,10 +60,10 @@ const cannedResponse = (params: SolveParams) => {
   };
 };
 
-/** The JSON-visible solve parameters: no lookup, compatibility map, clock or sweep memory. */
+/** The JSON-visible solve parameters: no lookup, compatibility map, clock, sweep memory or solver choice. */
 const visible = (params: object): unknown => {
-  const { itemLookup: _lookup, compatibilityMap: _map, guard: _guard, tedSweep: _sweep, ...rest } = params as Record<string, unknown>;
-  void _lookup; void _map; void _guard; void _sweep;
+  const { itemLookup: _lookup, compatibilityMap: _map, guard: _guard, tedSweep: _sweep, exactSolver: _solver, ...rest } = params as Record<string, unknown>;
+  void _lookup; void _map; void _guard; void _sweep; void _solver;
   return JSON.parse(JSON.stringify(rest));
 };
 

@@ -22,13 +22,24 @@ A build export and validation structure (`slot_pairs`) where each connection exp
 
 ### Physical Certificate
 The public proof label on a solve response. A deadline, a native `Optimal` status, or the presence of a MOA constraint does not assign it by itself. Provisional MOA results describe the adopted software model, not attested game-engine truth.
-- `certified_optimal`: Precise, MOA-independent, qualified optimum, clean validation, justified global gap within tolerance, and the Issue #36 domain gates. Requires the native trusted-bound surface. Fast and MOA-dependent requests never receive it.
+- `certified_optimal`: Precise, MOA-independent, qualified optimum, clean validation, the Issue #36 domain gates, and a proof under a named Proof Authority: a justified global gap within tolerance from the native trusted-bound surface, or a complete Frontier Closure with a gap of exactly 0. Fast and MOA-dependent requests never receive it.
 - `approximate_optimal`: A qualified model optimum only: a Fast optimum, or a precise optimum on a MOA-dependent request. A feasible incumbent is never promoted to this status.
 - `feasible`: A verified incumbent without a completed qualified proof, including a limit or a withheld prerequisite. The witness and justified bounds are retained.
-- `certified_infeasible`: Precise, MOA-independent, proved empty feasible set under Issue #36. Fast infeasibility and provisional-MOA infeasibility do not receive it.
+- `certified_infeasible`: Precise, MOA-independent, proved empty feasible set under Issue #36, by the native proof or by a complete Frontier Closure in which no label meets the request. Fast infeasibility and provisional-MOA infeasibility do not receive it.
 - `none`: No verified build is published. A rejected later candidate does not erase an earlier witness or completed proof. Provisional-MOA infeasibility retains only its internal model proof.
 
 A completed qualified optimum or infeasibility is not downgraded by a later deadline or cancellation. Hard client termination and native runtime failure use their operation error and snapshot contracts, not a forced `feasible` response. MOA-floor and Explore use their own outcome enums. Fast and MOA-dependent requests keep both qualifiers.
+
+### Proof Authority
+What a certificate rests on (`proof_authority`, ADR 0014). Every certified answer names one, and no other answer does. An authority is never relabelled as the other.
+- `native_two_seed`: the Precise MILP. HiGHS solved the model with two seeds, and a third on disagreement. No build beats the published one by more than the tolerance.
+- `frontier_dp_closure`: the Frontier DP. The gap is exactly 0. Both bounds are the exact score of the published build, and there is no tolerance.
+
+### Frontier DP
+The dynamic program over partial builds that answers an eligible Precise request before the Precise MILP is asked. A **label** is one partial build it keeps: raw ergonomics, weight, cost, and the rules still open. A label is dropped only when another one is at least as good for every completion.
+
+### Frontier Closure
+A Frontier DP run that finished, so every legal build is covered by a kept label. A run stopped by a limit, a deadline or a cancel is not a closure. It publishes no certificate, no bound and no best build so far, and the Precise MILP takes the request. Player text about a result never says "frontier", "closure", "label" or "DP". Explore uses "frontier" only for the Pareto frontier.
 
 ### Search Completion
 Whether execution finished the model search, independently of whether its result is trusted or physically authoritative. A completed Fast-model empty result is completed search, not a physical infeasibility certificate. Validation/proof withholding does not turn completed execution into a timeout; unfinished spatial work is not completed merely because one native sub-solve finished.

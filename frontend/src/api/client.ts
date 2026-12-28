@@ -1,5 +1,5 @@
 import type {
-  FloorTransfer, GunsmithTaskRecord, IdealPoint, InfeasibleDiagnosis, MOAFloorRequest, ModelQualification, MoaQualification, OptimizeRequest, Placement, PhysicalCertificate, PrecisionRequest, PrecisionResolved,
+  Certification, FloorTransfer, FrontierFallback, GunsmithTaskRecord, IdealPoint, InfeasibleDiagnosis, MOAFloorRequest, ModelQualification, MoaQualification, OptimizeRequest, Placement, PrecisionRequest, PrecisionResolved,
   PresetComponent, SolveStatus, WitnessScope,
 } from '../solver/types';
 import {
@@ -10,8 +10,8 @@ import type { RequestOptions, WorkerLike } from './workerChannel';
 // The shared transport contract (ADR 0013 section 5). Its leaf types are defined once in solver/types.ts (DOM-free, so the solver and the
 // reference harness can read them) and re-exported here with the request/response records that use them.
 export type {
-  FloorTransfer, IdealPoint, InfeasibleDiagnosis, MOAFloorRequest, ModelQualification, MoaQualification, OptimizeRequest, Placement, PhysicalCertificate, PrecisionRequest, PrecisionResolved,
-  PresetComponent, Relaxation, SolveStatus, WitnessScope,
+  Certification, FloorTransfer, FrontierFallback, IdealPoint, InfeasibleDiagnosis, MOAFloorRequest, ModelQualification, MoaQualification, OptimizeRequest, Placement, PhysicalCertificate, PrecisionRequest, PrecisionResolved,
+  PresetComponent, ProofAuthority, Relaxation, SolveStatus, WitnessScope,
 } from '../solver/types';
 
 /**
@@ -157,15 +157,16 @@ export interface OptimizationMetadata {
   termination: 'optimal' | 'limit';
   /** Set on a step of a TED-axis Explore curve that was answered from earlier steps: which floor proved it, and by what bound. No solve ran for it. */
   transfer?: FloorTransfer;
+  /** Why the frontier DP did not answer this Precise solve, when it was asked first. Telemetry: the certificate says what the answer rests on. */
+  frontier_fallback?: FrontierFallback;
 }
 
-export interface OptimizeResponse {
+export type OptimizeResponse = Certification & {
   status: SolveStatus;
   precision_request: PrecisionRequest;
   precision_resolved: PrecisionResolved;
   model_qualification: ModelQualification;
   moa_qualification: MoaQualification;
-  physical_certificate: PhysicalCertificate;
   /** One record per installed occurrence, each with a unique `instanceId`. */
   selected_items: ItemDetail[];
   /** Installed multiset by template id, duplicates kept (one entry per installed copy). */
@@ -189,7 +190,7 @@ export interface OptimizeResponse {
   endpoint_cache?: 'hit' | 'miss';
   /** Present (true) only when the Fast model ran with at most one copy of each part (`allow_repeated_parts` not set). Never present for Precise. */
   single_copy?: true;
-}
+};
 
 /** tarkov.dev game modes: PvP = `regular`, PvP season server = `pvp-season`, PvE = `pve`. */
 export type GameMode = 'regular' | 'pvp-season' | 'pve';
@@ -227,10 +228,10 @@ export interface ExploreRequest extends OptimizeRequest {
  * One verified optimal or feasible witness of an Explore sweep (ADR 0013 section 5): the proof and witness fields of the Optimize result that
  * generated it, plus the plotted coordinates.
  */
-export interface ExplorePoint extends Pick<OptimizeResponse,
-  'status' | 'physical_certificate' | 'precision_request' | 'precision_resolved' | 'model_qualification' | 'moa_qualification'
+export type ExplorePoint = Certification & Pick<OptimizeResponse,
+  'status' | 'precision_request' | 'precision_resolved' | 'model_qualification' | 'moa_qualification'
   | 'selected_items' | 'selected_item_ids' | 'selected_preset' | 'slot_pairs' | 'objective_value' | 'optimization' | 'reason' | 'solve_time_ms'
-> {
+> & {
   ergo: number;
   /** TED (points, 0.1), only on a curve that sweeps it: TrueErgo is on and ergonomics is an axis. It is then the plotted ergonomics axis. */
   ted?: number;
@@ -241,22 +242,21 @@ export interface ExplorePoint extends Pick<OptimizeResponse,
   /** Set by the UI when overlaying multiple weapons on one explore chart. */
   weapon_id?: string;
   weapon_name?: string;
-}
+};
 
 /** The classification of one scheduled sweep target: V valid witness, I certified infeasible, U unresolved or unlaunched, E runtime error. */
-export interface ExploreStepOutcome {
+export type ExploreStepOutcome = Certification & {
   target_index: number;
   outcome: 'V' | 'I' | 'U' | 'E';
   /** Index into `ExploreResponse.points` of the witness (V only). */
   point_index: number | null;
   status: SolveStatus;
-  physical_certificate: PhysicalCertificate;
   precision_resolved: PrecisionResolved;
   model_qualification: ModelQualification;
   moa_qualification: MoaQualification;
   optimization: OptimizationMetadata;
   reason?: string;
-}
+};
 
 export interface ExploreResponse {
   curve_status: 'complete' | 'partial' | 'infeasible' | 'invalid';

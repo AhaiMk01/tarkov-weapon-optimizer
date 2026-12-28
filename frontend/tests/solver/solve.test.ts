@@ -87,12 +87,11 @@ test('the response carries unique instances, placements, the installed multiset,
   assert.equal(response.final_stats?.true_ergo_delta, exact.stats?.ted);
   // score = (e / 10) fE - (p / 1000) fP with fE = 10 x 17 and fP = 1400.
   assert.ok(response.objective_value !== null && Math.abs(response.objective_value - (17 - 0.014)) < 1e-9, String(response.objective_value));
-  // One exact native solve: one outer call, a justified gap within the tolerance, the bounds of the exact optimum.
-  assert.equal(response.optimization.nodes, 1);
-  assert.equal(response.optimization.termination, 'optimal');
-  assert.ok(response.optimization.lower_bound !== null && response.optimization.upper_bound !== null && response.optimization.absolute_gap !== null);
-  assert.ok(response.optimization.lower_bound <= response.objective_value && response.objective_value <= response.optimization.upper_bound);
-  assert.ok(response.optimization.absolute_gap <= response.optimization.tolerance);
+  // Every combination was compared: both bounds are the exact optimum, with no gap, no tolerance and no search node.
+  assert.equal(response.proof_authority, 'frontier_dp_closure');
+  assert.deepEqual(response.optimization, {
+    lower_bound: response.objective_value, upper_bound: response.objective_value, absolute_gap: 0, tolerance: 0, nodes: 0, termination: 'optimal',
+  });
 });
 
 test('a barter lot is bought whole and is charged once, to the first unit taken; the rest of the lot rides on it', async () => {
@@ -170,7 +169,7 @@ test('a TED request reports its search; a limit with a verified build is feasibl
   assert.equal(full.optimization?.termination, 'optimal');
   assert.ok(full.optimization.absolute_gap !== null && full.optimization.absolute_gap <= full.optimization.tolerance);
   assert.deepEqual(full.selected_item_ids, ['b']);
-  const limited = await solve(paramsOf(lookup, { ergoWeight: 100, recoilWeight: 1, useTrueErgo: true, maxSpatialNodes: 1 }));
+  const limited = await solve(paramsOf(lookup, { ergoWeight: 100, recoilWeight: 1, useTrueErgo: true, maxSpatialNodes: 1, exactSolver: { kind: 'milp' } }));
   assert.equal(limited.status, 'feasible');
   assert.equal(limited.reason, 'Node limit reached');
   assert.equal(limited.optimization?.termination, 'limit');
@@ -179,7 +178,7 @@ test('a TED request reports its search; a limit with a verified build is feasibl
   assert.ok(limited.optimization.lower_bound !== null, 'the verified build keeps its lower bound');
   assert.equal(limited.physical_certificate, 'feasible');
   assert.deepEqual(limited.selected_item_ids, ['b']);
-  const none = await solve(paramsOf(lookup, { ergoWeight: 100, useTrueErgo: true, maxSpatialNodes: 0 }));
+  const none = await solve(paramsOf(lookup, { ergoWeight: 100, useTrueErgo: true, maxSpatialNodes: 0, exactSolver: { kind: 'milp' } }));
   assert.equal(none.status, 'incomplete');
   assert.equal(none.reason, 'Node limit reached');
   assert.equal(none.final_stats, undefined);
@@ -190,7 +189,7 @@ test('a requested tolerance is honoured: 1e-9 certifies a TrueErgo request, and 
     gun(WEAPON, { weight: 1, slots: [slot('choice', ['a', 'b'], true)] }),
     ['a', mod('a', { weight: 2, ergo: 30 })], ['b', mod('b', { weight: 5, ergo: 60 })],
   );
-  const response = await solve(paramsOf(lookup, { ergoWeight: 100, useTrueErgo: true, objectiveTolerance: 1e-9 }));
+  const response = await solve(paramsOf(lookup, { ergoWeight: 100, useTrueErgo: true, objectiveTolerance: 1e-9, exactSolver: { kind: 'milp' } }));
   assert.equal(response.status, 'optimal', response.reason ?? `status is ${String(response.status)}`);
   assert.equal(response.optimization?.tolerance, 1e-9);
   assert.equal(response.optimization?.termination, 'optimal');
@@ -392,8 +391,8 @@ test('every response kind carries the full contract: required qualifiers, nullab
     responses.push([`${mode} invalid stock`, await solve(paramsOf(lookup, { preciseMode, ownedItems: [''] }))]);
   }
   responses.push(['TED optimum', await solve(paramsOf(lookup, { useTrueErgo: true, ergoWeight: 100 }))]);
-  responses.push(['TED node cap with a witness', await solve(paramsOf(lookup, { useTrueErgo: true, ergoWeight: 100, maxSpatialNodes: 1 }))]);
-  responses.push(['TED node cap without one', await solve(paramsOf(lookup, { useTrueErgo: true, ergoWeight: 100, maxSpatialNodes: 0 }))]);
+  responses.push(['TED node cap with a witness', await solve(paramsOf(lookup, { useTrueErgo: true, ergoWeight: 100, maxSpatialNodes: 1, exactSolver: { kind: 'milp' } }))]);
+  responses.push(['TED node cap without one', await solve(paramsOf(lookup, { useTrueErgo: true, ergoWeight: 100, maxSpatialNodes: 0, exactSolver: { kind: 'milp' } }))]);
   // the same three rows on the Fast model (Phase 2.6b: TED runs on the count model, it is not upgraded to Precise), and a Fast TED emptiness
   const fastTed = { preciseMode: false, useTrueErgo: true, ergoWeight: 100 } as const;
   responses.push(['fast TED optimum', await solve(paramsOf(lookup, fastTed))]);

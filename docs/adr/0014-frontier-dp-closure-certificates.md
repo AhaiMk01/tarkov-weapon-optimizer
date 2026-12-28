@@ -2,17 +2,17 @@
 
 ## Status
 
-**Accepted (2026-12-28).** Nothing here is implemented in production. Implementation is queued until the Precise MILP work for TED floors (Tier 2 in the design notes)
-merges. The numbers come from a prototype measured in a real browser Web Worker.
+**Accepted (2026-12-28).** Implemented in `frontend/src/solver/physical/frontier/`. What the implementation settled where this text leaves a choice, and its own measurements, are in
+`docs/stage3/frontier-dp.md`. The numbers below come from the prototype, measured in a real browser Web Worker.
 
 This record amends two others:
 
 - **ADR 0004 sections 3 and 4**, with the glossary entry for Physical Certificate. They tie `certified_optimal` to bounds from the native solver. The glossary text
-  changes together with the implementation.
+  changed together with the implementation.
 - **ADR 0010 Gate B**, which asks an exact reduction to keep every tied optimum. The frontier DP keeps the optimum value and one build that reaches it. It is a second
   solver, not a reduction of the MILP, so the gates in Decision 4 apply to it instead.
 
-It also requires a change to how `requestDomain.ts` computes two tie-break weights (Decision 3).
+It also changed how `requestDomain.ts` computes two tie-break weights (Decision 3).
 
 This record says **frontier DP** (a dynamic program over partial builds) and **Precise MILP** (the current Precise solver). The design notes called them Tier 1 and
 Tier 2, but the glossary already uses those names for the scopes of model preparation. A **label** is one partial build that the DP keeps.

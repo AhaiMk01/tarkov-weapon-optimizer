@@ -18,7 +18,7 @@
  *    Details panel. The plain sentences never say "best" or "optimal"; only the proved-optimum badge does.
  */
 
-import type { ExploreStepOutcome, OptimizationMetadata, OptimizeResponse } from '../../api/client';
+import type { Certification, OptimizationMetadata, OptimizeResponse, ProofAuthority } from '../../api/client';
 import { PUBLIC_REASONS } from '../../solver/physical/reasons';
 
 // ---------------------------------------------------------------------------------------------
@@ -44,19 +44,20 @@ export type Tone = 'success' | 'info' | 'warning' | 'error';
 export type Qualifier = 'fast_model' | 'provisional_moa';
 
 /** The fields of a response that decide its authority (an Optimize response, an Explore point or an Explore step row). */
-export interface AuthorityInput {
+export type AuthorityInput = Certification & {
   status: OptimizeResponse['status'];
-  physical_certificate: OptimizeResponse['physical_certificate'];
   model_qualification: OptimizeResponse['model_qualification'];
   moa_qualification: OptimizeResponse['moa_qualification'];
   precision_resolved: OptimizeResponse['precision_resolved'];
-}
+};
 
 export interface Authority {
   level: AuthorityLevel;
   tone: Tone;
   /** i18n key of the one-line headline, `results.authority_<level>`. */
   titleKey: string;
+  /** i18n key of what it means: `<titleKey>_detail`, or `<titleKey>_exact_detail` when every combination was compared (no tolerance). */
+  detailKey: string;
   /** i18n keys of the caveats, `results.qualifier_<qualifier>`: the Fast model, the provisional MOA model. */
   qualifiers: Qualifier[];
   /** True only for a proved optimum or a proved emptiness. Never true for an approximate or feasible result. */
@@ -89,7 +90,7 @@ export function levelOf(r: AuthorityInput): AuthorityLevel {
   switch (r.status) {
     case 'optimal':
       // PROVED only when the status, the certificate and the qualifications all say so; anything less is the optimum of an approximate model.
-      return r.physical_certificate === 'certified_optimal' && r.model_qualification !== 'approximate' && r.precision_resolved !== 'fast'
+      return r.physical_certificate === 'certified_optimal' && r.proof_authority !== undefined && r.model_qualification !== 'approximate' && r.precision_resolved !== 'fast'
         && r.moa_qualification === null
         ? 'certified_optimal'
         : 'approximate_optimal';
@@ -97,7 +98,7 @@ export function levelOf(r: AuthorityInput): AuthorityLevel {
       return 'feasible';
     case 'infeasible':
       // An emptiness is proved only with its certificate; without it nothing is claimed about the absence of builds.
-      return r.physical_certificate === 'certified_infeasible' ? 'certified_infeasible' : 'incomplete';
+      return r.physical_certificate === 'certified_infeasible' && r.proof_authority !== undefined ? 'certified_infeasible' : 'incomplete';
     case 'error':
       return 'error';
     default:
@@ -107,12 +108,15 @@ export function levelOf(r: AuthorityInput): AuthorityLevel {
 
 export function authorityOf(r: AuthorityInput): Authority {
   const level = levelOf(r);
+  const titleKey = `results.authority_${level}`;
+  const proved = level === 'certified_optimal' || level === 'certified_infeasible';
   return {
     level,
     tone: TONE[level],
-    titleKey: `results.authority_${level}`,
+    titleKey,
+    detailKey: `${titleKey}${proved && r.proof_authority === 'frontier_dp_closure' ? '_exact' : ''}_detail`,
     qualifiers: qualifiersOf(r),
-    proved: level === 'certified_optimal' || level === 'certified_infeasible',
+    proved,
     hasBuild: r.status === 'optimal' || r.status === 'feasible',
   };
 }
@@ -227,17 +231,21 @@ export interface BoundsView {
   tolerance: string | null;
   /** At least one of the three proof numbers is known. */
   anyKnown: boolean;
+  /** The bounds are one number, proved without a tolerance: shown as the score with a gap of 0. */
+  exact: boolean;
 }
 
 const finite = (v: number | null | undefined): v is number => typeof v === 'number' && Number.isFinite(v);
 
 /** Format the bounds of a result; every nullable number is guarded before `toPrecision`. */
-export function boundsViewOf(o: Partial<Pick<OptimizationMetadata, 'lower_bound' | 'upper_bound' | 'absolute_gap' | 'tolerance'>> | null | undefined): BoundsView {
+export function boundsViewOf(
+  o: Partial<Pick<OptimizationMetadata, 'lower_bound' | 'upper_bound' | 'absolute_gap' | 'tolerance'>> | null | undefined, authority?: ProofAuthority,
+): BoundsView {
   const lower = finite(o?.lower_bound) ? o.lower_bound.toPrecision(5) : null;
   const upper = finite(o?.upper_bound) ? o.upper_bound.toPrecision(5) : null;
   const gap = finite(o?.absolute_gap) ? o.absolute_gap.toPrecision(3) : null;
   const tolerance = finite(o?.tolerance) ? o.tolerance.toPrecision(3) : null;
-  return { lower, upper, gap, tolerance, anyKnown: lower !== null || upper !== null || gap !== null };
+  return { lower, upper, gap, tolerance, anyKnown: lower !== null || upper !== null || gap !== null, exact: authority === 'frontier_dp_closure' && lower !== null };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -378,7 +386,7 @@ export function resultViewOf(r: AuthorityInput & Pick<OptimizeResponse, 'optimiz
   const reason = reasonViewOf(r.reason);
   const headline = headlineOf(authority, reason);
   return {
-    authority, reason, bounds: boundsViewOf(r.optimization), cancelled: reason?.cancelled === true, headline, tone: headline.tone, meta: metaOf(r),
+    authority, reason, bounds: boundsViewOf(r.optimization, r.proof_authority), cancelled: reason?.cancelled === true, headline, tone: headline.tone, meta: metaOf(r),
     singleCopy: r.single_copy === true && r.precision_resolved === 'fast',
   };
 }
@@ -404,5 +412,4 @@ export function toastOf(r: ResultView, kind: 'optimize' | 'gunsmith'): ToastSpec
 }
 
 /** The authority of one Explore step row (it carries the same fields as a response). */
-export const authorityOfStep = (row: Pick<ExploreStepOutcome, 'status' | 'physical_certificate' | 'model_qualification' | 'moa_qualification' | 'precision_resolved'>): Authority =>
-  authorityOf(row);
+export const authorityOfStep = (row: AuthorityInput): Authority => authorityOf(row);

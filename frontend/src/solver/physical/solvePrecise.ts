@@ -707,7 +707,7 @@ export async function solvePrecise(context: PreciseContext): Promise<PreciseResu
   const domain = prepareSubproblemDomain(blueprint, lookup, params);
   if (domain.empty) {
     const detail = domain.contradictions.map(c => `root required slot ${c.rawSlotId} has no active candidate`).join('; ');
-    const outcome = classifyOptimize({ mode: 'precise', moaDependent, end: 'empty', witness: false, searchFinished: true });
+    const outcome = classifyOptimize({ mode: 'precise', authority: 'native_two_seed', moaDependent, end: 'empty', witness: false, searchFinished: true });
     return { kind: 'empty', source: 'domain', detail, outcome, summary: summary({ nodes: 0, upperBound: -Infinity, completed: true }) };
   }
   // Lemma 1 on this domain: it holds by theorem on an acyclic part graph, so a failure is a fault of the solver's own premises, never a fallback.
@@ -1319,7 +1319,7 @@ export async function solvePrecise(context: PreciseContext): Promise<PreciseResu
     const weight = computeActiveBounds(blueprint, domain).weight;
     const cap = steppedFloorCap(blueprint, domain, params);
     if (cap < weight.lo) {
-      const outcome = classifyOptimize({ mode: 'precise', moaDependent, end: 'empty', witness: false, searchFinished: true });
+      const outcome = classifyOptimize({ mode: 'precise', authority: 'native_two_seed', moaDependent, end: 'empty', witness: false, searchFinished: true });
       const detail = cap === -Infinity ? `no build reaches a TED of ${tedFloor}` : `a build with a TED of ${tedFloor} weighs at most ${cap} kg, the lightest build ${weight.lo} kg`;
       return { kind: 'empty', source: 'request', detail, outcome, summary: summary({ nodes: 0, upperBound: -Infinity, completed: true }) };
     }
@@ -1364,12 +1364,12 @@ export async function solvePrecise(context: PreciseContext): Promise<PreciseResu
 
   const facts = { mode: 'precise', moaDependent, witness: search.incumbent !== null, searchFinished: search.finished, observed: observationsOfReason(search.stopReason) } as const;
   if (search.incumbent !== null) {
-    const outcome = classifyOptimize({ ...facts, end: search.certified ? 'optimum' : 'unproved' });
+    const outcome = classifyOptimize(search.certified ? { ...facts, end: 'optimum', authority: 'native_two_seed' } : { ...facts, end: 'unproved' });
     return { kind: 'build', best: search.incumbent.payload, certified: search.certified, ...(outcome.reason === undefined ? {} : { reason: outcome.reason }), outcome, summary: finished };
   }
   if (search.empty) {
     const source = telemetry.nativeSolves > 0 ? 'native' : 'request';
-    return { kind: 'empty', source, detail: 'every spatial node is infeasible', outcome: classifyOptimize({ ...facts, end: 'empty' }), summary: finished };
+    return { kind: 'empty', source, detail: 'every spatial node is infeasible', outcome: classifyOptimize({ ...facts, end: 'empty', authority: 'native_two_seed' }), summary: finished };
   }
   const outcome = classifyOptimize({ ...facts, end: 'unproved' });
   return { kind: 'incomplete', reason: outcome.reason as string, outcome, summary: finished };
