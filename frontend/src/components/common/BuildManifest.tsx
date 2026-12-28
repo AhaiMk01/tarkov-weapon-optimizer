@@ -190,7 +190,7 @@ export function BuildManifest({
       dataIndex: 'source',
       key: 'trader',
       width: 120,
-      render: (source: string, record: ManifestTableRow) => <TraderIcon source={source} unknownLabel="..." compact size={24} barterRequirements={record.barter_requirements} />
+      render: (source: string, record: ManifestTableRow) => <TraderIcon source={source} traderLevel={record.trader_level} compact barterRequirements={record.barter_requirements} />
     },
     {
       title: t('ui.total_cost'),

@@ -8,6 +8,7 @@ import { isDarkColor } from './common/galleryEffects'
 import { CopyName } from './common/CopyName'
 import { isShownTedDelta } from '../solver/trueErgo'
 import { FocusTooltip } from './common/FocusTooltip'
+import { formatSeller } from './common/shoppingList'
 
 const { Text } = Typography
 const { useToken } = theme
@@ -50,7 +51,7 @@ function BarterTooltip({ requirements, name, children }: { requirements?: Barter
   )
 }
 
-export function TraderIcon({ source, unknownLabel: _unknownLabel, compact, barterRequirements, size = 64 }: { source: string | undefined; unknownLabel: string; compact?: boolean; barterRequirements?: BarterReq[]; size?: number }) {
+export function TraderIcon({ source, traderLevel, compact, barterRequirements, size = 64 }: { source: string | undefined; traderLevel?: number; compact?: boolean; barterRequirements?: BarterReq[]; size?: number }) {
   const { t } = useTranslation()
   const { token } = theme.useToken()
   if (!source) return <Text type="secondary" style={compact ? { whiteSpace: 'nowrap' } : undefined}>—</Text>
@@ -66,50 +67,38 @@ export function TraderIcon({ source, unknownLabel: _unknownLabel, compact, barte
       </Text>
     )
   }
-  if (source.startsWith('barter:')) {
-    const traderKey = source.replace('barter:', '').toLowerCase().replace(/\s+/g, '')
-    const trader = traderIcons[traderKey]
-    const traderName = trader?.name || source.replace('barter:', '')
-    if (compact) {
-      return <BarterTooltip requirements={barterRequirements} name={traderName}><Text type="secondary" style={{ whiteSpace: 'nowrap', cursor: barterRequirements?.length ? 'help' : undefined }}>{traderName} ({t('ui.barter_badge_short')})</Text></BarterTooltip>
-    }
-    if (trader?.icon) {
-      return (
-        <BarterTooltip requirements={barterRequirements} name={traderName}>
-          <div style={{ position: 'relative', display: 'inline-block', cursor: barterRequirements?.length ? 'help' : undefined }}>
-            <img
-              src={trader.icon}
-              alt={traderName}
-              style={{ width: size, height: size, borderRadius: 4, objectFit: 'cover' }}
-            />
+  const isBarter = source.startsWith('barter:')
+  const sellerName = isBarter ? source.slice('barter:'.length) : source
+  const key = sellerName.toLowerCase().replace(/\s+/g, '')
+  const trader = traderIcons[key]
+  const name = key === 'fleamarket' ? t('sidebar.flea_market_access') : t(`trader.${key}`, { defaultValue: trader?.name ?? sellerName })
+  const label = formatSeller(name, traderLevel, isBarter ? t('ui.barter_badge_long') : null)
+  const cursor = barterRequirements?.length ? 'help' : undefined
+  if (compact || !trader) {
+    return <BarterTooltip requirements={barterRequirements} name={label}><Text type="secondary" style={{ fontSize: 12, cursor }}>{label}</Text></BarterTooltip>
+  }
+  const small = size < 40
+  return (
+    <BarterTooltip requirements={barterRequirements} name={label}>
+      <div style={{ display: 'flex', flexDirection: small ? 'row' : 'column', alignItems: 'center', gap: small ? 6 : 2, cursor }}>
+        <div style={{ position: 'relative', flexShrink: 0, lineHeight: 0 }}>
+          <img
+            src={trader.icon}
+            alt=""
+            style={{ width: size, height: size, borderRadius: 4, objectFit: 'cover' }}
+          />
+          {isBarter && (
             <span style={{
               position: 'absolute', bottom: 0, right: 0,
-              background: token.colorWarning, color: isDarkColor(token.colorWarning) ? token.colorTextLightSolid : '#000', fontSize: size < 40 ? 8 : 10, fontWeight: 700,
-              borderRadius: '4px 0 4px 0', padding: size < 40 ? '0 2px' : '1px 4px', lineHeight: 1.2,
+              background: token.colorWarning, color: isDarkColor(token.colorWarning) ? token.colorTextLightSolid : '#000', fontSize: small ? 8 : 10, fontWeight: 700,
+              borderRadius: '4px 0 4px 0', padding: small ? '0 2px' : '1px 4px', lineHeight: 1.2,
             }}>{t('ui.barter_badge_short')}</span>
-          </div>
-        </BarterTooltip>
-      )
-    }
-    return <BarterTooltip requirements={barterRequirements} name={traderName}><Text type="secondary" style={{ cursor: barterRequirements?.length ? 'help' : undefined }}>{traderName} ({t('ui.barter_badge_long')})</Text></BarterTooltip>
-  }
-  const key = source.toLowerCase().replace(/\s+/g, '')
-  const trader = traderIcons[key]
-  if (compact) {
-    const label = source === 'fleaMarket' ? 'Flea' : (trader?.name || source)
-    return <Text type="secondary" style={{ whiteSpace: 'nowrap' }}>{label}</Text>
-  }
-  if (trader?.icon) {
-    return (
-      <img
-        src={trader.icon}
-        alt={trader.name}
-        title={trader.name}
-        style={{ width: size, height: size, borderRadius: 4, objectFit: 'cover' }}
-      />
-    )
-  }
-  return <Text type="secondary">{source}</Text>
+          )}
+        </div>
+        <Text style={{ fontSize: 11, lineHeight: 1.2, textAlign: small ? undefined : 'center' }}>{label}</Text>
+      </div>
+    </BarterTooltip>
+  )
 }
 
 const shortNameOverlayStyle = (token: GlobalToken): CSSProperties => ({
@@ -231,7 +220,6 @@ export function ItemRow({ item, hidePrice = false, compactMode = false, fromPres
     }
   }
   const truncateStyle = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' as const }
-  const unknownLabel = t('ui.unknown')
   const isLocked = lockedIds?.includes(item.id) ?? false
   const isExcluded = excludedIds?.includes(item.id) ?? false
   const hasActions = !!(onToggleLock || onToggleExclude)
@@ -293,7 +281,7 @@ export function ItemRow({ item, hidePrice = false, compactMode = false, fromPres
              </div>
            </div>
            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, paddingLeft: hasActions ? 34 : 0 }}>
-             <TraderIcon source={item.source} unknownLabel={unknownLabel} compact barterRequirements={item.barter_requirements} />
+             <TraderIcon source={item.source} traderLevel={item.trader_level} compact barterRequirements={item.barter_requirements} />
              {!hidePrice && <PriceText item={item} />}
            </div>
         </div>
@@ -311,8 +299,8 @@ export function ItemRow({ item, hidePrice = false, compactMode = false, fromPres
           </div>
           <ItemStats item={item} />
         </div>
-        <div style={{ width: 80, textAlign: 'left', flexShrink: 0 }}>
-          <TraderIcon source={item.source} unknownLabel={unknownLabel} compact barterRequirements={item.barter_requirements} />
+        <div style={{ width: 110, textAlign: 'left', flexShrink: 0 }}>
+          <TraderIcon source={item.source} traderLevel={item.trader_level} compact barterRequirements={item.barter_requirements} />
         </div>
         {!hidePrice && <div style={{ minWidth: 70, textAlign: 'right', flexShrink: 0 }}><PriceText item={item} style={{ fontSize: 13 }} /></div>}
       </div>
@@ -356,8 +344,8 @@ export function ItemRow({ item, hidePrice = false, compactMode = false, fromPres
           <ItemStats item={item} full />
 
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', marginTop: 4, gap: 4 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-               <TraderIcon source={item.source} unknownLabel={unknownLabel} size={20} barterRequirements={item.barter_requirements} />
+            <div style={{ display: 'flex', alignItems: 'center', columnGap: 6, rowGap: 2, flexWrap: 'wrap', flex: 1, minWidth: 0 }}>
+               <TraderIcon source={item.source} traderLevel={item.trader_level} size={20} barterRequirements={item.barter_requirements} />
                <Text type="secondary" style={{ fontSize: 11, wordBreak: 'break-word' }} title={item.handbook_categories?.length ? item.handbook_categories.toReversed().join(' > ') : item.category}>{item.handbook_categories?.[0] ?? item.category?.split(/->|>|\//).pop()?.trim()}</Text>
             </div>
             {item.weight ? <Text type="secondary" style={{ fontSize: 11, whiteSpace: 'nowrap' }}>{item.weight.toFixed(2)} {t('ui.weight_unit')}</Text> : null}
@@ -389,8 +377,8 @@ export function ItemRow({ item, hidePrice = false, compactMode = false, fromPres
         <ItemStats item={item} full style={{ marginTop: 4 }} />
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexShrink: 0 }}>
-        <div style={{ width: 64, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-          <TraderIcon source={item.source} unknownLabel={unknownLabel} barterRequirements={item.barter_requirements} />
+        <div style={{ width: 92, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+          <TraderIcon source={item.source} traderLevel={item.trader_level} barterRequirements={item.barter_requirements} />
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6, minWidth: 80, flexShrink: 0 }}>
           {!hidePrice && <PriceText item={item} style={{ fontSize: 14 }} />}

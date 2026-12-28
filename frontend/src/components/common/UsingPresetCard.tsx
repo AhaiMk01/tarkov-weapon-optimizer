@@ -50,7 +50,6 @@ export function UsingPresetCard({ preset, retainedItems, usage, compactMode, vie
       messageApi.success(successMsg)
     }
   }
-  const unknown = t('ui.unknown')
   const tooltipContent = <PresetTooltipContent preset={preset} />
   // The naked receiver is the base that is not a factory preset; its id is the receiver's own.
   const isFactoryPreset = preset.id !== preset.receiver_id
@@ -88,7 +87,7 @@ export function UsingPresetCard({ preset, retainedItems, usage, compactMode, vie
             </FocusTooltip>
           ) : (
             <>
-              <TraderIcon source={preset.source} unknownLabel={unknown} barterRequirements={preset.barter_requirements} />
+              <TraderIcon source={preset.source} traderLevel={preset.trader_level} barterRequirements={preset.barter_requirements} />
               <Tag color="gold" style={{ margin: 0, fontWeight: 600 }}>₽{preset.price.toLocaleString()}</Tag>
             </>
           )}

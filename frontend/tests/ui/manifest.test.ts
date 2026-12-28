@@ -26,12 +26,12 @@ const paramsOf = (lookup: ItemLookup, extra: Partial<SolveParams> = {}): SolvePa
 const provenance = (): ItemLookup => lookupOf(
   gun(WEAPON, {
     slots: [slot('s1', ['a']), slot('s2', ['a']), slot('s3', ['b']), slot('s4', ['c'])],
-    presets: [{ id: 'pre', items: [{ itemId: 'a', count: 1 }], offers: [trader('prapor', 1, 1000)] }],
+    presets: [{ id: 'pre', items: [{ itemId: 'a', count: 1 }], offers: [trader('prapor', 2, 1000)] }],
     offers: [trader('prapor', 1, 5000)],
   }),
   ['a', mod('a', { ergo: 5, weight: 0.5, offers: [trader('prapor', 1, 100)] })],
   ['b', mod('b', { ergo: 4, weight: 0.25, offers: [trader('skier', 1, 250)] })],
-  ['c', mod('c', { ergo: 3, weight: 0.125, offers: [trader('mechanic', 1, 300)] })],
+  ['c', mod('c', { ergo: 3, weight: 0.125, offers: [trader('mechanic', 3, 300)] })],
 );
 
 async function provenanceBuild(): Promise<OptimizeResponse> {
@@ -87,11 +87,11 @@ test('the shopping list reflects per-occurrence provenance and its lines add up 
   const response = await provenanceBuild();
   const lines = shoppingListLines(response, LABELS);
   assert.deepEqual(lines, [
-    `pre — base — ₽${(1000).toLocaleString()}`,
+    `pre — base — Prapor LL2 — ₽${(1000).toLocaleString()}`,
     'a — from preset',
-    `a — Prapor — ₽${(100).toLocaleString()}`,
+    `a — Prapor LL1 — ₽${(100).toLocaleString()}`,
     'b — owned',
-    `c — Mechanic — ₽${(300).toLocaleString()}`,
+    `c — Mechanic LL3 — ₽${(300).toLocaleString()}`,
   ], 'the preset copy, the bought copy, the owned part and the bought part are four different lines, even for one template');
   assert.equal(manifestSpend(response), 1400);
   assert.equal(manifestSpend(response), response.final_stats?.total_price, 'the manifest spend equals the validator\'s exact spend');
@@ -106,7 +106,7 @@ test('copies of one template with one provenance are counted on a line (×n) wit
   assert.equal(response.status, 'optimal', response.reason ?? `status is ${String(response.status)}`);
   assert.deepEqual(response.selected_item_ids, ['a', 'a', 'a']);
   const lines = shoppingListLines(response, LABELS);
-  assert.deepEqual(lines, [`gun — base — ₽${(5000).toLocaleString()}`, 'a — owned', `a ×2 — Prapor — ₽${(200).toLocaleString()}`]);
+  assert.deepEqual(lines, [`gun — base — Prapor LL1 — ₽${(5000).toLocaleString()}`, 'a — owned', `a ×2 — Prapor LL1 — ₽${(200).toLocaleString()}`]);
   assert.equal(manifestSpend(response), 5200);
   assert.equal(manifestSpend(response), response.final_stats?.total_price);
 });
@@ -114,7 +114,7 @@ test('copies of one template with one provenance are counted on a line (×n) wit
 test('a barter lot is charged once, on its first unit: the rider unit is listed at no charge and the spend still adds up', async () => {
   const lookup = lookupOf(
     gun(WEAPON, { slots: [slot('s1', ['a']), slot('s2', ['a']), slot('s3', ['a'])], offers: [trader('prapor', 1, 5000)] }),
-    ['a', mod('a', { ergo: 5, offers: [barter('mechanic', 1, 600, false, 2)] })],
+    ['a', mod('a', { ergo: 5, offers: [barter('mechanic', 4, 600, false, 2)] })],
   );
   const response = await solve(paramsOf(lookup, { barterAvailable: true }));
   assert.equal(response.status, 'optimal', response.reason ?? `status is ${String(response.status)}`);
@@ -123,7 +123,7 @@ test('a barter lot is charged once, on its first unit: the rider unit is listed 
   assert.equal(manifestSpend(response), response.final_stats?.total_price);
   const lines = shoppingListLines(response, LABELS);
   assert.equal(lines.length, 2);
-  assert.equal(lines[1], `a ×3 — Mechanic (barter) — ₽${(1200).toLocaleString()}`);
+  assert.equal(lines[1], `a ×3 — Mechanic LL4 (barter) — ₽${(1200).toLocaleString()}`);
 });
 
 test('a gun nobody sells is the player’s own: the base line has no price, it is never a purchase, and the spend is the parts only', async () => {
@@ -138,7 +138,7 @@ test('a gun nobody sells is the player’s own: the base line has no price, it i
   assert.equal(response.selected_preset?.price, 0);
   assert.equal(response.selected_preset?.source, undefined, 'no seller');
   assert.equal(response.selected_preset?.purchase_label, undefined);
-  assert.deepEqual(shoppingListLines(response, LABELS), ['gun — your own', `a — Prapor — ₽${(100).toLocaleString()}`]);
+  assert.deepEqual(shoppingListLines(response, LABELS), ['gun — your own', `a — Prapor LL1 — ₽${(100).toLocaleString()}`]);
   assert.equal(manifestSpend(response), 100);
   assert.equal(manifestSpend(response), response.final_stats?.total_price);
   // a bought base is still a priced base line
@@ -146,10 +146,29 @@ test('a gun nobody sells is the player’s own: the base line has no price, it i
   assert.deepEqual(bought.selected_preset?.acquisition, { source: 'offer' });
 });
 
+test('the loyalty level is the one of the offer bought, not of the trader\'s cheapest listing, and copies bought at different levels are different lines', async () => {
+  const offers = [trader('prapor', 4, 100), trader('prapor', 2, 150), { ...trader('prapor', 1, 900), source: 'fleaMarket', trader_level: null }];
+  const lookup = lookupOf(gun(WEAPON, { slots: [slot('s1', ['a'])], offers: [trader('mechanic', 3, 4000), trader('prapor', 1, 5000)] }), ['a', mod('a', { ergo: 5, offers })]);
+  const traderLevels = { prapor: 2, mechanic: 2 } as SolveParams['traderLevels'];
+  const response = await solve(paramsOf(lookup, { traderLevels }));
+  assert.equal(response.status, 'optimal', response.reason ?? `status is ${String(response.status)}`);
+  assert.deepEqual(shoppingListLines(response, LABELS), [`gun — base — Prapor LL1 — ₽${(5000).toLocaleString()}`, `a — Prapor LL2 — ₽${(150).toLocaleString()}`]);
+
+  const copy = response.selected_items[0];
+  const mixed = shoppingListLines({ selected_items: [copy, { ...copy, trader_level: 3 }] }, LABELS);
+  assert.deepEqual(mixed, [`a — Prapor LL2 — ₽${(150).toLocaleString()}`, `a — Prapor LL3 — ₽${(150).toLocaleString()}`]);
+
+  const flea = await solve(paramsOf(lookup, { traderLevels: { prapor: 1, mechanic: 1 } as SolveParams['traderLevels'] }));
+  assert.equal(flea.status, 'optimal', flea.reason ?? `status is ${String(flea.status)}`);
+  assert.equal(shoppingListLines(flea, LABELS)[1], `a — Flea Market — ₽${(900).toLocaleString()}`, 'the flea market has no loyalty level');
+});
+
 test('seller labels: the flea market, a trader and a barter name their source; an unknown source says so', () => {
   assert.equal(sellerLabelOf('fleaMarket', LABELS), 'Flea Market');
   assert.equal(sellerLabelOf('prapor', LABELS), 'Prapor');
+  assert.equal(sellerLabelOf('prapor', LABELS, 4), 'Prapor LL4');
   assert.equal(sellerLabelOf('barter:mechanic', LABELS), 'Mechanic (barter)');
+  assert.equal(sellerLabelOf('barter:mechanic', LABELS, 2), 'Mechanic LL2 (barter)');
   assert.equal(sellerLabelOf(null, LABELS), 'unknown');
   assert.equal(sellerLabelOf('', LABELS), 'unknown');
 });

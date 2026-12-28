@@ -61,6 +61,8 @@ export interface ItemDetail {
   price: number;
   icon?: string;
   source?: string;
+  /** The loyalty level `source` asks for; absent for the flea market and for parts that are not bought. */
+  trader_level?: number;
   /** When false, the API lists no trader or flea offer for the part: it can only be supplied by the base preset or by owned stock (see `acquisition`). */
   purchasable?: boolean;
   /** BSG reference value of a part that has no offer (informational only: it never enters a spend). */
@@ -91,6 +93,8 @@ export interface PresetDetail {
   icon?: string;
   /** API source key for the offer used (e.g. trader id, fleaMarket) */
   source?: string;
+  /** The loyalty level `source` asks for; absent for the flea market and for an owned receiver. */
+  trader_level?: number;
   /** Human-readable seller for the preset price (e.g. "Prapor", "Flea Market") */
   purchase_label?: string;
   barter_requirements?: Array<{ name: string; count: number; unit_price: number; icon?: string }>;
