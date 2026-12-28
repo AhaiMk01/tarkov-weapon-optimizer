@@ -54,6 +54,7 @@ export const HIGHS_OPTION_TYPES = {
   log_to_console: 'bool',
   mip_detect_symmetry: 'bool',
   mip_allow_restart: 'bool',
+  mip_find_analytic_centre: 'bool',
   solve_relaxation: 'bool',
   allow_unbounded_or_infeasible: 'bool',
 } as const satisfies Record<string, HighsOptionType>;

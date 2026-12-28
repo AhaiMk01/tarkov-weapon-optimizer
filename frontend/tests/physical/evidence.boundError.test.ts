@@ -15,6 +15,7 @@ import {
   NATIVE_FEASIBILITY_TOLERANCE, NATIVE_INTEGRALITY_TOLERANCE, NATIVE_SMALL_MATRIX_VALUE, nativeSolve, nativeSolveOptions, type SolveFn,
 } from '../../src/solver/physical/nativeSolve';
 import { EMPTY_MODEL_PROOF, HIGHS_LARGE_MATRIX_VALUE, upperBoundOf } from '../../src/solver/physical/proof';
+import { solveFast } from '../../src/solver/physical/solveFast';
 import { BOUND_SANITY_RELATIVE, PRECISE_RANDOM_SEEDS, solvePrecise, type PreciseResult } from '../../src/solver/physical/solvePrecise';
 import type { ItemLookup, SolveParams } from '../../src/solver/types';
 import { gun, gunWith, lookupOf, mod, modWith, slot, WEAPON } from './lpFixtures';
@@ -172,6 +173,19 @@ test('item 6, the matrix thresholds production declares are the ones HiGHS holds
   const result = await nativeSolve('Maximize\n obj: x\nSubject To\n c: x <= 1\nEnd\n', { ...nativeSolveOptions(1e-9), presolve: 'off' });
   assert.equal(result.effectiveOptions.small_matrix_value, NATIVE_SMALL_MATRIX_VALUE);
   assert.equal(result.effectiveOptions.large_matrix_value, HIGHS_LARGE_MATRIX_VALUE);
+});
+
+test('no production solve computes the analytic centre: HiGHS holds the switch off on every solve of a Precise and a Fast request', async () => {
+  for (const solveRequest of [solvePrecise, solveFast]) {
+    const seen: unknown[] = [];
+    const spy: SolveFn = async (text, options, extras) => {
+      const result = await nativeSolve(text, options, extras);
+      seen.push(result.effectiveOptions.mip_find_analytic_centre);
+      return result;
+    };
+    await solveRequest({ params: paramsOf(choiceLookup(10, 25), { useTrueErgo: true }), deadline: performance.now() + 60_000, solve: spy });
+    assert.ok(seen.length > 0 && seen.every(value => value === false), `${solveRequest.name}: ${seen.join(',')}`);
+  }
 });
 
 test('item 6, defence in depth: the gate requires integrality exactly 1e-7, so a solve at the defect-prone 1e-9 is not qualified (owner, 2026-10-12)', async () => {
