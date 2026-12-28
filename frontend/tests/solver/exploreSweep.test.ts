@@ -531,18 +531,12 @@ test('the generated sweep reproduces the pre-cutover target sequence for all thr
   }
 });
 
-test('the endpoints are the first two scheduled targets with the pre-cutover weights; steps use the augmentation weights', () => {
-  const TB = 0.0001;
-  const w = (t: SweepTarget) => [t.weights.ergoWeight, t.weights.recoilWeight, t.weights.priceWeight];
-  const price = buildSweepSchedule(sweepRequest('price', { minErgonomics: 25 }));
-  assert.deepEqual(price.targets.map(w), [[TB, 1, TB], [1, TB, TB]]);
-  assert.deepEqual(price.targets.map(t => t.target_value), [25, 100], 'ends of the ergonomics axis the endpoints solve for');
-  const recoil = buildSweepSchedule(sweepRequest('recoil'));
-  assert.deepEqual(recoil.targets.map(w), [[TB, TB, 1], [1, TB, TB]]);
-  const ergo = buildSweepSchedule(sweepRequest('ergo', { maxRecoilV: 90 }));
-  assert.deepEqual(ergo.targets.map(w), [[TB, 1, TB], [TB, TB, 1]]);
-  assert.deepEqual(ergo.targets.map(t => t.target_value), [0, 90], 'the recoil axis: from 0 to the user maximum');
-  assert.deepEqual(buildSweepSchedule(sweepRequest('ergo')).targets.map(t => t.target_value), [0, 100], 'or to the naked recoil');
+test('the endpoints are the first two scheduled targets and aim at the ends of the swept axis', () => {
+  const values = (ignore: ExploreRunRequest['ignore'], extra: SweepExtra = {}) => buildSweepSchedule(sweepRequest(ignore, extra)).targets.map(t => t.target_value);
+  assert.deepEqual(values('price', { minErgonomics: 25 }), [25, 100], 'the ergonomics axis: from the user minimum to 100');
+  assert.deepEqual(values('recoil'), [0, 100]);
+  assert.deepEqual(values('ergo', { maxRecoilV: 90 }), [0, 90], 'the recoil axis: from 0 to the user maximum');
+  assert.deepEqual(values('ergo'), [0, 100], 'or to the naked recoil');
 });
 
 test('a request that cannot be swept builds an empty schedule, which runExplore reports as invalid without a solve', async () => {
@@ -639,6 +633,72 @@ test('end to end on the real Precise solver: every target a certified optimum, a
       assert.equal(v.ok, true, JSON.stringify(v.violations));
     }
   }
+});
+
+// One required slot. In every case `best` and `tied` share the best value of the endpoint's own axis and the best value of the other displayed axis, and
+// `tied` is worse on the ignored one. `tempting` is a little worse on the other displayed axis and far better on the ignored one.
+type Part = { ergo: number; recoil: number; price: number };
+const ENDPOINT_CASES: { ignore: ExploreRunRequest['ignore']; endpoint: 0 | 1; name: string; best: Part; tied: Part; tempting: Part }[] = [
+  { ignore: 'price', endpoint: 0, name: 'min recoil, then ergonomics',
+    best: { ergo: 10, recoil: -0.1, price: 900_000 }, tied: { ergo: 10, recoil: -0.1, price: 950_000 }, tempting: { ergo: 9, recoil: -0.1, price: 10_000 } },
+  { ignore: 'price', endpoint: 1, name: 'max ergonomics, then recoil',
+    best: { ergo: 10, recoil: -0.051, price: 900_000 }, tied: { ergo: 10, recoil: -0.051, price: 950_000 }, tempting: { ergo: 10, recoil: -0.05, price: 10_000 } },
+  { ignore: 'recoil', endpoint: 0, name: 'min price, then ergonomics',
+    best: { ergo: 10, recoil: 0, price: 10_000 }, tied: { ergo: 10, recoil: 0.1, price: 10_000 }, tempting: { ergo: 9, recoil: -0.2, price: 10_000 } },
+  { ignore: 'recoil', endpoint: 1, name: 'max ergonomics, then price',
+    best: { ergo: 10, recoil: 0, price: 20_000 }, tied: { ergo: 10, recoil: 0.1, price: 20_000 }, tempting: { ergo: 10, recoil: -0.2, price: 21_000 } },
+  { ignore: 'ergo', endpoint: 0, name: 'min recoil, then price',
+    best: { ergo: 0, recoil: -0.1, price: 20_000 }, tied: { ergo: -10, recoil: -0.1, price: 20_000 }, tempting: { ergo: 40, recoil: -0.1, price: 21_000 } },
+  { ignore: 'ergo', endpoint: 1, name: 'min price, then recoil',
+    best: { ergo: 0, recoil: -0.051, price: 10_000 }, tied: { ergo: -10, recoil: -0.051, price: 10_000 }, tempting: { ergo: 40, recoil: -0.05, price: 10_000 } },
+];
+
+for (const c of ENDPOINT_CASES) {
+  test(`end to end, ${c.ignore} ignored: the endpoint "${c.name}" gives nothing on a displayed axis for the ignored one, which only decides ties`, async () => {
+    const part = (id: string, p: Part): [string, ReturnType<typeof modWith>] => [id, modWith(id, { ergo: p.ergo, recoil: p.recoil, offers: [trader('prapor', 1, p.price)] })];
+    const itemLookup = lookupOf(
+      gunWith(WEAPON, { ergo: 40, recoilV: 100, recoilH: 50, slots: [slot('grip', ['tempting', 'tied', 'best'], true)] }),
+      part('best', c.best), part('tied', c.tied), part('tempting', c.tempting),
+    );
+    for (const preciseMode of [true, false]) {
+      const params = exploreRunRequest({ weaponId: WEAPON, itemLookup, compatibilityMap: buildCompatibilityMap(WEAPON, itemLookup), preciseMode }, c.ignore);
+      const target = buildSweepSchedule(params).targets[c.endpoint];
+      const r = await realOptimize(paramsOfTarget(params, target), real());
+      assert.deepEqual(r.selected_item_ids, ['best'], preciseMode ? 'Precise' : 'Fast');
+    }
+  });
+}
+
+test('Fast solves a weight as small as the ignored one of a curve: the solver keeps the term, finishes, and ties go to the better build on that axis', async () => {
+  const itemLookup = lookupOf(
+    gunWith(WEAPON, { ergo: 40, recoilV: 100, recoilH: 50, slots: [slot('grip', ['dear', 'cheap'], true), slot('stock', ['s1', 's2'])] }),
+    ['dear', modWith('dear', { ergo: 10, recoil: -0.1, offers: [trader('prapor', 1, 900_000)] })],
+    ['cheap', modWith('cheap', { ergo: 10, recoil: -0.1, offers: [trader('prapor', 1, 100_000)] })],
+    ['s1', modWith('s1', { ergo: 3, recoil: -0.1, offers: [trader('prapor', 1, 300)] })],
+    ['s2', modWith('s2', { ergo: 12, recoil: 0, offers: [trader('prapor', 1, 1500)] })],
+  );
+  const base: SolveParams = { weaponId: WEAPON, itemLookup, compatibilityMap: buildCompatibilityMap(WEAPON, itemLookup), preciseMode: false, objectiveTolerance: 1e-5 };
+  for (const useTrueErgo of [false, true]) {
+    for (const priceWeight of [1e-6, 1e-8]) {
+      const r = await solve({ ...base, useTrueErgo, ergoWeight: 1e-4, recoilWeight: 1, priceWeight });
+      assert.equal(r.status, 'optimal', `price weight ${priceWeight}, TrueErgo ${useTrueErgo}: ${r.reason}`);
+      assert.deepEqual([...r.selected_item_ids].sort(), ['cheap', 's1']);
+    }
+  }
+});
+
+test('end to end, price ignored: of the builds that tie on recoil a step takes the one with more ergonomics, whatever it costs', async () => {
+  const offer = (price: number) => ({ offers: [trader('prapor', 1, price)] });
+  const itemLookup = lookupOf(
+    gunWith(WEAPON, { ergo: 40, recoilV: 100, recoilH: 50, slots: [slot('grip', ['low', 'cheap', 'better', 'high'], true)] }),
+    ['low', modWith('low', { ergo: 0, recoil: -0.2, ...offer(1000) })],
+    ['cheap', modWith('cheap', { ergo: 20, recoil: -0.1, ...offer(1000) })],
+    ['better', modWith('better', { ergo: 21, recoil: -0.1, ...offer(400_000) })],
+    ['high', modWith('high', { ergo: 40, recoil: 0, ...offer(1000) })],
+  );
+  const params = exploreRunRequest({ weaponId: WEAPON, itemLookup, compatibilityMap: buildCompatibilityMap(WEAPON, itemLookup), preciseMode: true }, 'price');
+  const r = await runExplore(params, buildSweepSchedule(params), real(), realOptimize);
+  assert.deepEqual(r.points.map(p => [p.ergo, p.recoil_v]), [[40, 80], [61, 90], [80, 100]]);
 });
 
 test('a grid value that rounds to just below the end of the range is the end: no extra step repeats the endpoint', async () => {

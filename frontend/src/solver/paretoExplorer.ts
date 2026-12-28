@@ -7,7 +7,9 @@
  *   ignore    endpoint low      endpoint high     steps (a lower bound on / an upper bound on)
  *   price     min recoil        max ergonomics    minErgonomics = e   (ergonomics axis; minimize recoil)
  *   recoil    min price         max ergonomics    minErgonomics = e   (ergonomics axis; minimize price)
- *   ergo      min recoil        min price         maxRecoilV = r      (recoil axis; maximize ergonomics)
+ *   ergo      min recoil        min price         maxRecoilV = r      (recoil axis; minimize price)
+ *
+ * Builds that tie on the axis a target solves for are told apart by the other displayed axis, and only then by the ignored one ({@link IGNORED_WEIGHT}).
  *
  * The two endpoints are the first two scheduled targets. After both have returned, the range between their achieved values is divided into steps
  * of `max(1, range / max(steps, 10))` (recoil axis: `range / max(steps, 10)`), and each step target is generated from the achieved value of the
@@ -42,9 +44,15 @@ export function exploreRunRequest(base: SolveParams, ignore: ExploreAxis, steps?
   };
 }
 
-// Tiny tiebreaker on the secondary weights: the pre-cutover sweep weights, kept so the generated targets are unchanged. Must be small enough not
-// to collapse the Pareto frontier.
-const TB = 0.0001;
+/** The other displayed axis at an endpoint: decides between builds that tie on the endpoint's own axis. Small enough not to collapse the frontier. */
+const TB = 1e-4;
+/**
+ * The ignored axis, on every target: decides only between builds that tie on both displayed axes. The objective counts 1,000 roubles as much as one point of
+ * ergonomics or 0.1% of recoil, so at equal small weights ({@link TB} on both, up to v3.6.8) 10,000 roubles weighed as much as 1% of recoil, and M4A1 at 100 ergonomics
+ * came back with 69.5 recoil instead of 60.1. At this weight 10 million roubles weigh as much as 0.1% of recoil does at an endpoint. At 1e-9 the solver
+ * missed some of those ties (`docs/stage3/explore-endpoint-weights.md`).
+ */
+const IGNORED_WEIGHT = 1e-8;
 type Weights = SweepTarget['weights'];
 
 /**
@@ -53,9 +61,12 @@ type Weights = SweepTarget['weights'];
  * rounding and far below the spacing of real builds (0.01 or more), so it never lets in a build beyond the grid value.
  */
 const STEP_SLACK = 1e-9;
-const RECOIL_WEIGHTS: Weights = { ergoWeight: TB, recoilWeight: 1, priceWeight: TB };
-const ERGO_WEIGHTS: Weights = { ergoWeight: 1, recoilWeight: TB, priceWeight: TB };
-const PRICE_WEIGHTS: Weights = { ergoWeight: TB, recoilWeight: TB, priceWeight: 1 };
+
+/** The weights of the endpoint that is the best build on `axis`, with `ignore` the axis the curve does not show. */
+function endpointWeights(axis: ExploreAxis, ignore: ExploreAxis): Weights {
+  const weight = (a: ExploreAxis): number => (a === axis ? 1 : a === ignore ? IGNORED_WEIGHT : TB);
+  return { ergoWeight: weight('ergo'), recoilWeight: weight('recoil'), priceWeight: weight('price') };
+}
 
 const isAxis = (ignore: unknown): ignore is ExploreAxis => ignore === 'price' || ignore === 'recoil' || ignore === 'ergo';
 
@@ -79,11 +90,11 @@ export function buildSweepSchedule(request: ExploreRunRequest): SweepSchedule {
   const nakedRecoilV = Number.isFinite(weapon.stats.naked_recoil_v) ? weapon.stats.naked_recoil_v : 0;
 
   const ergoAxis = ignore !== 'ergo';
-  const low = ignore === 'price' ? RECOIL_WEIGHTS : ignore === 'recoil' ? PRICE_WEIGHTS : RECOIL_WEIGHTS;
-  const high = ignore === 'ergo' ? PRICE_WEIGHTS : ERGO_WEIGHTS;
-  const step: Weights = ignore === 'price' ? { ergoWeight: 0.01, recoilWeight: 1, priceWeight: TB }
-    : ignore === 'recoil' ? { ergoWeight: 0.01, recoilWeight: TB, priceWeight: 1 }
-      : { ergoWeight: TB, recoilWeight: 0.01, priceWeight: 1 };
+  const low = endpointWeights(ignore === 'recoil' ? 'price' : 'recoil', ignore);
+  const high = endpointWeights(ignore === 'ergo' ? 'price' : 'ergo', ignore);
+  const step: Weights = ignore === 'price' ? { ergoWeight: 0.01, recoilWeight: 1, priceWeight: IGNORED_WEIGHT }
+    : ignore === 'recoil' ? { ergoWeight: 0.01, recoilWeight: IGNORED_WEIGHT, priceWeight: 1 }
+      : { ergoWeight: IGNORED_WEIGHT, recoilWeight: 0.01, priceWeight: 1 };
   const stepOverrides = (value: number): Partial<SolveParams> => (ergoAxis ? { minErgonomics: value - STEP_SLACK } : { minErgonomics, maxRecoilV: value + STEP_SLACK });
   /** The swept-axis value a witness achieves. */
   const axisValue = (s: NonNullable<ReturnType<typeof witnessStats>>): number => (ergoAxis ? s.ergonomics : s.recoil_vertical);

@@ -289,7 +289,7 @@ export async function solveFast(context: FastContext): Promise<FastResult> {
   const maxRejections = context.maxRejections ?? MAX_FAST_REJECTIONS;
   const relaxEdges = context.edgeIntegrality !== 'integer';
   /**
-   * A weighted TED request groups its slots only at the default tolerance. With very uneven weights (Explore: 1e-4 / 1 / 1e-4) HiGHS reports a wrong
+   * A weighted TED request groups its slots only at the default tolerance. With very uneven weights (1e-4 / 1 / 1e-4, Explore's up to v3.6.8) HiGHS reports a wrong
    * optimum on the grouped text more often: 17 of 96 seeded solves against 1 of 96 ungrouped, by up to 4e-4. That is far below the default TED
    * tolerance and above the 1e-5 Explore asks for (`docs/stage3/fast-grouped-slots.md`).
    */
