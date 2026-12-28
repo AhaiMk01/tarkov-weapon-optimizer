@@ -86,9 +86,10 @@ import type { PhysicalBlueprint } from './blueprint';
 import { computeActiveBounds, type ActiveBounds } from './bounds';
 import type { AccessibleBase, SubproblemDomain } from './domain';
 import { PhysicalModelError } from './errors';
+import { conflictCliquesOf } from './exclusions';
 import { appendCuts, type DecisionColumn, type IntegerNoGood } from './fastCut';
 import { LpWriter, mergeTerms, type RowSense } from './lpText';
-import { countName, edgeName, groupedSlotsOf, type GroupedSlots } from './groupedSlots';
+import { countName, edgeName, groupedSlotsOf, type GroupedForm, type GroupedSlots } from './groupedSlots';
 import { iAdd, iScale, nextDown, nextUp, sumEnclosure, type Interval } from './numeric';
 import {
   EMPTY_MODEL_PROOF, chooseAxisScale, differenceEnclosure, gearEnclosure, gearFactor, moaFallbackRow, moaReplacementRow, paddedRhs, planObjective, ratEnclosure, rowProof,
@@ -240,8 +241,9 @@ export interface FastModel {
    * The smaller slot-flow formulation and its lift back to the original decision columns, when the slots group: for a certified model, or a Fast
    * Tchebycheff or TED request; else null.
    * It has the same optimum value, but HiGHS may return a different tied build: a caller that depends on WHICH optimum it gets must not use it.
+   * The `tight` form is faster and has the same integer points; the default is the plain one.
    */
-  groupedSlotRelaxation(): { text: string; expand: GroupedSlots['expand'] } | null;
+  groupedSlotRelaxation(form?: GroupedForm): { text: string; expand: GroupedSlots['expand'] } | null;
   readonly edges: readonly FastEdge[];
   /** Name of the template-count column of an active template, or null. */
   count(t: number): string | null;
@@ -798,8 +800,10 @@ class FastSpecializer {
   private emitConflicts(): void {
     const { bp, graph } = this;
     // Template conflicts by presence. The pairs are covered by cliques of the conflict graph (a set of templates that pairwise conflict: at most one is
-    // present), written as one row each: the same feasible set as one row per pair, a tighter LP, and about 40% faster on the M4A1 family.
-    cliqueCover(bp.templateConflictPairs, graph.active).forEach((clique, k) => {
+    // present), written as one row each: the same feasible set as one row per pair, a tighter LP, and about 40% faster on the M4A1 family. The tight
+    // form also merges what the slots exclude (`exclusions.ts`): fewer rows and a tighter LP again, with the same integer points.
+    const cliques = this.groups?.form === 'tight' ? conflictCliquesOf(bp, graph) : cliqueCover(bp.templateConflictPairs, graph.active);
+    cliques.forEach((clique, k) => {
       this.emit(`tconf_${k}`, clique.map(t => [this.presenceOf(t), 1] as [string, number]), '<=', 1, `conflict clique ${clique.map(t => bp.templateIds[t]).join('/')}`);
     });
     const slotByRaw = new Map<number, TemplateSlot>();
@@ -1486,7 +1490,7 @@ export function specializeFast(
   const w = specializer.w;
   const lpBase = w.toString();
   let relaxedEdgesText: string | undefined;
-  let grouped: ReturnType<FastModel['groupedSlotRelaxation']> | undefined;
+  const grouped: Partial<Record<GroupedForm, ReturnType<FastModel['groupedSlotRelaxation']>>> = {};
   const proved = specializer.contradictionDetails.length > 0;
   const tedMode = resolved.useTrueErgo || resolved.preventOverswing;
   const penalty = specializer.penalty;
@@ -1499,15 +1503,15 @@ export function specializeFast(
     provedEmpty: proved ? { source: 'request', reasons: specializer.contradictionDetails } : null,
     lp: (cuts = []) => appendCuts(lpBase, cuts),
     lpRelaxedEdges: () => (relaxedEdgesText ??= w.toStringRelaxing(new Set(specializer.edges.map(edge => edge.column)))),
-    groupedSlotRelaxation: () => {
+    groupedSlotRelaxation: (form = 'plain') => {
       if (proved || (!resolved.certified && resolved.tchebycheff === null && !tedMode)) return null;
-      if (grouped !== undefined) return grouped;
-      const groups = groupedSlotsOf(blueprint, graph);
-      if (!groups) return (grouped = null);
+      const known = grouped[form];
+      if (known !== undefined) return known;
+      const groups = groupedSlotsOf(blueprint, graph, form);
+      if (!groups) return (grouped[form] = null);
       const projected = new FastSpecializer(blueprint, domain, graph, resolved, bounds, node, groups);
       projected.build();
-      grouped = { text: projected.w.toString(), expand: groups.expand };
-      return grouped;
+      return (grouped[form] = { text: projected.w.toString(), expand: groups.expand });
     },
     edges: specializer.edges,
     count: t => (t > 0 && t < graph.templateCount && graph.active[t] ? countName(t) : null),

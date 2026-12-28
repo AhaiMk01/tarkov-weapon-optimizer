@@ -374,7 +374,7 @@ export async function solveFast(context: FastContext): Promise<FastResult> {
   type RelaxedTry = NodeEvaluation<FastVerifiedBuild> | { rejected: BoundEvidence | null } | null;
   const tryRelaxedEdges = async (model: FastModel): Promise<RelaxedTry> => {
     if (model.edges.length === 0) return null;
-    const grouped = groupSlots ? model.groupedSlotRelaxation() : null;
+    const grouped = groupSlots ? model.groupedSlotRelaxation('tight') : null;
     const outcome = await solveText(grouped?.text ?? model.lpRelaxedEdges());
     summary.relaxedEdgeSolves++;
     if (outcome.kind === 'unresolved') {
