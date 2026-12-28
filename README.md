@@ -2,6 +2,10 @@
 
 [English](README.md) | [中文](README_ZH.md) | [Español](README_ES.md)
 
+[![Open Web App](https://img.shields.io/badge/Open%20Web%20App-ahaimk01.github.io-2ea44f?style=for-the-badge)](https://ahaimk01.github.io/tarkov-weapon-optimizer/)
+
+**Live site:** https://ahaimk01.github.io/tarkov-weapon-optimizer/
+
 A client-side weapon build optimizer for Escape from Tarkov. It runs entirely in your browser, using WebAssembly and the HiGHS solver to find the mathematically optimal set of modifications for a weapon given your priorities and constraints.
 
 There is no backend. Everything, including the heavy optimization math, runs locally via WASM.

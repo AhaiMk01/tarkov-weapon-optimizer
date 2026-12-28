@@ -2,6 +2,10 @@
 
 [Inglés](README.md) | [中文](README_ZH.md) | [Español](README_ES.md)
 
+[![Abrir aplicación web](https://img.shields.io/badge/Abrir%20Web-ahaimk01.github.io-2ea44f?style=for-the-badge)](https://ahaimk01.github.io/tarkov-weapon-optimizer/)
+
+**Sitio en línea:** https://ahaimk01.github.io/tarkov-weapon-optimizer/
+
 Un optimizador de configuraciones de armas del lado del cliente para Escape from Tarkov. Se ejecuta por completo en tu navegador, usando WebAssembly y el solucionador HiGHS para encontrar el conjunto de modificaciones matemáticamente óptimo de un arma según tus prioridades y restricciones.
 
 No hay servidor backend. Todo, incluida la parte más pesada del cálculo, se ejecuta localmente a través de WASM.
