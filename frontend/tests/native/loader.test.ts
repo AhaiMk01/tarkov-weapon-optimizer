@@ -53,17 +53,38 @@ test('the pure-JS SHA-256 fallback agrees with the platform digest and the publi
   assert.equal(sha256HexSync(million), 'cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0');
 });
 
+test('browser: two builds are fetched from different URLs, so a browser that cached the previous files cannot serve them for the new build', async t => {
+  const g = globalThis as { WorkerGlobalScope?: unknown };
+  g.WorkerGlobalScope = {};
+  t.after(() => { delete g.WorkerGlobalScope; });
+  const urls: string[] = [];
+  t.mock.method(globalThis, 'fetch', async (url: string) => { urls.push(url); return new Response('not HiGHS'); });
+  const fetched = async (expected: HighsBuildIdentity): Promise<string[]> => {
+    urls.length = 0;
+    await assert.rejects(loadHighs({ location: '/base/', expected }), HighsAbiError);
+    return [...urls].sort();
+  };
+  const current = await fetched(COMMITTED_HIGHS_BUILD);
+  const next = await fetched(identity(c => {
+    c.artifacts['highs.js'].sha256 = '1'.repeat(64);
+    c.artifacts['highs.wasm'].sha256 = '2'.repeat(64);
+  }));
+  assert.deepEqual(current.map(url => new URL(url, 'https://site').pathname), ['/base/highs.js', '/base/highs.wasm']);
+  assert.deepEqual(next.map(url => new URL(url, 'https://site').pathname), ['/base/highs.js', '/base/highs.wasm']);
+  assert.equal(new Set([...current, ...next]).size, 4);
+});
+
 test('ABI failure: a manifest that names a different HiGHS version is rejected with a typed error', async () => {
   await assert.rejects(
     loadHighs({ expected: identity(c => { c.highs.version = '1.8.0'; }) }),
-    (e: unknown) => e instanceof HighsAbiError && e.code === 'abi' && e.problems.some(p => /version 1\.15\.1 is not the committed 1\.8\.0/.test(p)),
+    (e: unknown) => e instanceof HighsAbiError && e.code === 'abi' && e.problems.some(p => p.includes(`version ${COMMITTED_HIGHS_BUILD.highs.version} is not the committed 1.8.0`)),
   );
 });
 
 test('ABI failure: a manifest that names a different githash or a githash that is not a prefix of the commit', async () => {
   await assert.rejects(
     loadHighs({ expected: identity(c => { c.highs.githash = 'deadbeefcafe'; }) }),
-    (e: unknown) => e instanceof HighsAbiError && e.problems.some(p => /githash 04024d701f79 is not the committed deadbeefcafe/.test(p)) && e.problems.some(p => /not a prefix/.test(p)),
+    (e: unknown) => e instanceof HighsAbiError && e.problems.some(p => p.includes(`githash ${COMMITTED_HIGHS_BUILD.highs.githash} is not the committed deadbeefcafe`)) && e.problems.some(p => /not a prefix/.test(p)),
   );
 });
 
