@@ -2,6 +2,10 @@
 
 [English](README.md) | [中文](README_ZH.md) | [Español](README_ES.md)
 
+[![立即在线使用](https://img.shields.io/badge/%E7%AB%8B%E5%8D%B3%E5%9C%A8%E7%BA%BF%E4%BD%BF%E7%94%A8-ahaimk01.github.io-2ea44f?style=for-the-badge)](https://ahaimk01.github.io/tarkov-weapon-optimizer/)
+
+**在线访问：** https://ahaimk01.github.io/tarkov-weapon-optimizer/
+
 一个纯客户端的《逃离塔科夫》武器改装优化工具。它利用 WebAssembly (WASM) 和 HiGHS 求解器直接在浏览器中运行，根据你设定的优先级和限制条件，计算数学上最优的改装方案。
 
 没有后端。所有计算逻辑，包括繁重的优化运算，都通过 WASM 在本地机器上完成。
