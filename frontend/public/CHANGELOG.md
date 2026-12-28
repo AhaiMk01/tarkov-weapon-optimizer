@@ -2,6 +2,14 @@
 
 All notable changes to the Tarkov Weapon Mod Optimizer.
 
+## [v3.6.8] — 2026-12-27
+
+### Changed
+- **Newer solver**: The engine that searches for the best build is updated from HiGHS 1.15.1 to 1.16.1. It gives the right answer on all the saved cases where the old one needed a workaround, and our own checks stay in place. Speed is about the same, and in our tests every single build scored the same as before. A few Sweet Spot recommendations change, mostly because several builds share the lowest price. The first visit downloads about 0.2 MB more.
+
+### Fixed
+- **Solver files after an update**: Browsers may keep an old copy of the solver files, for up to a year with the Docker image. After a solver update like this one, the site would have refused that copy and found no builds. Each solver version now has its own address, so you always get the matching files.
+
 ## [v3.6.7] — 2026-12-27
 
 ### Fixed
