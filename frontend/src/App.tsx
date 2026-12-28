@@ -14,6 +14,8 @@ import { useRequestController } from './components/common/useRequestController'
 import { authorityOf, qualifierKey } from './components/common/resultView'
 import { ALLOW_REPEATED_PARTS_STORAGE_KEY, readAllowRepeatedParts, readTimeLimitSec, TIME_LIMIT_STORAGE_KEY } from './components/common/advancedDefaults'
 import { moaSliderRange } from './components/common/floorView'
+import { WeaponGallery } from './components/common/WeaponGallery'
+import { keepKnownPicks } from './components/common/weaponPick'
 import type { ExploreTradeoff } from './runs/runState'
 import { createRunLifecycle } from './runs/runLifecycle'
 import { OptimizePanel } from './components/optimize/OptimizePanel'
@@ -318,9 +320,11 @@ function AppContent({
   const [refreshing, setRefreshing] = useState(false)
   const messageApiRef = useRef(messageApi)
   const tRef = useRef(t)
+  const picksRef = useRef({ selectedId: selectedGunId, exploreIds: exploreWeaponIds })
   useLayoutEffect(() => {
     messageApiRef.current = messageApi
     tRef.current = t
+    picksRef.current = { selectedId: selectedGunId, exploreIds: exploreWeaponIds }
   })
   const optimizeCtl = useRequestController()
   const exploreCtl = useRequestController()
@@ -420,17 +424,9 @@ function AppContent({
     Promise.all([getInfo(gameMode, lang), getGunsmithTasks(gameMode, lang)])
       .then(([infoData, tasksData]) => {
         setGuns(infoData.guns)
-        if (infoData.guns.length > 0) {
-          const first = infoData.guns[0].id
-          setSelectedGunId(first)
-          setExploreWeaponIds(prev => {
-            if (prev.length > 1) {
-              const valid = prev.filter(id => infoData.guns.some(g => g.id === id))
-              return valid.length > 0 ? valid : [first]
-            }
-            return [first]
-          })
-        }
+        const picks = keepKnownPicks(picksRef.current, infoData.guns)
+        setSelectedGunId(picks.selectedId)
+        setExploreWeaponIds(picks.exploreIds)
         setGunsmithTasks(tasksData.tasks)
         setGunsmithTasksSaved(tasksData.saved)
         setSelectedTaskId(prev => tasksData.tasks.some(task => task.id === prev) ? prev : tasksData.tasks[0]?.id ?? '')
@@ -593,19 +589,6 @@ function AppContent({
   const effectiveMaxMOA = Math.max(maxMOA, moaRange.min)
   const selectedTask = gunsmithTasks.find(task => task.id === selectedTaskId)
 
-  // Seed a default pick once data lands, and recover if the current id vanishes
-  // across a language/game-mode reload. The category/caliber narrowing that used
-  // to drive this now lives inside the weapon gallery as pure view state.
-  useEffect(() => {
-    if (exploreWeaponIds.length > 1) return
-    if (guns.length > 0 && !guns.find(g => g.id === selectedGunId)) {
-      const nextId = guns[0].id
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- the picked gun is gone after a reload: fall back to the first one
-      setSelectedGunId(nextId)
-      setExploreWeaponIds(prev => prev.length <= 1 ? [nextId] : prev)
-    }
-  }, [guns, selectedGunId, exploreWeaponIds])
-
   const handleOptimize = () => {
     if (!selectedGunId) return
     void runs.run('optimize', () => optimizeRequestOf(domainState, {
@@ -759,6 +742,9 @@ function AppContent({
     setExploreWeaponIds(prev => prev.length <= 1 ? [id] : prev)
     clearOptimizeGunExtras()
   }
+
+  const weaponDataLoaded = guns.length > 0
+  const choosingWeapon = activeTab !== 'gunsmith' && weaponDataLoaded && !selectedGunId
 
   const commonPanelProps = {
     guns,
@@ -1144,8 +1130,10 @@ function AppContent({
           className={isMobile ? 'main-content' : undefined}
           style={{ flex: 1, minHeight: 0, padding: isMobile ? '16px 0 0' : 16, overflowX: 'hidden', overflowY: isMobile ? 'auto' : 'hidden', background: token.colorBgLayout, display: 'flex', flexDirection: 'column' }}
         >
-          <div style={{ padding: isMobile ? '0 16px' : 0, height: isMobile ? 'auto' : '100%', display: 'flex', flexDirection: 'column', flex: 1 }}>
-            {tabItems.find(i => i.key === activeTab)?.children}
+          <div style={{ padding: isMobile ? '0 16px' : 0, height: isMobile && !choosingWeapon ? 'auto' : '100%', display: 'flex', flexDirection: 'column', flex: 1 }}>
+            {choosingWeapon
+              ? <WeaponGallery embedded guns={guns} selectedIds={[]} onPick={handleGunChange} />
+              : tabItems.find(i => i.key === activeTab)?.children}
           </div>
           {isMobile && footer}
         </Content>
