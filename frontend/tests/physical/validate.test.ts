@@ -638,6 +638,14 @@ test('overswing: TED = effective ergonomics minus the weight penalty; nonzero st
   assert.equal(run(lookupOf(gunWith(W, { weight: 10, ergo: 0 })), {}, nakedOf()).stats?.exact.overswingPercent, '100');
 });
 
+test('minTed: the floor is inclusive, judged exactly, and separate from Prevent Overswing', () => {
+  const heavy = lookupOf(gunWith(W, { weight: 6, ergo: 40 })); // TED -10
+  accepts(heavy, { minTed: -10 }, nakedOf());
+  rejects(heavy, { minTed: -10 + 1e-14 }, nakedOf(), 'MIN_TED_NOT_MET');
+  rejects(heavy, { minTed: -20, preventOverswing: true }, nakedOf(), 'OVERSWING_PREVENTED'); // a lower floor never lifts Prevent Overswing
+  assert.deepEqual(codes(heavy, { minTed: 5, preventOverswing: true }, nakedOf()), ['MIN_TED_NOT_MET', 'OVERSWING_PREVENTED']);
+});
+
 test('several caps are reported together, each with its own code', () => {
   const lookup = statLookup();
   const build = nakedOf(edge(R, 's1', 'x'), edge(R, 's2', 'y'));

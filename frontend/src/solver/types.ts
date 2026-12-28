@@ -262,12 +262,41 @@ export interface PhysicalClassifiers {
 }
 
 /**
+ * How a sweep over TED floors answered one floor from solves of the same domain and objective at other floors (`physical/tedSweep.ts`). Floors and the bound are exact
+ * rationals (`ratString`); a floor is `null` for a solve without one.
+ */
+export interface FloorTransfer {
+  /**
+   * 'coverage': the optimum of a lower floor meets this one too. 'plateau': a build known from another solve reaches the bound of a lower floor.
+   * 'infeasible-below': a lower floor was proved to have no build.
+   */
+  kind: 'coverage' | 'plateau' | 'infeasible-below';
+  floor: string | null;
+  /** The floor whose solve proved the upper bound, or the emptiness. */
+  provedAt: string | null;
+  /** The proved upper bound of the objective; `null` for an emptiness. */
+  upperBound: string | null;
+  /** The floor whose solve found the build; absent for an emptiness. */
+  witnessFrom?: string | null;
+}
+
+/** The memory of one TED-axis sweep, as the request carries it. Only `solver.ts` looks inside: the class is `TedFloorSweep` (`physical/tedSweep.ts`). */
+export interface TedSweepHandle { readonly kind: 'ted-floor-sweep' }
+
+/**
  * One solve. The request domain (the weapon, the hard constraints, the filters, the model flags and the acquisition settings) is `DomainParams`,
  * listed once in `domainFields.ts`; what is below is the rest of a solve: the loaded data, the objective, the model options and the clock.
  */
 export interface SolveParams extends Pick<DomainParams, 'weaponId'>, Partial<Omit<DomainParams, 'weaponId'>> {
   itemLookup: ItemLookup;
   compatibilityMap: CompatibilityMap;
+  /**
+   * The least TED a build may have, in points: how a TED-axis Explore sweep steps its axis. Not a request option. `preventOverswing` is the floor 0; with both the
+   * higher one binds (`tedFloorOf`, `trueErgo.ts`), so a negative value never lifts Prevent Overswing.
+   */
+  minTed?: number | null;
+  /** The sweep over TED floors this solve is one step of; it answers from its earlier solves when they prove the answer. Precise only. */
+  tedSweep?: TedSweepHandle;
   ergoWeight?: number;
   recoilWeight?: number;
   priceWeight?: number;

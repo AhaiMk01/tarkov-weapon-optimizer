@@ -19,28 +19,40 @@ function assertSame(got: Record<string, unknown>, expected: Record<string, unkno
 }
 
 /**
- * The golden runtime entries with the three deliberate changes made to the Explore targets since the capture. The golden file itself stays as captured.
+ * The golden runtime entries with the four deliberate changes made to the Explore targets since the capture. The golden file itself stays as captured.
  * 1. A step's constraint is its grid value loosened by 1e-9, so a build that equals the grid value up to rounding is not rejected.
  * 2. A grid value that equals the end of the range (recoil 90 here) up to rounding is not a step: the endpoint already solved it.
  * 3. The axis a curve ignores has weight 1e-8 on every target, endpoints included, instead of 1e-4, so it only decides ties (docs/stage3/explore-endpoint-weights.md).
+ * 4. With TrueErgo the ergonomics axis of a curve is TED (docs/stage3/ted-axis-explore.md): a step sets `minTed` on the TED grid and leaves the user's
+ *    `minErgonomics` as it is, and the low endpoint's target value is the TED floor of the request (0, both corpus requests prevent overswing).
  */
 function withSweepChanges(runtime: PinGolden['runtime']): PinGolden['runtime'] {
   const SLACK = 1e-9;
   const isEnd = (recoil: number): boolean => Math.abs(recoil - 90) < SLACK;
   const IGNORED_WEIGHT: Record<string, object> = { price: { priceWeight: 1e-8 }, recoil: { recoilWeight: 1e-8 }, ergo: { ergoWeight: 1e-8 } };
+  const sweepsTed = (name: string, axis: string): boolean => axis !== 'ergo' && /^(full|flags and limits) \|/.test(name);
+  /** The canned solves put the best and the worst TED at 70 and 30, and every corpus sweep asks for 12 steps. */
+  const tedGrid = Array.from({ length: 12 }, () => 40 / 12).reduce<number[]>((grid, step) => [...grid, (grid.at(-1) ?? 30) + step], []).slice(0, 11);
   return Object.fromEntries(Object.entries(runtime).map(([name, entries]) => {
     const [, axis] = / \| explore steps (\w+) /.exec(name) ?? [];
     if (axis) {
       const [endpoints, steps] = [entries.slice(0, 2), entries.slice(2) as { minErgonomics: number; maxRecoilV: number }[]];
       const targets = [...endpoints, ...(axis === 'ergo'
         ? steps.filter(s => !isEnd(s.maxRecoilV)).map(s => ({ ...s, maxRecoilV: s.maxRecoilV + SLACK }))
-        : steps.map(s => ({ ...s, minErgonomics: s.minErgonomics - SLACK })))];
+        : sweepsTed(name, axis) ? tedGrid.map(ted => ({ ...(endpoints[0] as object), ergoWeight: 0.01, minTed: ted - SLACK }))
+          : steps.map(s => ({ ...s, minErgonomics: s.minErgonomics - SLACK })))];
       return [name, targets.map(t => ({ ...(t as object), ...IGNORED_WEIGHT[axis] }))];
     }
     if (name.includes(' | explore schedule ergo ')) {
       const [run] = entries as { sweep_schedule: { target_index: number; target_value: number }[]; outcomes: string }[];
       const sweep_schedule = run.sweep_schedule.filter(t => t.target_index < 2 || !isEnd(t.target_value));
       return [name, [{ ...run, sweep_schedule, outcomes: run.outcomes.slice(0, sweep_schedule.length) }]];
+    }
+    const [, scheduleAxis] = / \| explore schedule (\w+) /.exec(name) ?? [];
+    if (scheduleAxis && sweepsTed(name, scheduleAxis)) {
+      const [run] = entries as { sweep_schedule: { target_index: number; target_value: number }[] }[];
+      const sweep_schedule = [0, 100, ...tedGrid].map((target_value, target_index) => ({ target_index, target_value }));
+      return [name, [{ ...run, sweep_schedule }]];
     }
     return [name, entries];
   }));

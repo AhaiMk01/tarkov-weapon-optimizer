@@ -37,6 +37,17 @@ export function tedContribution(
     - trueErgoDelta(rawErgo - partErgo, weightKg - partWeight, modifier);
 }
 
+/** The TED floor of a request: the higher of 0 (Prevent Overswing) and `minTed`, `null` without either. The one place the two are merged. */
+export function tedFloorOf(params: { preventOverswing?: boolean; minTed?: number | null }): number | null {
+  const overswing = params.preventOverswing === true ? 0 : null;
+  const asked = params.minTed ?? null;
+  return overswing === null ? asked : asked === null ? overswing : Math.max(overswing, asked);
+}
+
+/** Does the request read TED (in the objective or as a floor)? Such a request runs the weight search. */
+export const readsTed = (params: { useTrueErgo?: boolean; preventOverswing?: boolean; minTed?: number | null }): boolean =>
+  params.useTrueErgo === true || tedFloorOf(params) !== null;
+
 export interface ObjectiveAxes { fE: number; fR: number; fP: number }
 export interface ObjectiveModel {
   ergo: number;

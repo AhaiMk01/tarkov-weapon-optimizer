@@ -110,7 +110,7 @@ const OPT: OptimizationMetadata = { lower_bound: 1, upper_bound: 1, absolute_gap
 const optimum = (over: Partial<OptimizeResponse> = {}): OptimizeResponse => ({
   status: 'optimal', precision_request: 'precise', precision_resolved: 'precise', model_qualification: 'exact', moa_qualification: null,
   physical_certificate: 'certified_optimal', selected_items: [], selected_item_ids: [], slot_pairs: [], objective_value: 1, optimization: OPT,
-  final_stats: { ergonomics: 50, recoil_vertical: 100, recoil_horizontal: 50, total_price: 5000, total_weight: 3, moa: 2 }, solve_time_ms: 5, ...over,
+  final_stats: { ergonomics: 50, recoil_vertical: 100, recoil_horizontal: 50, total_price: 5000, total_weight: 3, true_ergo_delta: 50, moa: 2 }, solve_time_ms: 5, ...over,
 });
 
 const CERTIFIED_BUILD_TOAST: Toast = { type: 'success', key: 'toast.optimize_success' };

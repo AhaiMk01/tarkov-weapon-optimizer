@@ -6,6 +6,7 @@
  * stays in the tests as the independent cross-check (`tests/physical/occurrence/`).
  */
 
+import type { PenaltyLadder } from './ladder';
 import type { IdealPoint } from '../types';
 import { PhysicalModelError } from './errors';
 import { penaltyLineIsValid, type NodePenalty, type PenaltyLine } from './spatial';
@@ -56,6 +57,8 @@ export interface SpecializeRequest {
   /** The payoff table the Tchebycheff objective is measured against: an input (INTERPRETATIONS.md choices 9 and 17). */
   idealPoint?: IdealPoint | null;
   preventOverswing?: boolean;
+  /** The least TED of a build; merged with `preventOverswing` by `tedFloorOf` (`trueErgo.ts`). */
+  minTed?: number | null;
   equipErgoModifier?: number | null;
   /**
    * FAST ONLY (`specializeFast`; the Precise model never reads it): install at most ONE copy of every template. Counts and slot edges become
@@ -74,6 +77,8 @@ export interface SpatialNode {
   weightMin: number;
   weightMax: number;
   penalty?: PenaltyLine;
+  /** One model for the whole node: the penalty as an incremental ladder over these knots, instead of one line (`ladder.ts`). */
+  ladder?: PenaltyLadder;
 }
 
 // ---------------------------------------------------------------------------------------------

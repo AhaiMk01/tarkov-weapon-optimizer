@@ -25,7 +25,7 @@ const LIMIT: OptimizationMetadata = { lower_bound: null, upper_bound: null, abso
 const witness = (ergo: number, over: Partial<OptimizeResponse> = {}): OptimizeResponse => ({
   status: 'optimal', precision_request: 'precise', precision_resolved: 'precise', model_qualification: 'exact', moa_qualification: null,
   physical_certificate: 'certified_optimal', selected_items: [], selected_item_ids: [], slot_pairs: [], objective_value: 1, optimization: OPT,
-  final_stats: { ergonomics: ergo, recoil_vertical: ergo + 20, recoil_horizontal: 40, total_price: ergo * 100, total_weight: 3, moa: 2 }, solve_time_ms: 5, ...over,
+  final_stats: { ergonomics: ergo, recoil_vertical: ergo + 20, recoil_horizontal: 40, total_price: ergo * 100, total_weight: 3, true_ergo_delta: 50, moa: 2 }, solve_time_ms: 5, ...over,
 });
 const noBuild = (over: Partial<OptimizeResponse>): OptimizeResponse => ({
   status: 'incomplete', precision_request: 'precise', precision_resolved: 'precise', model_qualification: 'exact', moa_qualification: null, physical_certificate: 'none',

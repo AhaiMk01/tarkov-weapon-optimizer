@@ -12,6 +12,7 @@ import {
 } from '../../src/solver/exploreSweep';
 import type { ExploreRunRequest, OptimizeFn, SettledTarget, SweepSchedule, SweepTarget } from '../../src/solver/exploreSweep';
 import { buildSweepSchedule, exploreRunRequest } from '../../src/solver/paretoExplorer';
+import { TedFloorSweep } from '../../src/solver/physical/tedSweep';
 import { validatePhysicalBuild } from '../../src/solver/physical';
 import { PUBLIC_REASONS } from '../../src/solver/physical/reasons';
 import { DEFAULT_OBJECTIVE_TOLERANCE } from '../../src/solver/physical/solvePrecise';
@@ -38,7 +39,7 @@ function harness(deadline = 1_000_000): Harness {
 const OPT: OptimizationMetadata = { lower_bound: 1, upper_bound: 1, absolute_gap: 0, tolerance: 1e-5, nodes: 1, termination: 'optimal' };
 const LIMIT: OptimizationMetadata = { lower_bound: null, upper_bound: null, absolute_gap: null, tolerance: 1e-5, nodes: 0, termination: 'limit' };
 
-interface Stats { ergo?: number; recoilV?: number; price?: number }
+interface Stats { ergo?: number; ted?: number; recoilV?: number; price?: number }
 
 /** A published witness: optimal and certified by default. */
 function witness(stats: Stats = {}, over: Partial<OptimizeResponse> = {}): OptimizeResponse {
@@ -46,7 +47,7 @@ function witness(stats: Stats = {}, over: Partial<OptimizeResponse> = {}): Optim
     status: 'optimal', precision_request: 'precise', precision_resolved: 'precise', model_qualification: 'exact', moa_qualification: null,
     physical_certificate: 'certified_optimal',
     selected_items: [], selected_item_ids: [], slot_pairs: [], objective_value: 1, optimization: OPT,
-    final_stats: { ergonomics: stats.ergo ?? 50, recoil_vertical: stats.recoilV ?? 80, recoil_horizontal: 40, total_price: stats.price ?? 1000, total_weight: 3, moa: 2 },
+    final_stats: { ergonomics: stats.ergo ?? 50, recoil_vertical: stats.recoilV ?? 80, recoil_horizontal: 40, total_price: stats.price ?? 1000, total_weight: 3, true_ergo_delta: stats.ted ?? stats.ergo ?? 50, moa: 2 },
     solve_time_ms: 5, ...over,
   };
 }
@@ -782,4 +783,120 @@ test('end to end with a cancel dispatched mid-sweep: the completed targets stay,
 test('SettledTarget carries the classification and the response the generator reads', () => {
   const st: SettledTarget = { target: target(0), outcome: 'V', response: witness() };
   assert.equal(st.outcome, 'V');
+});
+
+// ---------------------------------------------------------------------------------------------
+// TrueErgo: the ergonomics axis of a curve is TED (docs/stage3/ted-axis-explore.md)
+// ---------------------------------------------------------------------------------------------
+
+/** Every target a sweep solves, with the stats `at` gives a step. */
+async function launched(request: ExploreRunRequest, low: Stats, high: Stats, at: (value: number) => Stats): Promise<{ params: SolveParams[]; response: ExploreResponse }> {
+  const params: SolveParams[] = [];
+  const schedule = buildSweepSchedule(request);
+  let grid = NaN;
+  const response = await runExplore(request, { ...schedule, extend: s => { const next = schedule.extend?.(s) ?? []; if (next.length > 0) grid = next[0].target_value; return next; } }, harness().guard, async p => {
+    params.push(p);
+    return witness(params.length === 1 ? low : params.length === 2 ? high : at(grid));
+  });
+  return { params, response };
+}
+
+test('with TrueErgo the steps set a TED floor, a minimum on ergonomics stays what the user set, and one memory serves every target', async () => {
+  for (const ignore of ['price', 'recoil'] as const) {
+    for (const minErgonomics of [undefined, 30]) {
+      const request = sweepRequest(ignore, { useTrueErgo: true, minErgonomics });
+      const { params, response } = await launched(request, { ergo: 35, ted: -20.4, recoilV: 60 }, { ergo: 80, ted: 40, recoilV: 100 }, v => ({ ergo: 50, ted: v + 0.5, recoilV: 60 + v }));
+      const steps = params.slice(2);
+      assert.ok(steps.length >= 8, `${steps.length} steps`);
+      assert.ok(params.every(p => p.minErgonomics === minErgonomics), 'the limit on ergonomics is not the swept one');
+      assert.deepEqual(params.slice(0, 2).map(p => p.minTed), [undefined, undefined], 'the endpoints have no floor');
+      const grid = response.sweep_schedule.slice(2).map(t => t.target_value);
+      assert.ok(grid[0] < 0, 'the axis goes below zero');
+      assert.ok(grid.every((v, i) => (i === 0 || v > grid[i - 1]) && v < 40), 'ascending, below the best TED');
+      steps.forEach((p, i) => { const slack = grid[i] - (p.minTed as number); assert.ok(slack > 1e-12 && slack < 1e-6); });
+      assert.ok(params[0].tedSweep !== undefined && params.every(p => p.tedSweep === params[0].tedSweep));
+      assert.notEqual(buildSweepSchedule(request).targets[0].overrides.tedSweep, params[0].tedSweep, 'another sweep has another memory');
+    }
+  }
+});
+
+test('the low end of a TED axis is the floor of the request: 0 under Prevent Overswing, the least possible TED without', () => {
+  const values = (extra: SweepExtra) => buildSweepSchedule(sweepRequest('price', { useTrueErgo: true, ...extra })).targets.map(t => t.target_value);
+  assert.deepEqual(values({}), [-100, 100]);
+  assert.deepEqual(values({ preventOverswing: true }), [0, 100]);
+});
+
+test('the recoil-price curve does not change with TrueErgo, and Prevent Overswing alone does not make an axis TED', async () => {
+  const [low, high] = [{ ergo: 35, ted: 10, recoilV: 60 }, { ergo: 80, ted: 40, recoilV: 100 }];
+  const at = (v: number): Stats => ({ ergo: 50, ted: 20, recoilV: v });
+  const requested = async (ignore: ExploreRunRequest['ignore'], extra: SweepExtra) => {
+    const { params, response } = await launched(sweepRequest(ignore, extra), low, high, ignore === 'ergo' ? at : v => ({ ergo: v, ted: 1, recoilV: 70 }));
+    assert.ok(params.length > 5);
+    assert.ok(params.every(p => p.minTed === undefined && p.tedSweep === undefined));
+    assert.ok(response.points.every(p => !('ted' in p)));
+    return params.map(({ itemLookup: _lookup, guard: _guard, useTrueErgo: _ted, preventOverswing: _po, ...p }) => { void _lookup; void _guard; void _ted; void _po; return p; });
+  };
+  assert.deepEqual(await requested('ergo', { useTrueErgo: true }), await requested('ergo', {}));
+  assert.deepEqual(await requested('price', { preventOverswing: true }), await requested('price', {}));
+});
+
+test('a TED curve is deduplicated, filtered and sorted by TED: more ergonomics at less TED does not dominate', async () => {
+  const stats: Stats[] = [
+    { ergo: 60, ted: -5, recoilV: 60 }, { ergo: 40, ted: 40, recoilV: 100 },
+    { ergo: 90, ted: 3, recoilV: 70 }, // the most ergonomics, and beaten by the next one on TED at the same recoil
+    { ergo: 50, ted: 12, recoilV: 70 },
+    { ergo: 55, ted: 20, recoilV: 80 },
+  ];
+  const request = sweepRequest('price', { useTrueErgo: true });
+  const schedule: SweepSchedule = { targets: stats.map((_, i) => target(i)) };
+  let call = 0;
+  const r = await runExplore(request, schedule, harness().guard, async () => witness(stats[call++]));
+  assert.deepEqual(r.points.map(p => [p.ted, p.ergo, p.recoil_v]), [[-5, 60, 60], [12, 50, 70], [20, 55, 80], [40, 40, 100]]);
+  assert.equal(r.step_outcomes[2].point_index, null);
+});
+
+test('a step answered from an earlier one says so in its published proof: the floors and the bound', async () => {
+  const itemLookup = sweepLookup();
+  const params: SolveParams = {
+    weaponId: WEAPON, itemLookup, compatibilityMap: buildCompatibilityMap(WEAPON, itemLookup), preciseMode: true, useTrueErgo: true, ergoWeight: 0, recoilWeight: 1, priceWeight: 0,
+    tedSweep: new TedFloorSweep(),
+  };
+  const first = await solve({ ...params, minTed: 10 });
+  assert.equal(first.physical_certificate, 'certified_optimal');
+  assert.equal('transfer' in first.optimization, false);
+  const second = await solve({ ...params, minTed: 20 });
+  assert.equal(second.physical_certificate, 'certified_optimal');
+  const { transfer } = second.optimization;
+  assert.deepEqual([transfer?.kind, transfer?.floor, transfer?.provedAt, transfer?.witnessFrom], ['coverage', '20', '10', '10']);
+  assert.ok(typeof transfer?.upperBound === 'string');
+  assert.deepEqual([second.optimization.nodes, second.selected_item_ids], [0, first.selected_item_ids]);
+});
+
+test('end to end with TrueErgo on the real solver: a complete certified curve whose steps are the least recoil and the least price at their TED', async () => {
+  // Heavy parts: raw ergonomics and TED order the builds differently.
+  const part = (ergo: number, recoil: number, weight: number, price: number) => ({ ergo, recoil, weight, offers: [trader('prapor', 1, price)] });
+  const itemLookup = lookupOf(
+    gunWith(WEAPON, { weight: 2.8, ergo: 45, recoilV: 100, recoilH: 50, slots: [slot('stock', ['light', 'heavy', 'mid']), slot('grip', ['g1', 'g2']), slot('barrel', ['b1', 'b2'])] }),
+    ['light', modWith('light', part(6, -0.1, 0.1, 3000))], ['heavy', modWith('heavy', part(18, -0.22, 1.4, 2000))], ['mid', modWith('mid', part(9, -0.16, 0.6, 900))],
+    ['g1', modWith('g1', part(8, -0.02, 0.1, 5000))], ['g2', modWith('g2', part(12, -0.05, 0.7, 700))],
+    ['b1', modWith('b1', part(-3, -0.09, 0.3, 4000))], ['b2', modWith('b2', part(5, -0.03, 0.9, 400))],
+  );
+  const base: SolveParams = { weaponId: WEAPON, itemLookup, compatibilityMap: buildCompatibilityMap(WEAPON, itemLookup), preciseMode: true, useTrueErgo: true };
+  for (const [ignore, least] of [['price', 'recoil_vertical'], ['recoil', 'total_price']] as const) {
+    const request = exploreRunRequest(base, ignore);
+    const steps: { minTed: number; got: number }[] = [];
+    const r = await runExplore(request, buildSweepSchedule(request), real(), async (p, guard) => {
+      const x = await realOptimize(p, guard);
+      if (p.minTed != null && x.final_stats) steps.push({ minTed: p.minTed, got: x.final_stats[least] });
+      return x;
+    });
+    assert.equal(r.curve_status, 'complete', JSON.stringify(r.step_outcomes.map(s => [s.outcome, s.reason])));
+    assert.ok(r.step_outcomes.every(s => s.physical_certificate?.startsWith('certified')));
+    assert.ok(steps.length >= 3 && r.points.length >= 3 && r.points.every(p => typeof p.ted === 'number'));
+    const [recoilWeight, priceWeight] = ignore === 'price' ? [1, 0] : [0, 1];
+    for (const { minTed, got } of steps) {
+      const alone = await solve({ ...base, minTed, ergoWeight: 0, recoilWeight, priceWeight });
+      assert.ok(alone.final_stats && Math.abs(got - alone.final_stats[least]) < 1e-6, `${ignore}, floor ${minTed}: ${got}, alone ${alone.final_stats?.[least]}`);
+    }
+  }
 });

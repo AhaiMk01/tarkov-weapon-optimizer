@@ -888,6 +888,7 @@ function AppContent({
               selectedGunIds={exploreWeaponIds}
               onGunIdsChange={handleExploreWeaponIdsChange}
               exploreTradeoff={exploreTradeoff}
+              useTrueErgo={useTrueErgo}
               onExploreTradeoffChange={setExploreTradeoff}
               exploreSteps={exploreSteps}
               onExploreStepsChange={setExploreSteps}
