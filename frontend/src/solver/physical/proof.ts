@@ -32,6 +32,7 @@ import type { IdealPoint } from '../types';
 import { RAT_ZERO, rat, ratAdd, ratCmp, ratDiv, ratFromDouble, ratInt, ratMax, ratMul, ratSub, ratToNumber, type Rat } from './exact';
 import type { Interval } from './numeric';
 import { ratAbs, ratFromString, ratMagnitude, ratPositivePart, ratRoundDown, ratRoundUp } from './rational';
+import { ladderPenalty, type LadderProof, type PenaltyLadder } from './ladder';
 import { exactWeightPenalty, modelledPenalty, type PenaltyLine, type WeightInterval } from './spatial';
 
 // ---------------------------------------------------------------------------------------------
@@ -419,10 +420,11 @@ export function exactAxes(exact: Readonly<Record<'ergonomics' | 'ted' | 'recoilM
  * line is at or below q and nothing changes; a build outside the node can be charged more than q (`spatial.ts`), so only this value, and not its exact
  * score, is a floor of the node's bound.
  */
-export function axesInNode(exact: Readonly<Record<'ergonomics' | 'effectiveErgonomics' | 'ted' | 'weight' | 'recoilModifierSum' | 'spend', string>>, useTrueErgo: boolean, line: PenaltyLine | null): ExactAxes {
+export function axesInNode(exact: Readonly<Record<'ergonomics' | 'effectiveErgonomics' | 'ted' | 'weight' | 'recoilModifierSum' | 'spend', string>>, useTrueErgo: boolean, line: PenaltyLine | null, ladder: PenaltyLadder | null = null): ExactAxes {
   const axes = exactAxes(exact, useTrueErgo);
-  if (!useTrueErgo || line === null) return axes;
-  const charged = ratMul(ERGO_SCALE_RAT, ratSub(ratFromString(exact.effectiveErgonomics), modelledPenalty(line, ratFromString(exact.weight))));
+  if (!useTrueErgo || (line === null && ladder === null)) return axes;
+  const penalty = ladder !== null ? ladderPenalty(ladder, ratFromString(exact.weight)) : modelledPenalty(line as PenaltyLine, ratFromString(exact.weight));
+  const charged = ratMul(ERGO_SCALE_RAT, ratSub(ratFromString(exact.effectiveErgonomics), penalty));
   return ratCmp(charged, axes.fE) < 0 ? { ...axes, fE: charged } : axes;
 }
 
@@ -556,6 +558,8 @@ export interface ModelProof {
   readonly objective: ObjectivePlan | null;
   readonly gear: GearProof | null;
   readonly secant: SecantProof | null;
+  /** The weight ladder the model states the penalty by, instead of a secant: what `assessNativeResult` re-proves on the parsed rows. */
+  readonly ladder: LadderProof | null;
   /** Non-null: a proof input failed at construction (an axis whose objective coefficient no power-of-two scale can lift above the filter, a constructed value beyond the doubles). Bounds and infeasibility are withheld. */
   readonly withheld: string | null;
 }
@@ -567,5 +571,6 @@ export const EMPTY_MODEL_PROOF: ModelProof = {
   objective: null,
   gear: null,
   secant: null,
+  ladder: null,
   withheld: null,
 };

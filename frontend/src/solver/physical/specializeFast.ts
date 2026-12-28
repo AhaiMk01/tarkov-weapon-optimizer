@@ -68,7 +68,8 @@
  *                         max(lo, 3 kg) to hi; the intercept is the largest double that keeps the emitted line at or below the exact chord at both ends)
  *   ted_cap               ted <= eff_ergo: the penalty of a chord is not negative. `ted_def` is then `<=` too, so ted is at most eff_ergo - max(0, line)
  *   node rows             only on a node with an EXACT line: the closed weight interval [lo, hi] as rows on the `weight` column
- *   lim_overswing         ted >= 0 under Prevent Overswing
+ *   lim_overswing         ted >= the TED floor of the request (`tedFloorOf`: 0 under Prevent Overswing, `minTed` on a TED-axis Explore step)
+ *   lad_*                 a node given a ladder (`SpatialNode.ladder`) states the penalty by it instead of a line (`emitLadder`), and needs no node rows
  *   ergo_frame            fE = 10 x ted under TrueErgo (else 10 x capped_ergo, as before)
  * A node with a chord does not restrict the weight (`docs/stage3/window-free-nodes.md`: the interval rows cost HiGHS about 20 percent). Leaving the rows out
  * keeps every build of the node, so the model's optimum is still an upper bound of the node. A build outside the node is charged at least its exact
@@ -98,12 +99,14 @@ import {
 } from './proof';
 import { RAT_ZERO, ratAdd, ratFromDouble, ratMax, ratMul, ratSub, ratToNumber, type Rat } from './exact';
 import { ratAbs, ratMagnitude, ratRoundUp } from './rational';
+import { LADDER, proveLadder, type LadderProof } from './ladder';
 import { lineEnclosure, secantOfPenalty, type NodePenalty, type PenaltyLine } from './spatial';
 import {
   AUGMENTATION, ERGO_CLAMP_MAX, ERGO_SCALE, MOA_K, RECOIL_SCALE, checkedNodePenalty,
   type ModelStats, type ObjectiveCoefficient, type ObjectiveMeta, type ProvedEmpty, type SpatialMeta, type SpatialNode, type SpecializeRequest,
 } from './specialize';
 import { buildTemplateGraph, type TemplateGraph, type TemplateSlot } from './templateGraph';
+import { tedFloorOf } from '../trueErgo';
 import type { IdealPoint } from '../types';
 
 // ---------------------------------------------------------------------------------------------
@@ -254,7 +257,7 @@ export interface FastModel {
   readonly plans: ReadonlyMap<number, FastTemplatePlan>;
   readonly objective: ObjectiveMeta;
   readonly activeBounds: ActiveBounds | null;
-  /** Set when the request reads TED: the weight interval of the node and the penalty line used on it. */
+  /** Set when the request reads TED: the weight interval of the node and the penalty line used on it. Null on a node with a ladder, which `proof.ladder` records. */
   readonly spatial: SpatialMeta | null;
   /**
    * True when every model point is exactly as good as its physical build: false only for a TED request on a node whose penalty line is a relaxation
@@ -359,7 +362,7 @@ const COUNT_FAMILIES: readonly { id: CountRowFamilyId; test: RegExp; prefix: str
   { id: 'stat_definition', test: /^(raw_ergo_def|rec_mod_def|rec_axis_def|weight_def|acc_def|ergo_frame)$/, prefix: 'raw_ergo_def, weight_def, rec_mod_def, rec_axis_def, acc_def, ergo_frame', adr: 'ADR 0003 principle 5; ADR 0010 section 2', description: 'statistics summed over the template counts and the objective frames' },
   { id: 'first_clamp', test: /^c1_/, prefix: 'c1_*', adr: 'ADR 0007 principle 5', description: 'displayed ergonomics: bound-specialized clamp(raw ergonomics, 0, 100), with a segment hull across both thresholds' },
   { id: 'gear_clamp', test: /^(gear_def|c2_)/, prefix: 'gear_def*, c2_*', adr: 'ADR 0007 principle 5', description: 'gear-factor enclosure and the shared bound-specialized second clamp' },
-  { id: 'ted', test: /^(node_|ted_(def|cap)$|lim_overswing$)/, prefix: 'node_*, ted_def, ted_cap, lim_overswing', adr: 'ADR 0007 principle 6', description: 'TED = eff - weight penalty on the weight node (a lower envelope of q, not negative), the node as rows when that line is exact, and TED >= 0 when overswing is prevented' },
+  { id: 'ted', test: /^(node_|ted_(def|cap)$|lim_overswing$|lad_)/, prefix: 'node_*, ted_def, ted_cap, lad_*, lim_overswing', adr: 'ADR 0007 principle 6', description: 'TED = eff - weight penalty on the weight node (a lower envelope of q, not negative: one line, or the ladder over the whole range), the node as rows when that line is exact, and TED >= the floor of the request (0 when overswing is prevented)' },
   { id: 'cap_price', test: /^lim_price$/, prefix: 'lim_price', adr: 'ADR 0009 principle 3', description: 'max_price on the real spend' },
   { id: 'cap_ergonomics', test: /^lim_min_ergo$/, prefix: 'lim_min_ergo', adr: 'INTERPRETATIONS 8', description: 'min_ergonomics on the first clamp' },
   { id: 'cap_recoil', test: /^lim_recoil_(v|sum)$/, prefix: 'lim_recoil_v, lim_recoil_sum', adr: 'ADR 0009 principle 4; ADR 0013 4C', description: 'final recoil caps as naked x modifier <= cap - naked, padded by the coefficient deficit' },
@@ -390,7 +393,7 @@ interface ResolvedFast {
   p: number;
   tchebycheff: IdealPoint | null;
   useTrueErgo: boolean;
-  preventOverswing: boolean;
+  tedFloor: number | null;
   /** The equipment ergonomics modifier as given (the factor max(0, 1 + modifier) is built exactly by `gearFactor`). */
   gearModifier: number;
   /** At most one copy of every template (the copy bound of each template is capped at 1). Never set on a certified model. */
@@ -431,7 +434,7 @@ function resolveFastRequest(request: SpecializeRequest, options: FastModelOption
     p: weight(request.priceWeight, 0, 'priceWeight'),
     tchebycheff,
     useTrueErgo: request.useTrueErgo === true,
-    preventOverswing: request.preventOverswing === true,
+    tedFloor: finite(tedFloorOf(request), 'minTed'),
     gearModifier: finite(request.equipErgoModifier, 'equipErgoModifier') ?? 0,
     // A certified model allows every repeat, as the Precise model does: a restriction is no outer relaxation of the physical problem.
     singleCopy: options.certified !== true && request.singleCopy === true,
@@ -544,6 +547,7 @@ class FastSpecializer {
   penalty: NodePenalty | { line: PenaltyLine; kind: 'supplied'; exact: boolean } | null = null;
   /** The column the ergonomics axis is read from: the first clamp, or TED. */
   ergoColumn: 'capped_ergo' | 'ted' = 'capped_ergo';
+  ladder: LadderProof | null = null;
   // --- certified mode: what the proof layer records (all unused, and empty, in the plain Fast model) ---
   /** Every constructed row with its padded right-hand side (`proof.ts`). */
   readonly rowProofs: RowProof[] = [];
@@ -840,6 +844,56 @@ class FastSpecializer {
 
   // --- statistics -----------------------------------------------------------------------------
 
+  /** Certified mode: a row whose coefficients and right-hand side are all exact doubles, recorded so the parsed row is checked against its own right-hand side. */
+  private emitExact(name: string, terms: Iterable<readonly [string, number]>, sense: RowSense, rhs: number, detail: string): void {
+    const before = this.rowNames.length;
+    this.emit(name, terms, sense, rhs, detail);
+    if (this.rowNames.length === before) return;
+    for (const relation of sense === '=' ? (['>=', '<='] as const) : [sense]) {
+      this.rowProofs.push(rowProof(name, familyOfRow(name), relation, paddedRhs(relation, ratFromDouble(rhs), [])));
+    }
+  }
+
+  /**
+   * The weight penalty as an incremental ladder (`ladder.ts`; `docs/proofs/count-model.md` section 23):
+   *
+   *   weight = base + knee lad_free + sum_k (w_k - w_(k-1)) lad_s_k          ted <= eff_ergo - q_0 - sum_k (q_k - q_(k-1)) lad_s_k
+   *   lad_s_k >= lad_z_k >= lad_s_(k+1)     with lad_z_k binary
+   *
+   * The knee at 3 kg needs no binary: filling a rung before `lad_free` only charges more, and the model only ever asks for a larger ted. Every coefficient is an
+   * exact difference of two knots, so the rows carry no construction error; how far the knots lie below q is the ladder's `shift`.
+   */
+  private emitLadder({ base, knee, knots, shift }: LadderProof, eff: Interval): Interval {
+    const last = knots.length - 1;
+    const weight: [string, number][] = [['weight', 1]];
+    const charge: [string, number][] = [['ted', 1], ['eff_ergo', -1]];
+    if (knee > 0) {
+      this.declareAux(LADDER.free, 0, 1);
+      weight.push([LADDER.free, -knee]);
+    }
+    for (let k = 1; k <= last; k++) {
+      this.declareAux(LADDER.fill(k), 0, 1);
+      weight.push([LADDER.fill(k), knots[k - 1].w - knots[k].w]);
+      charge.push([LADDER.fill(k), knots[k].q - knots[k - 1].q]);
+    }
+    for (let k = 1; k < last; k++) this.w.addColumn(LADDER.open(k), 'binary', 0, 1);
+    const ted = differenceEnclosure(eff, { lo: knots[0].q, hi: knots[last].q });
+    this.declareAux('ted', ted.lo, ted.hi);
+    this.emitExact(LADDER.weightRow, weight, '=', base, 'weight on the ladder');
+    this.emitExact(LADDER.tedRow, charge, '<=', -knots[0].q, 'TED definition');
+    for (let k = 1; k < last; k++) {
+      this.emitExact(LADDER.fullRow(k), [[LADDER.fill(k), 1], [LADDER.open(k), -1]], '>=', 0, 'a rung is full before the next one opens');
+      this.emitExact(LADDER.openRow(k), [[LADDER.open(k), 1], [LADDER.fill(k + 1), -1]], '>=', 0, 'a rung fills only once it is open');
+    }
+    if (this.req.certified) this.noteFamilyError('ted', shift);
+    return ted;
+  }
+
+  private emitTedFloor(): void {
+    const { tedFloor } = this.req;
+    if (tedFloor !== null) this.emitExact('lim_overswing', [['ted', 1]], '>=', tedFloor, `TED floor ${tedFloor}`);
+  }
+
   private declareAux(name: string, lo: number, hi: number): void {
     this.w.addColumn(name, 'continuous', lo, hi);
   }
@@ -945,7 +999,7 @@ class FastSpecializer {
     const recMod = bounds.recoil;
     const recAxis = iScale(RECOIL_SCALE, recMod);
     const priceAxis: Interval = { lo: 0, hi: priceUpper };
-    const tedMode = req.useTrueErgo || req.preventOverswing;
+    const tedMode = req.useTrueErgo || req.tedFloor !== null;
     const needWeight = tedMode || req.maxWeight !== null;
 
     this.declareAux('raw_ergo', rawErgo.lo, rawErgo.hi);
@@ -966,9 +1020,10 @@ class FastSpecializer {
         // The node does not meet the weights any build can have: no build lies in it.
         this.contradict('node', `the weight node [${node.weightMin}, ${node.weightMax}] is disjoint from the active weight range [${weight.lo}, ${weight.hi}]`);
       } else if (node) {
-        this.penalty = node.penalty ? checkedNodePenalty(lo, hi, node.penalty) : secantOfPenalty(lo, hi);
+        if (node.ladder !== undefined) this.ladder = proveLadder(node.ladder, lo, hi);
+        else this.penalty = node.penalty ? checkedNodePenalty(lo, hi, node.penalty) : secantOfPenalty(lo, hi);
         // On a chord the node needs no rows: a build outside it is never scored above its exact score (`spatial.ts`).
-        if (this.penalty.kind !== 'secant') {
+        if (this.penalty !== null && this.penalty.kind !== 'secant') {
           if (node.weightMin === node.weightMax) {
             this.emit('node_fix', [['weight', 1]], '=', node.weightMin, 'weight node');
           } else {
@@ -1015,7 +1070,14 @@ class FastSpecializer {
       }
       this.emitClamp('c2', 'gear_ergo', 'eff_ergo', gear, ERGO_CLAMP_MAX);
       const { lo, hi } = this.weightInterval;
-      if (lo <= hi) {
+      if (lo <= hi && this.ladder !== null) {
+        const ted = this.emitLadder(this.ladder, eff);
+        this.emitTedFloor();
+        if (req.useTrueErgo) {
+          ergoSource = ted;
+          this.ergoColumn = 'ted';
+        }
+      } else if (lo <= hi) {
         const penalty = (this.penalty ??= secantOfPenalty(lo, hi));
         if (this.req.certified) {
           // The secant's shift (how far below the exact chord the emitted line sits, in points) is the construction error of the TED rows.
@@ -1032,7 +1094,7 @@ class FastSpecializer {
         // ted = eff - (slope W + intercept)
         this.emit('ted_def', [['ted', 1], ['eff_ergo', -1], ['weight', penalty.line.slope]], chord ? '<=' : '=', -penalty.line.intercept, 'TED definition');
         if (chord) this.emit('ted_cap', [['ted', 1], ['eff_ergo', -1]], '<=', 0, 'the weight penalty is not negative');
-        if (req.preventOverswing) this.emit('lim_overswing', [['ted', 1]], '>=', 0, 'prevent overswing');
+        this.emitTedFloor();
         if (req.useTrueErgo) {
           ergoSource = ted;
           this.ergoColumn = 'ted';
@@ -1492,7 +1554,7 @@ export function specializeFast(
   let relaxedEdgesText: string | undefined;
   const grouped: Partial<Record<GroupedForm, ReturnType<FastModel['groupedSlotRelaxation']>>> = {};
   const proved = specializer.contradictionDetails.length > 0;
-  const tedMode = resolved.useTrueErgo || resolved.preventOverswing;
+  const tedMode = resolved.useTrueErgo || resolved.tedFloor !== null;
   const penalty = specializer.penalty;
   return {
     version: 1,
@@ -1521,7 +1583,7 @@ export function specializeFast(
     objective,
     activeBounds: bounds,
     spatial: tedMode && penalty ? { weightMin: specializer.weightInterval.lo, weightMax: specializer.weightInterval.hi, penalty } : null,
-    exact: tedMode && penalty ? penalty.exact : true,
+    exact: specializer.ladder !== null ? specializer.ladder.knots.length === 1 : tedMode && penalty ? penalty.exact : true,
     singleCopy: resolved.singleCopy,
     notes: specializer.notes,
     matrixFilterRisk: w.minAbsCoefficient <= HIGHS_SMALL_MATRIX_VALUE || w.maxAbsCoefficient >= HIGHS_LARGE_MATRIX_VALUE,
@@ -1544,6 +1606,7 @@ export function specializeFast(
         objective: specializer.objectivePlan,
         gear: specializer.gear === null ? null : { target: specializer.gear.target, low: specializer.gear.low, high: specializer.gear.high },
         secant: specializer.secantProof,
+        ladder: specializer.ladder,
         withheld: specializer.withheld,
       }
       : null,

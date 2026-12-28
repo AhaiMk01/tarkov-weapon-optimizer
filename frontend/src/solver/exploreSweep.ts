@@ -12,8 +12,8 @@
  *
  * `curve_status` follows the seven rules of the ADR (see {@link classifyCurve}); a late cancel after every target is V or I does not downgrade a
  * completed schedule. `complete` is discrete schedule coverage, never a continuous Pareto proof. The points are the V witnesses (deduplicated and
- * Pareto-filtered for display); a dropped duplicate or dominated build keeps its V record with `point_index: null`. No point or certificate is
- * ever reused for another target.
+ * Pareto-filtered for display); a dropped duplicate or dominated build keeps its V record with `point_index: null`. Every target is answered by its
+ * own Optimize call. On a TED axis that call may answer from the earlier steps when they prove it (`physical/tedSweep.ts`); nothing is reused here.
  *
  * The schedule may be ADAPTIVE (`SweepSchedule.extend`), as the pre-cutover sweep was: the two endpoint solves are scheduled up front, and the
  * step targets between them are generated after the endpoints return, each from the achieved value of the previous step. Every generated target is
@@ -37,6 +37,12 @@ import type { MoaQualification, PrecisionRequest, PrecisionResolved, SolveParams
 
 export type ExploreAxis = 'price' | 'recoil' | 'ergo';
 export type StepOutcome = ExploreStepOutcome['outcome'];
+
+/**
+ * Is TED the swept axis? With TrueErgo on, the ergonomics axis of a curve is TED: a build is judged by it, and a floor on raw ergonomics (the axis up to v3.6.8)
+ * missed builds with less recoil at the same TED (`docs/stage3/ted-axis-explore.md`). The recoil-price curve has no ergonomics axis.
+ */
+export const sweepsTed = (request: Pick<ExploreRunRequest, 'ignore' | 'base'>): boolean => request.ignore !== 'ergo' && request.base.useTrueErgo === true;
 
 export interface SweepTarget {
   /** Position in the schedule, 0-based and consecutive. */
@@ -205,13 +211,17 @@ const stopReasonOf = (cause: 'cancelled' | 'deadline'): string => (cause === 'ca
 // Points
 // ---------------------------------------------------------------------------------------------
 
-/** The plotted point of a witness: display-rounded coordinates plus the proof and witness fields of the Optimize result that generated it. */
-export function explorePointOf(result: OptimizeResponse, nakedRecoilV: number): ExplorePoint {
+/**
+ * The plotted point of a witness: display-rounded coordinates plus the proof and witness fields of the Optimize result that generated it. `tedAxis`: the curve
+ * sweeps TED, so the point carries it.
+ */
+export function explorePointOf(result: OptimizeResponse, nakedRecoilV: number, tedAxis = false): ExplorePoint {
   const stats = result.final_stats as NonNullable<OptimizeResponse['final_stats']>;
   const recoilMultiplier = nakedRecoilV > 0 ? stats.recoil_vertical / nakedRecoilV : 1;
   // Display rounding: 0.1 for ergonomics and recoil, integer for price.
   return {
     ergo: Math.round(stats.ergonomics * 10) / 10,
+    ...(tedAxis ? { ted: Math.round(stats.true_ergo_delta * 10) / 10 } : {}),
     recoil_pct: Math.round((recoilMultiplier - 1) * 1000) / 10,
     recoil_v: Math.round(stats.recoil_vertical * 10) / 10,
     recoil_h: Math.round(stats.recoil_horizontal * 10) / 10,
@@ -237,13 +247,15 @@ interface Candidate { targetIndex: number; point: ExplorePoint }
 
 /**
  * The displayed frontier of the witnesses: one point per plotted coordinate pair (the cheaper, lower-recoil or higher-ergonomics one), the
- * dominated points removed, sorted along the swept axis. This is display filtering only; the step records of the dropped points stay.
+ * dominated points removed, sorted along the swept axis. On a TED axis (`sweepsTed`) TED takes the place of ergonomics. This is display filtering only; the
+ * step records of the dropped points stay.
  */
 export function displayFrontier(ignore: ExploreAxis, candidates: readonly Candidate[]): Candidate[] {
   const byKey = new Map<string, Candidate>();
+  const ergoOf = (p: ExplorePoint): number => p.ted ?? p.ergo;
   for (const c of candidates) {
     const p = c.point;
-    const key = ignore === 'price' ? `${p.ergo},${p.recoil_v}` : ignore === 'recoil' ? `${p.ergo},${p.price}` : `${p.recoil_v},${p.price}`;
+    const key = ignore === 'price' ? `${ergoOf(p)},${p.recoil_v}` : ignore === 'recoil' ? `${ergoOf(p)},${p.price}` : `${p.recoil_v},${p.price}`;
     const existing = byKey.get(key);
     const better = existing === undefined
       || (ignore === 'price' ? p.price < existing.point.price : ignore === 'recoil' ? p.recoil_v < existing.point.recoil_v : p.ergo > existing.point.ergo);
@@ -252,13 +264,13 @@ export function displayFrontier(ignore: ExploreAxis, candidates: readonly Candid
   const unique = [...byKey.values()];
   const dominated = (p: ExplorePoint): boolean => unique.some(({ point: q }) => {
     if (q === p) return false;
-    if (ignore === 'price') return q.ergo >= p.ergo && q.recoil_v <= p.recoil_v && (q.ergo > p.ergo || q.recoil_v < p.recoil_v);
-    if (ignore === 'recoil') return q.ergo >= p.ergo && q.price <= p.price && (q.ergo > p.ergo || q.price < p.price);
+    if (ignore === 'price') return ergoOf(q) >= ergoOf(p) && q.recoil_v <= p.recoil_v && (ergoOf(q) > ergoOf(p) || q.recoil_v < p.recoil_v);
+    if (ignore === 'recoil') return ergoOf(q) >= ergoOf(p) && q.price <= p.price && (ergoOf(q) > ergoOf(p) || q.price < p.price);
     return q.recoil_v <= p.recoil_v && q.price <= p.price && (q.recoil_v < p.recoil_v || q.price < p.price);
   });
   const frontier = unique.filter(c => !dominated(c.point));
   if (ignore === 'ergo') frontier.sort((a, b) => a.point.recoil_v - b.point.recoil_v);
-  else frontier.sort((a, b) => a.point.ergo - b.point.ergo);
+  else frontier.sort((a, b) => ergoOf(a.point) - ergoOf(b.point));
   return frontier;
 }
 
@@ -336,7 +348,7 @@ function buildResponse(
 
   // Points: the displayed frontier of the witnesses; a dropped build keeps its V record with no point index.
   const candidates: Candidate[] = [];
-  for (const [targetIndex, response] of witnessResponses) candidates.push({ targetIndex, point: explorePointOf(response, request.nakedRecoilV) });
+  for (const [targetIndex, response] of witnessResponses) candidates.push({ targetIndex, point: explorePointOf(response, request.nakedRecoilV, sweepsTed(request)) });
   const frontier = displayFrontier(request.ignore, candidates);
   frontier.forEach((c, index) => { rows[c.targetIndex] = { ...rows[c.targetIndex], point_index: index }; });
 

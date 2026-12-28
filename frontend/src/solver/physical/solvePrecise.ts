@@ -120,9 +120,9 @@ import type { HighsOptions, NativeResult } from '../native';
 import { guardOfContext } from '../requestGuard';
 import { guardStop } from '../runtimeGuard';
 import type { RuntimeGuard } from '../runtimeGuard';
-import { objectiveWeights } from '../trueErgo';
+import { objectiveWeights, readsTed, tedFloorOf } from '../trueErgo';
 import type { ObjectiveAxes } from '../trueErgo';
-import type { ItemLookup, PhysicalClassifiers, SolveParams } from '../types';
+import type { FloorTransfer, ItemLookup, PhysicalClassifiers, SolveParams } from '../types';
 import { preparePhysicalWeapon } from './blueprint';
 import type { PhysicalBlueprint } from './blueprint';
 import { computeActiveBounds } from './bounds';
@@ -133,6 +133,10 @@ import { prepareSubproblemDomain } from './domain';
 import { PhysicalModelError } from './errors';
 import { appendCuts, integerNoGood } from './fastCut';
 import type { IntegerNoGood } from './fastCut';
+import { MAX_FLOOR_CUTS, missesFloorAtBoundary, multisetCut } from './floorCut';
+import { penaltyLadder, type PenaltyLadder } from './ladder';
+import { runLadderSearch } from './ladderSearch';
+import { steppedFloorCap } from './weightCap';
 import { PoolWorkerCrashError, acquireNativePool } from '../native/pool';
 import type { SolveLanes } from '../native/pool';
 import {
@@ -156,7 +160,7 @@ import type { Candidate, NodeEvaluation, SearchInterval, SearchNode } from './se
 import { assertCountModelApplies, specializeCount } from './specializeCount';
 import type { CountModel } from './specializeCount';
 import type { GroupedForm } from './groupedSlots';
-import { preparePhysicalValidator } from './validate';
+import { missesTedFloorOnly, preparePhysicalValidator } from './validate';
 import type { PhysicalBuild, PhysicalBuildStats } from './validate';
 
 // ---------------------------------------------------------------------------------------------
@@ -278,6 +282,10 @@ export interface SearchTelemetry {
   relaxationRescues: number;
   /** Nodes split on a first opinion alone (decision F1 as extended 2026-10-13: a qualified Optimal whose bound would not fathom the node), all of them. */
   splitOnlyNodes: number;
+  /** Multisets of parts cut out because they miss the TED floor by no more than the native tolerance (`floorCut.ts`). */
+  floorCuts: number;
+  /** The weight cap of the TED floor when it lowered the top of the weight range (`steppedFloorCap`), else `null`. */
+  weightCap: number | null;
   /** Of `splitOnlyNodes`, those whose first opinion carried a verified build (the 2026-10-13 extension; 0 under 'f1'). */
   splitWitnessNodes: number;
   /** The largest count model of the search: columns and rows. */
@@ -306,6 +314,8 @@ export interface PreciseSummary {
   /** The request reads TED, so the weight search ran (optimization metadata applies). */
   spatial: boolean;
   telemetry: SearchTelemetry;
+  /** Set when a floor sweep answered the request from its earlier solves, without one of its own. */
+  transfer?: FloorTransfer;
 }
 
 export type PreciseResult =
@@ -335,6 +345,14 @@ export interface PreciseContext {
    * early (`speculativeSolves.ts`), so every result is the one without it.
    */
   lanes?: SolveLanes | null;
+  /**
+   * How a TED request covers the weight range. 'nodes' (default): the spatial search over weight nodes, one penalty line each. 'ladder': one model whose
+   * penalty is an incremental ladder (`ladder.ts`), refined by adding knots. The ladder pays off when several floors share its knots (`tedSweep.ts`); most
+   * single requests close in one or two weight nodes (`docs/stage3/ted-axis-explore.md`).
+   */
+  tedModel?: 'nodes' | 'ladder';
+  /** What the earlier solves of a floor sweep leave to this one, which adds its own knots and cuts to it. */
+  carry?: FloorCarry;
   /** On a pool: which second opinions start together with their first opinion (default `PRECISE_SPECULATION`). */
   speculation?: Speculation;
   /** On a pool: how many upcoming nodes get their first solve started early (default `lanes - 2`, at least 0). */
@@ -369,6 +387,18 @@ export interface PreciseContext {
    * reads the clock, so a result is the same with or without it; production never sets it.
    */
   timing?: PreciseTiming;
+}
+
+/** The state a sweep over TED floors hands from one ladder solve to the next (`tedSweep.ts`). */
+export interface FloorCarry {
+  /** Weights where a solve met the slack of the envelope: knots of every later ladder. */
+  knots: number[];
+  /** Multisets of parts whose TED is below this floor. */
+  floorCuts: IntegerNoGood[];
+  /** Starts the names of the cuts this solve adds: unique in the sweep, because one text can carry the cuts of several solves. */
+  cutPrefix: string;
+  /** A verified build that meets this very request, scored under its objective: the first incumbent. */
+  seed: VerifiedBuild | null;
 }
 
 /** The opt-in stage timing of one request (`PreciseContext.timing`), milliseconds on the request's clock. The categories are disjoint. */
@@ -412,6 +442,9 @@ const INTERRUPT_REASONS: ReadonlySet<string> = new Set<string>([
 const boundShortfallLimit = (bound: Rat, tolerance: number): number => Math.max(tolerance, BOUND_SANITY_RELATIVE * Math.max(1, Math.abs(ratToNumber(bound))));
 /** Most solver solutions of one node the decoder or validator may reject (each is cut out and the node re-solved) before the node fails. */
 export const MAX_REJECTIONS_PER_NODE = 16;
+export const LADDER_RUNGS = 8;
+/** A ladder is not refined at a weight this close (kilograms) to one of its knots: the envelope is exact there already. */
+const KNOT_SPACING = 1e-9;
 export const DEFAULT_MAX_SPATIAL_NODES = 512;
 /**
  * The `random_seed`s of the solves of one node text, in the order they are tried (owner decision 5a and the 2026-10-12 follow-up). The first is HiGHS's
@@ -505,6 +538,8 @@ export interface Opinion {
   finished: boolean;
   /** A decoded point the validator rejected for a reason the relaxation cannot explain, or that decodes to no build: the first solve cuts it out. */
   rejected?: ColumnValues;
+  /** The rejected point misses only the TED floor, and by no more than the native tolerance: its multiset of parts is cut out (`floorCut.ts`). */
+  floorCut?: IntegerNoGood | 'only multiset';
   /** The solve reached no verdict (`SolveError` and kin): no opinion at all; the caller tries the next seed. */
   inconclusive?: boolean;
   /** The solve returned a primal point (feasible within the native tolerances), so its text is not infeasible as far as this solve can tell. */
@@ -526,9 +561,9 @@ const relaxedEdgeText = (model: CountModel, cuts: readonly IntegerNoGood[]): Nod
   lift: values => (model.edges.every(edge => Math.abs(values[edge.column] - Math.round(values[edge.column])) <= NATIVE_FEASIBILITY_TOLERANCE) ? values : null),
 });
 
-const groupedSlotText = (model: CountModel, form: GroupedForm): NodeText | null => {
+const groupedSlotText = (model: CountModel, form: GroupedForm, cuts: readonly IntegerNoGood[]): NodeText | null => {
   const grouped = model.groupedSlotRelaxation(form);
-  return grouped === null ? null : { text: grouped.text, lift: values => grouped.expand(values, NATIVE_FEASIBILITY_TOLERANCE) };
+  return grouped === null ? null : { text: appendCuts(grouped.text, cuts), lift: values => grouped.expand(values, NATIVE_FEASIBILITY_TOLERANCE) };
 };
 
 /**
@@ -631,6 +666,18 @@ export function leadsOnlyToSplit(
   return proved !== null && ratCmp(ratSub(proved, reference), ratFromDouble(tolerance)) > 0;
 }
 
+export const exactScoreOf = (params: SolveParams, stats: PhysicalBuildStats): Rat =>
+  exactObjectiveScore(objectiveWeights(params), params.useTchebycheff === true ? (params.idealPoint ?? null) : null, exactAxes(stats.exact, params.useTrueErgo === true));
+
+export const newTelemetry = (): SearchTelemetry => ({
+  nativeSolves: 0, presolveRescues: 0, confirmedInfeasible: 0, provedEmptyNodes: 0, aprioriFathomedNodes: 0, rejectedCandidates: 0,
+  readbackChecks: 0, unqualifiedSolves: 0, readbackMs: 0, unqualifiedReasons: [], boundShortfall: 0,
+  secondOpinions: 0, thirdOpinions: 0, disagreements: 0, unsettledDisagreements: 0, secondOpinionMs: 0,
+  relaxedEdgeSolves: 0, relaxedEdgeFallbacks: 0, groupedSlotSolves: 0, groupedSlotFallbacks: 0,
+  inconclusiveSolves: 0, extraSeedSolves: 0, relaxationChecks: 0, relaxationVetoes: 0, relaxationRescues: 0,
+  splitOnlyNodes: 0, floorCuts: 0, weightCap: null, splitWitnessNodes: 0, columns: 0, rows: 0,
+});
+
 /** The key of a search node's interval: the early solves and models of a node are filed under it (`speculativeSolves.ts`). */
 const tagOf = (interval: SearchInterval | null): string => (interval === null ? 'root' : `${interval.lo}:${interval.hi}`);
 
@@ -640,16 +687,10 @@ export async function solvePrecise(context: PreciseContext): Promise<PreciseResu
   const now = guard.now;
   const deadline = guard.deadline;
   const lookup = params.itemLookup;
-  const tedRequest = params.useTrueErgo === true || params.preventOverswing === true;
+  const tedFloor = tedFloorOf(params);
+  const tedRequest = readsTed(params);
   const tolerance = resolvePreciseTolerance(params);
-  const telemetry: SearchTelemetry = {
-    nativeSolves: 0, presolveRescues: 0, confirmedInfeasible: 0, provedEmptyNodes: 0, aprioriFathomedNodes: 0, rejectedCandidates: 0,
-    readbackChecks: 0, unqualifiedSolves: 0, readbackMs: 0, unqualifiedReasons: [], boundShortfall: 0,
-    secondOpinions: 0, thirdOpinions: 0, disagreements: 0, unsettledDisagreements: 0, secondOpinionMs: 0,
-    relaxedEdgeSolves: 0, relaxedEdgeFallbacks: 0, groupedSlotSolves: 0, groupedSlotFallbacks: 0,
-    inconclusiveSolves: 0, extraSeedSolves: 0, relaxationChecks: 0, relaxationVetoes: 0, relaxationRescues: 0,
-    splitOnlyNodes: 0, splitWitnessNodes: 0, columns: 0, rows: 0,
-  };
+  const telemetry = newTelemetry();
   const moaDependent = isMoaDependent(params);
   const summary = (partial: Partial<PreciseSummary> & Pick<PreciseSummary, 'nodes'>): PreciseSummary => ({
     lowerBound: null, upperBound: Infinity, gap: null, bounds: { lower: null, upper: null, gap: null }, tolerance, completed: false, spatial: tedRequest, telemetry, ...partial,
@@ -683,6 +724,10 @@ export async function solvePrecise(context: PreciseContext): Promise<PreciseResu
     requirePathInstanceIds: true,
   });
   const useTrueErgo = params.useTrueErgo === true;
+  const exactFloor = tedFloor === null ? null : ratFromDouble(tedFloor);
+  const { knots, floorCuts, cutPrefix, seed }: FloorCarry = context.carry ?? { knots: [], floorCuts: [], cutPrefix: 'floor_cut', seed: null };
+  const useLadder = context.tedModel === 'ladder';
+  const ladderOf = (interval: SearchInterval): PenaltyLadder => penaltyLadder(interval.lo, interval.hi, LADDER_RUNGS, knots);
   const timing = context.timing;
   // The solve pool: every solve the pipeline reads goes through `requests` (an early answer, or a solve started now on a lane); without a pool (or with
   // one lane) the pipeline calls the in-thread solve directly, exactly as before.
@@ -721,10 +766,10 @@ export async function solvePrecise(context: PreciseContext): Promise<PreciseResu
   const speculation: Speculation = requests === null || floorQuery ? 'off' : (context.speculation ?? PRECISE_SPECULATION);
   const groupSlots = relaxEdges && context.groupSlots !== false && !floorQuery;
   const groupedText = (model: CountModel, form: GroupedForm): NodeText | null =>
-    (groupSlots && model.edges.length > 0 ? timed('lpTextMs', () => groupedSlotText(model, form)) : null);
+    (groupSlots && model.edges.length > 0 ? timed('lpTextMs', () => groupedSlotText(model, form, floorCuts)) : null);
   /** The first text `evaluateNative` solves for a node. */
   const firstText = (model: CountModel): NodeText =>
-    groupedText(model, 'tight') ?? (relaxEdges && model.edges.length > 0 ? relaxedEdgeText(model, []) : integerText(model, []));
+    groupedText(model, 'tight') ?? (relaxEdges && model.edges.length > 0 ? relaxedEdgeText(model, floorCuts) : integerText(model, floorCuts));
   const prefetchDepth = requests === null || floorQuery ? 0 : Math.max(0, Math.floor(context.prefetchNodes ?? requests.size - 2));
   /** Exactly the options and structured-result requests `solveWithPresolvePolicy` passes for the FIRST solve of a text with this seed (the time limit aside). */
   const earlyStart = (tag: string, lpText: string, seed: number, priority: number): void => {
@@ -767,7 +812,7 @@ export async function solvePrecise(context: PreciseContext): Promise<PreciseResu
   const specializeNode = (interval: SearchInterval | null): CountModel => {
     const model = interval === null
       ? (rootModel ??= specializeCount(blueprint, domain, params))
-      : specializeCount(blueprint, domain, params, { weightMin: interval.lo, weightMax: interval.hi });
+      : specializeCount(blueprint, domain, params, { weightMin: interval.lo, weightMax: interval.hi, ...(useLadder ? { ladder: ladderOf(interval) } : {}) });
     objective ??= model.objective;
     return model;
   };
@@ -801,7 +846,7 @@ export async function solvePrecise(context: PreciseContext): Promise<PreciseResu
 
   /** What a node's model gives a verified build at least: a floor of the node's true bound (the exact score, less for a build outside the node). */
   const scoreInNode = (model: CountModel, stats: PhysicalBuildStats): Rat =>
-    exactObjectiveScore(model.objective.weights, model.objective.tchebycheff?.ideal ?? null, axesInNode(stats.exact, useTrueErgo, model.spatial?.penalty.line ?? null));
+    exactObjectiveScore(model.objective.weights, model.objective.tchebycheff?.ideal ?? null, axesInNode(stats.exact, useTrueErgo, model.spatial?.penalty.line ?? null, model.proof.ladder));
 
   /** Judge one solved (Optimal or limit) native answer: decode, validate exactly, score, and check the bound against the build. */
   const judge = (model: CountModel, nodeText: NodeText, result: NativeResult): Opinion => {
@@ -867,8 +912,11 @@ export async function solvePrecise(context: PreciseContext): Promise<PreciseResu
       }
       // The weight penalty of an inexact node is a lower envelope of q, so its optimum may be overswinging exactly: the relaxation is a valid
       // upper bound, the build is not a candidate, and the node is refined at that weight.
-      const relaxationOnly = !model.exact && stats !== null && validation.violations.length > 0
-        && validation.violations.every(v => v.code === 'OVERSWING_PREVENTED');
+      const relaxationOnly = !model.exact && stats !== null && missesTedFloorOnly(validation.violations);
+      if (missesFloorAtBoundary(validation, exactFloor)) {
+        const cut = multisetCut(`${cutPrefix}_${floorCuts.length}`, model, values);
+        if (cut !== null) return { verdict: qualifiedOptimal ? 'optimal' : 'none', evidence, candidate: null, reason: PUBLIC_REASONS.independentBuildValidationFailed, finished, rejected: values, point, floorCut: cut };
+      }
       if (relaxationOnly && stats !== null) {
         if (qualifiedOptimal) return { verdict: 'optimal', evidence, candidate: null, splitAt: stats.weight, finished, point };
         return none({ splitAt: stats.weight, finished: false });
@@ -1027,8 +1075,10 @@ export async function solvePrecise(context: PreciseContext): Promise<PreciseResu
       return vetoed(model);
     }
     telemetry.relaxationChecks++;
-    const nodeText = timed('lpTextMs', () => relaxedEdgeText(model, cuts));
+    const nodeText = timed('lpTextMs', () => relaxedEdgeText(model, [...floorCuts, ...cuts]));
     const { opinion: first, next } = await firstOpinion(model, nodeText, node);
+    const boundary = asksForCut(model, first);
+    if (boundary !== null) return boundary;
     if (first.verdict === 'infeasible') {
       const evaluation = await confirm(model, nodeText, first, next);
       if (evaluation.verdict !== 'infeasible') {
@@ -1068,6 +1118,14 @@ export async function solvePrecise(context: PreciseContext): Promise<PreciseResu
     return { verdict: 'split', evidence: null, candidate: first.candidate, exact: false, splitAt: first.splitAt };
   };
 
+  /** The floor cut the current evaluation asked for: it ends the evaluation, and the node is solved again without that multiset. */
+  let pendingFloorCut: IntegerNoGood | 'only multiset' | null = null;
+  const asksForCut = (model: CountModel, opinion: Opinion): NodeEvaluation<VerifiedBuild> | null => {
+    if (opinion.floorCut === undefined) return null;
+    pendingFloorCut = opinion.floorCut;
+    return failed(model, opinion);
+  };
+
   const evaluate = async (node: SearchNode): Promise<NodeEvaluation<VerifiedBuild>> => {
     const model = modelOf(node.interval);
     if (model.provedEmpty !== null) {
@@ -1076,7 +1134,23 @@ export async function solvePrecise(context: PreciseContext): Promise<PreciseResu
     }
     let evaluation: NodeEvaluation<VerifiedBuild>;
     try {
-      evaluation = await evaluateNative(model, node);
+      for (;;) {
+        pendingFloorCut = null;
+        evaluation = await evaluateNative(model, node);
+        if (pendingFloorCut === 'only multiset') {
+          evaluation = { verdict: 'infeasible', evidence: null, candidate: null, exact: true };
+          break;
+        }
+        if (pendingFloorCut === null || telemetry.floorCuts >= MAX_FLOOR_CUTS) break;
+        telemetry.floorCuts++;
+        floorCuts.push(pendingFloorCut);
+        await guard.yieldMacrotask();
+        const stop = guardStop(guard);
+        if (stop !== null) {
+          evaluation = interrupted(model, stop);
+          break;
+        }
+      }
     } finally {
       // The node is evaluated: an early solve of its texts that was not read never will be (a text belongs to one node).
       requests?.abandonWhere(tag => tag === tagOf(node.interval));
@@ -1157,6 +1231,8 @@ export async function solvePrecise(context: PreciseContext): Promise<PreciseResu
       triedText = grouped.text;
       telemetry.groupedSlotSolves++;
       const { opinion: first, next } = await firstOpinion(model, grouped, node);
+      const cut = asksForCut(model, first);
+      if (cut !== null) return cut;
       let seen: Opinion = first;
       if (first.verdict === 'optimal' && first.rejected === undefined && (first.candidate !== null || first.splitAt !== undefined)) {
         const evaluation = withKept(splitOnly(model, first, node, [keptCandidate()]) ?? await confirm(model, grouped, first, next));
@@ -1180,9 +1256,11 @@ export async function solvePrecise(context: PreciseContext): Promise<PreciseResu
      */
     let relaxedUncut = false;
     if (relaxEdges && model.edges.length > 0) {
-      const nodeText = timed('lpTextMs', () => relaxedEdgeText(model, []));
+      const nodeText = timed('lpTextMs', () => relaxedEdgeText(model, floorCuts));
       telemetry.relaxedEdgeSolves++;
       const { opinion: first, next } = await firstOpinion(model, nodeText, node);
+      const cut = asksForCut(model, first);
+      if (cut !== null) return cut;
       if (first.verdict === 'infeasible') {
         // The grouped text is the projection of this one, so a point it found refutes the verdict (G2).
         if (groupedPoint || keptCandidate() !== null) return withKept(vetoed(model));
@@ -1208,8 +1286,10 @@ export async function solvePrecise(context: PreciseContext): Promise<PreciseResu
         const stop = guardStop(guard);
         if (stop !== null) return withKept(interrupted(model, stop));
       }
-      const nodeText = timed('lpTextMs', () => integerText(model, cuts));
+      const nodeText = timed('lpTextMs', () => integerText(model, [...floorCuts, ...cuts]));
       const { opinion: first, next } = await firstOpinion(model, nodeText, node);
+      const boundary = asksForCut(model, first);
+      if (boundary !== null) return boundary;
       if (first.rejected !== undefined) {
         // The rejected point is cut out and the node solved again, so the valid builds beside it are still found; only a repeated rejection
         // (or no time to try again) fails the node.
@@ -1237,12 +1317,33 @@ export async function solvePrecise(context: PreciseContext): Promise<PreciseResu
   let roots: (SearchInterval | null)[] = [null];
   if (tedRequest) {
     const weight = computeActiveBounds(blueprint, domain).weight;
-    roots = [rootInterval(weight.lo, weight.hi, params.maxWeight)];
+    const cap = steppedFloorCap(blueprint, domain, params);
+    if (cap < weight.lo) {
+      const outcome = classifyOptimize({ mode: 'precise', moaDependent, end: 'empty', witness: false, searchFinished: true });
+      const detail = cap === -Infinity ? `no build reaches a TED of ${tedFloor}` : `a build with a TED of ${tedFloor} weighs at most ${cap} kg, the lightest build ${weight.lo} kg`;
+      return { kind: 'empty', source: 'request', detail, outcome, summary: summary({ nodes: 0, upperBound: -Infinity, completed: true }) };
+    }
+    if (cap < weight.hi) telemetry.weightCap = cap;
+    roots = [rootInterval(weight.lo, Math.min(weight.hi, cap), params.maxWeight)];
   }
   const maxNodes = tedRequest ? Math.max(0, Math.floor(params.maxSpatialNodes ?? DEFAULT_MAX_SPATIAL_NODES)) : Number.POSITIVE_INFINITY;
   let search: Awaited<ReturnType<typeof runSpatialSearch<VerifiedBuild>>>;
   try {
-    search = await runSpatialSearch<VerifiedBuild>({
+    if (useLadder && roots[0] !== null) {
+      const interval = roots[0];
+      const hasKnot = (weight: number): boolean => ladderOf(interval).knots.some(k => Math.abs(k.w - weight) < KNOT_SPACING);
+      search = await runLadderSearch<VerifiedBuild>({
+        interval, evaluate, tolerance, maxNodes, guard,
+        refine: weight => {
+          if (hasKnot(weight)) return false;
+          knots.push(weight);
+          if (hasKnot(weight)) return true;
+          knots.pop();
+          return false;
+        },
+        seed: seed === null ? null : { ...seed, scoreExact: exactScoreOf(params, seed.stats), payload: seed },
+      });
+    } else search = await runSpatialSearch<VerifiedBuild>({
       roots, evaluate, tolerance, maxNodes, now, deadline, guard, stopAtFirstWitness: context.stopAtFirstWitness, ...(lookahead === undefined ? {} : { lookahead }),
       aprioriBound: interval => (objective === null ? null : aprioriScoreBound(objective.weights, objective.tchebycheff?.ideal ?? null, useTrueErgo, interval)),
     });

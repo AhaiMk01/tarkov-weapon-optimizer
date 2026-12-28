@@ -9,6 +9,10 @@
  *   recoil    min price         max ergonomics    minErgonomics = e   (ergonomics axis; minimize price)
  *   ergo      min recoil        min price         maxRecoilV = r      (recoil axis; minimize price)
  *
+ * With TrueErgo the first two curves sweep TED instead of ergonomics: the high endpoint is the max TED (the objective reads TED), and a step sets
+ * `minTed = e`. The steps share one `TedFloorSweep`, which hands knots, builds and proved bounds from floor to floor. TED can be negative, so that axis has
+ * no zero end, and a minimum the user set on ergonomics stays a constraint of every target beside it.
+ *
  * Builds that tie on the axis a target solves for are told apart by the other displayed axis, and only then by the ignored one ({@link IGNORED_WEIGHT}).
  *
  * The two endpoints are the first two scheduled targets. After both have returned, the range between their achieved values is divided into steps
@@ -21,7 +25,10 @@
  */
 
 import type { SolveParams } from './types.ts';
+import { sweepsTed } from './exploreSweep.ts';
 import type { ExploreAxis, ExploreRunRequest, SettledTarget, SweepSchedule, SweepTarget } from './exploreSweep.ts';
+import { TedFloorSweep } from './physical/tedSweep.ts';
+import { tedFloorOf } from './trueErgo.ts';
 
 const gunOf = (base: Pick<SolveParams, 'weaponId' | 'itemLookup'>) => {
   const weapon = Object.hasOwn(base.itemLookup, base.weaponId) ? base.itemLookup[base.weaponId] : undefined;
@@ -61,6 +68,8 @@ type Weights = SweepTarget['weights'];
  * rounding and far below the spacing of real builds (0.01 or more), so it never lets in a build beyond the grid value.
  */
 const STEP_SLACK = 1e-9;
+/** The least TED any build can have: no ergonomics and an unbounded weight. */
+const LEAST_TED = -100;
 
 /** The weights of the endpoint that is the best build on `axis`, with `ignore` the axis the curve does not show. */
 function endpointWeights(axis: ExploreAxis, ignore: ExploreAxis): Weights {
@@ -76,7 +85,7 @@ const witnessStats = (settled: SettledTarget) => (settled.outcome === 'V' && set
 /**
  * The recorded schedule of a sweep: the two endpoint targets, and the step generator that extends it. Single-use.
  * Endpoint `target_value`s are the ends of the swept axis the endpoint solves for (ergonomics 0 or the user's minimum to 100, recoil 0 to the user's
- * maximum or the naked recoil); step `target_value`s are the grid values, and the constraint passed to the solve is loosened by {@link STEP_SLACK}.
+ * maximum or the naked recoil, TED from the request's floor or the least possible to 100); step `target_value`s are the grid values, and the constraint passed to the solve is loosened by {@link STEP_SLACK}.
  */
 export function buildSweepSchedule(request: ExploreRunRequest): SweepSchedule {
   const none: SweepSchedule = { targets: [] };
@@ -90,18 +99,22 @@ export function buildSweepSchedule(request: ExploreRunRequest): SweepSchedule {
   const nakedRecoilV = Number.isFinite(weapon.stats.naked_recoil_v) ? weapon.stats.naked_recoil_v : 0;
 
   const ergoAxis = ignore !== 'ergo';
+  const tedAxis = sweepsTed(request);
+  const shared: Partial<SolveParams> = tedAxis ? { tedSweep: new TedFloorSweep() } : {};
   const low = endpointWeights(ignore === 'recoil' ? 'price' : 'recoil', ignore);
   const high = endpointWeights(ignore === 'ergo' ? 'price' : 'ergo', ignore);
   const step: Weights = ignore === 'price' ? { ergoWeight: 0.01, recoilWeight: 1, priceWeight: IGNORED_WEIGHT }
     : ignore === 'recoil' ? { ergoWeight: 0.01, recoilWeight: IGNORED_WEIGHT, priceWeight: 1 }
       : { ergoWeight: IGNORED_WEIGHT, recoilWeight: 0.01, priceWeight: 1 };
-  const stepOverrides = (value: number): Partial<SolveParams> => (ergoAxis ? { minErgonomics: value - STEP_SLACK } : { minErgonomics, maxRecoilV: value + STEP_SLACK });
+  const stepOverrides = (value: number): Partial<SolveParams> => (tedAxis ? { ...shared, minTed: value - STEP_SLACK }
+    : ergoAxis ? { minErgonomics: value - STEP_SLACK }
+      : { minErgonomics, maxRecoilV: value + STEP_SLACK });
   /** The swept-axis value a witness achieves. */
-  const axisValue = (s: NonNullable<ReturnType<typeof witnessStats>>): number => (ergoAxis ? s.ergonomics : s.recoil_vertical);
+  const axisValue = (s: NonNullable<ReturnType<typeof witnessStats>>): number => (tedAxis ? s.true_ergo_delta : ergoAxis ? s.ergonomics : s.recoil_vertical);
 
   const targets: SweepTarget[] = [
-    { target_index: 0, target_value: ergoAxis ? Math.max(0, minErgonomics ?? 0) : 0, weights: low, overrides: {} },
-    { target_index: 1, target_value: ergoAxis ? 100 : (maxRecoilV ?? nakedRecoilV), weights: high, overrides: {} },
+    { target_index: 0, target_value: tedAxis ? (tedFloorOf(base) ?? LEAST_TED) : ergoAxis ? Math.max(0, minErgonomics ?? 0) : 0, weights: low, overrides: { ...shared } },
+    { target_index: 1, target_value: ergoAxis ? 100 : (maxRecoilV ?? nakedRecoilV), weights: high, overrides: { ...shared } },
   ];
 
   let cursor = NaN;
@@ -125,7 +138,12 @@ export function buildSweepSchedule(request: ExploreRunRequest): SweepSchedule {
         if (lowStats === null) return [];
         const highStats = witnessStats(settled[1]);
         let rangeMin: number;
-        if (ergoAxis) {
+        if (tedAxis) {
+          // Whole-point targets from the bottom, and nothing above the best TED: a floor up there is empty.
+          rangeMin = Math.floor(lowStats.true_ergo_delta);
+          rangeMax = highStats === null ? 100 : highStats.true_ergo_delta;
+          stepSize = Math.max(1, (rangeMax - rangeMin) / grid);
+        } else if (ergoAxis) {
           rangeMin = Math.floor(lowStats.ergonomics);
           rangeMax = highStats === null ? 100 : Math.ceil(highStats.ergonomics);
           if (minErgonomics != null) rangeMin = Math.max(rangeMin, minErgonomics);

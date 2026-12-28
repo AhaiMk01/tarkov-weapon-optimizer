@@ -33,7 +33,7 @@
  * one, and the validator can never accept a build the reference rejects. MOA uses K = 1000000 / 29089 = 100 / 2.9089 exactly. Statistics are
  * published both as the nearest double and as an exact canonical rational string (`exact`).
  *
- * Production-only codes (the reference has no such input): `CLAIMED_SPEND_MISMATCH` and `CLAIMED_ACQUISITION_MISMATCH` when the build carries
+ * Production-only codes (the reference has no such input): `MIN_TED_NOT_MET` (TED below `minTed`), `CLAIMED_SPEND_MISMATCH` and `CLAIMED_ACQUISITION_MISMATCH` when the build carries
  * a claimed spend or per-occurrence provenance that differs from the exact recomputation, and `INSTANCE_ID_NOT_PATH_DERIVED` when strict
  * instance ids are requested and a child id is not the path-derived `parent/slot:item`.
  *
@@ -89,14 +89,21 @@ export const REFERENCE_VIOLATION_CODES = [
   'OVERSWING_PREVENTED',
 ] as const;
 
-/** Codes the reference does not have: they judge the producer's own claims and instance-id scheme, not the physical build. */
+/** Codes the reference does not have: the producer's own claims and instance-id scheme, and the TED floor of an Explore step, which no request carries. */
 export const PRODUCTION_ONLY_VIOLATION_CODES = [
+  'MIN_TED_NOT_MET',
   'CLAIMED_SPEND_MISMATCH',
   'CLAIMED_ACQUISITION_MISMATCH',
   'INSTANCE_ID_NOT_PATH_DERIVED',
 ] as const;
 
 export type PhysicalViolationCode = (typeof REFERENCE_VIOLATION_CODES)[number] | (typeof PRODUCTION_ONLY_VIOLATION_CODES)[number];
+
+const TED_FLOOR_CODES: ReadonlySet<PhysicalViolationCode> = new Set<PhysicalViolationCode>(['OVERSWING_PREVENTED', 'MIN_TED_NOT_MET']);
+
+/** Is a TED below the floor all that is wrong? The weight penalty of an inexact model is a lower envelope, so its optimum may fail exactly this. */
+export const missesTedFloorOnly = (violations: readonly PhysicalViolation[]): boolean =>
+  violations.length > 0 && violations.every(v => TED_FLOOR_CODES.has(v.code));
 
 export interface PhysicalViolation {
   code: PhysicalViolationCode;
@@ -165,6 +172,8 @@ export interface PhysicalValidationRequest extends MarketInput {
   excludeCategories?: readonly string[] | null;
   useTrueErgo?: boolean;
   preventOverswing?: boolean;
+  /** The least TED of a build. Judged on its own, beside `preventOverswing`: the validator does not read the solver's merged floor. */
+  minTed?: number | null;
   /** Equipment ergonomics modifier as a fraction (-0.15 for -15%); the gear factor is max(0, 1 + modifier). */
   equipErgoModifier?: number | null;
   /** Stash multiset (ADR 0008): element multiplicity is quantity. */
@@ -361,6 +370,7 @@ interface ResolvedRequest {
   readonly maxWeight: Rat | null;
   readonly maxMoa: Rat | null;
   readonly preventOverswing: boolean;
+  readonly minTed: Rat | null;
   readonly gearFactor: Rat;
   readonly includeItems: readonly string[];
   readonly excludeItems: ReadonlySet<string>;
@@ -424,6 +434,7 @@ function resolveRequest(request: PhysicalValidationRequest): ResolvedRequest {
     maxWeight: capOf('maxWeight', request.maxWeight),
     maxMoa: capOf('maxMOA', request.maxMOA),
     preventOverswing: request.preventOverswing === true,
+    minTed: capOf('minTed', request.minTed),
     gearFactor: ratMax(RAT_ZERO, ratAdd(RAT_ONE, equip)),
     includeItems: [...new Set(request.includeItems ?? [])],
     excludeItems: new Set(request.excludeItems ?? []),
@@ -933,6 +944,7 @@ export function preparePhysicalValidator(lookup: ItemLookup, request: PhysicalVa
       if (resolved.maxWeight !== null && !ratLe(weight, resolved.maxWeight)) push('MAX_WEIGHT_EXCEEDED', `${ratString(weight)} > ${ratString(resolved.maxWeight)}`);
       if (resolved.maxMoa !== null && !ratLe(moa, resolved.maxMoa)) push('MAX_MOA_EXCEEDED', `${ratString(moa)} > ${ratString(resolved.maxMoa)}`);
       if (resolved.preventOverswing && ratLt(ted, RAT_ZERO)) push('OVERSWING_PREVENTED', `TED ${ratString(ted)} < 0`);
+      if (resolved.minTed !== null && !ratGe(ted, resolved.minTed)) push('MIN_TED_NOT_MET', `TED ${ratString(ted)} < ${ratString(resolved.minTed)}`);
 
       const exactValues: Record<ExactStatName, Rat> = {
         rawErgonomics, ergonomics, effectiveErgonomics: effective, recoilModifierSum, recoilVertical, recoilHorizontal, weight, weightPenalty, ted, overswingPercent,

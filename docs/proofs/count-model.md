@@ -9,6 +9,7 @@ Status: **Revision 1 (2026-10-12)**, after the adversarial review (`docs/proofs/
 **Amendment 2026-12-27** (small matrix entries kept, one more qualification check): section 20. It narrows A3 as observed.
 **Amendment 2026-12-27** (payoff endpoints with tie-break weights and grouped slots): section 21.
 **Amendment 2026-12-28** (a tight form of the grouped text, solved before the plain one): Lemma X, Lemma G' and Theorem X, section 22.
+**Amendment 2026-12-28** (a floor on TED, the weight ladder, transfers between floors): Lemma D, Lemma K, Proposition T, section 23.
 **Amendment 2026-10-18.** The shared Fast and Precise clamp emitter now specializes on the original enclosed bounds.
 Section 3.2 proves the leaf-only formulations, finite auxiliary domains, and tiny-endpoint protection. Its symbol references supersede the historical clamp line citations below. Historical run counts in section 11 are unchanged and are not evidence for this amendment.
 Written against branch `impl/stage2-correctness-cutover` at commit `a19041c`; Revision 1 re-cites every `file:line` at the working tree of
@@ -1532,3 +1533,69 @@ leaving them out is exact on paper too. In floating point it made HiGHS return w
 
 Tests: `tests/physical/exclusions.test.ts` (the rows against every tree of 400 random part graphs), `tests/physical/tightSlots.test.ts` (same optimum, the lifted point
 satisfies every row of the integer text, fallback order, the refutation), `reference/harness/preciseGroupedSlots.differential.test.ts` (against the oracle).
+
+## 23. Amendment of 2026-12-28: a floor on TED, the weight ladder and transfers between floors
+
+A solve may now have a floor `theta` on TED (`SolveParams.minTed`). It is not a request option. TrueErgo Explore steps it (`docs/stage3/ted-axis-explore.md`).
+Prevent Overswing is the floor 0, and with both the higher one binds (`tedFloorOf`, `trueErgo.ts`). The validator judges the two separately, so a mistake in that
+merge would reject a build, never accept one (`MIN_TED_NOT_MET`, `OVERSWING_PREVENTED`).
+
+**The floor row.** `lim_overswing` states `ted >= theta`, with `theta` as an exact double. By Theorem L every build lifts to a point with `ted >= TED(B)`, so a build
+with `TED(B) >= theta` meets the row. The row is constructed (`emitExact`): the native proof checks that the right-hand side HiGHS holds is at most `theta`.
+
+**Lemma D (weight cap).** *For `mu >= 0` let `M(mu)` be the largest `raw ergonomics + mu W` over the part trees of the domain, and `f >= 0` the gear factor. Every
+build with `TED >= theta` has `q(W) + f mu W <= f M(mu) - theta` or `q(W) <= -theta`.* *Proof.* Let `r` be its raw ergonomics, so `r <= M(mu) - mu W`. If its effective
+ergonomics is 0, `TED = -q(W) >= theta` is the second case. Otherwise it is at most `f r`, because the clamps at 100 only lower it and the clamp at 0 does not
+bind, and `theta <= f r - q(W) <= f M(mu) - f mu W - q(W)`. QED With `mu = 0` the clamp of raw ergonomics also gives `r <= 100`.
+
+Both left sides grow with `W`, so each inequality caps `W`, and the larger of the two caps holds for every build. `tedWeightCap` (`weightCap.ts`) computes `M(mu)`
+over exact integers and takes the least cap over several `mu`. Conflicts and supply are ignored, which only raises `M`. A root is found in doubles and used only
+where the inequality "left side at least right side" holds in exact rationals. At 3 kg the closed form cancels and can land a hair low, so this check also covers weights up to 3 kg.
+The cap clips the root of the weight search. It applies to a `minTed` request only: Prevent Overswing alone keeps the nodes it had.
+
+**The ladder.** A step of a sweep states the penalty over the whole weight range in one model (`ladder.ts`, `emitLadder`), in place of one chord per node. The knots
+`(w_0, q_0), ..., (w_n, q_n)` start at `w_0 = base + knee`, with `s_k`, `free` in `[0, 1]` and `z_k` binary:
+
+    lad_weight    weight - knee free - sum (w_k - w_(k-1)) s_k  =  base
+    ted_def       ted - eff_ergo + sum (q_k - q_(k-1)) s_k     <=  -q_0
+    lad_full_k    s_k >= z_k                                        k = 1 .. n-1
+    lad_open_k    z_k >= s_(k+1)                                    k = 1 .. n-1
+
+**Lemma K (ladder).** *Let `base <= W_min`, `w_n >= W_max`, the knots ascend, `q_k <= q(w_k)`, no rung cross 3 kg, and `q_0 = 0` when `knee > 0`. Then every build
+with `W` in `[W_min, W_max]` lifts to a point of the rows with `ted >= TED(B)`.* *Proof.* Fill `free` first, then the rungs in order, until the weight is `W`. That is
+possible because `base <= W <= w_n`. Set `z_k = 1` exactly when `s_k = 1`. The rows hold with `ted = eff_ergo - L(W)`, where `L` is 0 on the free range and
+interpolates the knots above it. The free range ends at or below 3 kg, where `q = 0`. Between two knots at or above 3 kg `q` is concave and `L` is a chord of points on or
+below it, so `L <= q`. QED
+
+- **Coverage is part of the lemma.** Without `w_n >= W_max` a build above the last knot has no point and the certificate is false. The weight range `[3, 3 + 4e-6]` kg
+  showed it: a ladder that dropped the narrow last rung certified 50 where the optimum is 55.
+- **The knee needs no binary.** A point that fills a rung before `free` is charged at least as much for the same weight. It adds nothing to the maximum.
+- **What HiGHS holds is what is proved.** `proveLadder` checks the lemma's conditions in exact rationals when the text is written. The readback alone would pass a
+  ladder that was already wrong in the text, so `parsedLadderFault` (`nativeProof.ts`) rebuilds the knots from the parsed coefficients and checks the
+  conditions again, with the column domains, the continuity of `free` and `s_k`, the shape of every row, and that no other row and no objective reads a ladder column. A solve that fails is
+  unqualified and proves nothing. The weight range comes from the proof record.
+- **Search.** `runLadderSearch` has one live node. A build whose exact TED is lower than its TED in the model gets a knot at its weight, where the envelope is then exact up to
+  the knot's rounding (`2^-44` points). A bound of a coarser ladder stays valid. The rules for settled verdicts, second opinions and the relaxation check are those of a node.
+
+**Floor cuts.** The row tolerance admits a point whose exact TED misses `theta` by about `1e-8`, and the validator rejects it. No split or knot removes such a point.
+When a build fails only the floor and by at most `1e-5`, `floorCut.ts` cuts its multiset of parts (Lemma C on the count columns) and solves the node again, at most 32 times per request.
+TED reads only ergonomics and weight, sums over the installed parts. Every placement of that multiset therefore misses the floor too, and every higher floor.
+
+**With the tight text (section 22).** Precise solves the tight and then the plain grouped text of a ladder model, as of any node. Theorem X holds with the ladder rows and the
+floor cuts added. The ladder rows read `weight`, `ted`, `eff_ergo` and their own columns, and a cut reads counts. The tight form changes only the conflict rows, the
+presence columns and the flows, so these rows are the same lines in every text, and on integer counts they remove the same points from each. The proof of Lemma X reads
+assignment rows, conflict rows and column bounds, which stay. Lemma K fills the ladder from the weight alone, so a build that lifts into the tight text lifts into it with the ladder.
+`parsedLadderFault` and the check of the padded rows run on the readback of the text that was solved, the tight one included.
+
+**Proposition T (transfer between floors).** *Fix the domain and the objective. (i) An upper bound proved at floor `s` holds at every floor `t >= s`. (ii) If no build meets `s`,
+none meets `t >= s`. (iii) A verified build with exact `TED >= t` whose exact score is within `tau` of such a bound is a certified optimum at `t`.* *Proof.* The
+builds of floor `t` are a subset of the builds of floor `s`. That gives (i) and (ii), and (iii) is the definition of the certificate. QED
+
+`TedFloorSweep` (`tedSweep.ts`) stores each fact with its exact rational floor under its domain and objective, and reads it only at that floor or a higher one. The
+order of the floors therefore cannot make a transfer false. `sweepTedFloors` sorts them so that more transfers apply. A request field the class does not know counts as
+domain, so a new option separates the facts and cannot mix them. A build that beats a stored bound by more than the tolerance refutes the bound, and the floor is solved. The answer
+records its kind, both floors and the bound (`PreciseSummary.transfer`).
+
+**Tests.** `tests/physical/tedLadder.test.ts` (conditions of Lemma K; 16 faults planted in the text and the readback at once, in the integer and in the tight text; equal rows in both), `tests/physical/tedFloor.test.ts` (both
+models, sweeps and the weight cap against every build the oracle lists; the narrow rung; descending floors), `tests/physical/tedBoundary.pinned.test.ts` (floors within `1e-6` of a
+real build's TED), `tests/physical/validate.test.ts`.

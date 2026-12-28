@@ -17,7 +17,10 @@
  *      see nativeSolve.ts, so no claim, bound included, is accepted from a presolved solve);
  *   4. no matrix entry HiGHS holds is at or below its default filter (`HIGHS_SMALL_MATRIX_VALUE`). The threshold in force is lower
  *      (`NATIVE_SMALL_MATRIX_VALUE`), so HiGHS keeps such an entry, and has published a bound below the true optimum with one;
- *   5. the model's own proof inputs were not withheld at construction (`ModelProof.withheld`).
+ *   5. a weight ladder (`ModelProof.ladder`) is proved again on the rows HiGHS holds (`parsedLadderFault`): their knots, rebuilt from the parsed
+ *      coefficients, are a lower envelope of the weight penalty that covers the whole weight range, and every weight of it has a filling the rows
+ *      allow. The readback alone would pass a ladder that was already wrong in the text;
+ *   6. the model's own proof inputs were not withheld at construction (`ModelProof.withheld`).
  *
  * Anything else is UNQUALIFIED: verified builds may still be published, but the bound is unknown (null) and an infeasibility verdict is
  * unresolved with the reason `Required proof prerequisite unavailable`. The check costs one strict parse and one comparison per solve; measured
@@ -29,9 +32,11 @@
 
 import { compareReadback, LpParseError, parseLpText } from '../native';
 import type { NativeResult } from '../native';
-import { ratCmp, ratFromDouble } from './exact';
+import { RAT_ZERO, ratAdd, ratCmp, ratFromDouble, ratSub, type Rat } from './exact';
+import { LADDER, ladderDefect, type LadderProof } from './ladder';
 import { NATIVE_FEASIBILITY_TOLERANCE, NATIVE_INTEGRALITY_TOLERANCE, NATIVE_SMALL_MATRIX_VALUE } from './nativeSolve';
 import { HIGHS_LARGE_MATRIX_VALUE, HIGHS_SMALL_MATRIX_VALUE, type BoundEvidence, type ModelProof } from './proof';
+import { ratNeg } from './rational';
 
 /** The native tolerance frame the proofs are stated in: what `nativeSolveOptions` sets and `DEFAULT_HIGHS_OPTIONS` pins. */
 export const NATIVE_FRAME = {
@@ -83,6 +88,92 @@ const NUMERIC_OPTION = (result: NativeResult, name: string): number | null => {
   return typeof value === 'number' ? value : null;
 };
 
+type ParsedModel = NonNullable<NativeResult['readback']>;
+
+/**
+ * Proves the weight ladder on the parsed rows alone (`docs/proofs/count-model.md` section 23); from the proof record it takes only the weight range to cover.
+ * Returns what fails, or `null`.
+ *
+ * The knots are the running sums of the parsed coefficients. When they form a lower envelope of q over the range (`ladderDefect`), a build of weight W meets
+ * the rows with its rungs filled from the bottom up to W and `ted` at eff_ergo minus the envelope, which is at least its exact TED. That needs every column's
+ * domain to hold those values and the rows to have exactly the shape below, with no other column in them and no ladder column in any other row or in the objective.
+ */
+export function parsedLadderFault(parsed: ParsedModel, { weightMin, weightMax }: Pick<LadderProof, 'weightMin' | 'weightMax'>): string | null {
+  const isLadderRow = (name: string): boolean => name === LADDER.tedRow || name.startsWith(LADDER.prefix);
+  const rows = new Map<string, { terms: Map<string, number>; lower: number; upper: number }>();
+  parsed.rowNames.forEach((name, i) => { if (isLadderRow(name)) rows.set(name, { terms: new Map(), lower: parsed.rowLower[i], upper: parsed.rowUpper[i] }); });
+  const columns = new Map<string, number>();
+  const { start, index, value } = parsed.matrix;
+  for (let j = 0; j < parsed.colNames.length; j++) {
+    const column = parsed.colNames[j];
+    columns.set(column, j);
+    if (column.startsWith(LADDER.prefix) && parsed.colCost[j] !== 0) return `${column} is in the objective`;
+    for (let at = start[j], end = start[j + 1] ?? value.length; at < end; at++) {
+      const row = rows.get(parsed.rowNames[index[at]]);
+      if (row !== undefined) row.terms.set(column, value[at]);
+      else if (column.startsWith(LADDER.prefix)) return `${column} appears in ${parsed.rowNames[index[at]]}`;
+    }
+  }
+  const weightRow = rows.get(LADDER.weightRow);
+  const tedRow = rows.get(LADDER.tedRow);
+  if (weightRow === undefined || tedRow === undefined) return 'a ladder row is missing';
+  if (weightRow.lower !== weightRow.upper || !Number.isFinite(weightRow.lower)) return `${LADDER.weightRow} is not an equality`;
+  if (tedRow.lower !== -Infinity || !Number.isFinite(tedRow.upper)) return `${LADDER.tedRow} is not an upper limit`;
+
+  let rungs = 0;
+  while (columns.has(LADDER.fill(rungs + 1))) rungs++;
+  const coefficient = (row: { terms: Map<string, number> }, column: string): Rat => ratFromDouble(row.terms.get(column) ?? 0);
+  const base = ratFromDouble(weightRow.lower);
+  const knee = ratNeg(coefficient(weightRow, LADDER.free));
+  const knots = [{ w: ratAdd(base, knee), q: ratNeg(ratFromDouble(tedRow.upper)) }];
+  for (let k = 1; k <= rungs; k++) {
+    const below = knots[k - 1];
+    knots.push({ w: ratSub(below.w, coefficient(weightRow, LADDER.fill(k))), q: ratAdd(below.q, coefficient(tedRow, LADDER.fill(k))) });
+  }
+  const defect = ladderDefect({ base, knee, knots }, weightMin, weightMax);
+  if (defect !== null) return defect;
+
+  const fills = Array.from({ length: rungs }, (_, k) => LADDER.fill(k + 1));
+  const opens = Array.from({ length: Math.max(0, rungs - 1) }, (_, k) => LADDER.open(k + 1));
+  const known = new Set([...(columns.has(LADDER.free) ? [LADDER.free] : []), ...fills, ...opens]);
+  const holds = (column: string, lo: Rat, hi: Rat): boolean => {
+    const j = columns.get(column);
+    if (j === undefined) return false;
+    const [lower, upper] = [parsed.colLower[j], parsed.colUpper[j]];
+    return (lower === -Infinity || ratCmp(ratFromDouble(lower), lo) <= 0) && (upper === Infinity || ratCmp(ratFromDouble(upper), hi) >= 0);
+  };
+  for (const column of columns.keys()) if (column.startsWith(LADDER.prefix) && !known.has(column)) return `${column} is no column of the ladder`;
+  for (const column of known) {
+    if (!holds(column, RAT_ZERO, ratFromDouble(1))) return `${column} cannot take every value from 0 to 1`;
+    if (!opens.includes(column) && parsed.integrality[columns.get(column) as number] !== 0) return `${column} is not continuous`;
+  }
+  const eff = columns.get('eff_ergo');
+  if (eff === undefined) return 'eff_ergo is missing';
+  const [effLower, effUpper] = [parsed.colLower[eff], parsed.colUpper[eff]];
+  if (!Number.isFinite(effLower) || !Number.isFinite(effUpper)) return 'eff_ergo has no finite domain';
+  const charges = knots.map(k => k.q);
+  const largest = charges.reduce((x, y) => (ratCmp(x, y) >= 0 ? x : y));
+  const smallest = charges.reduce((x, y) => (ratCmp(x, y) <= 0 ? x : y));
+  if (!holds('ted', ratSub(ratFromDouble(effLower), largest), ratSub(ratFromDouble(effUpper), smallest))) return 'the domain of ted is too narrow';
+
+  const shaped = (row: { terms: Map<string, number> }, fixed: Readonly<Record<string, number>>, others: readonly string[] = []): boolean =>
+    Object.entries(fixed).every(([column, v]) => row.terms.get(column) === v) && [...row.terms.keys()].every(c => Object.hasOwn(fixed, c) || others.includes(c));
+  if (!shaped(weightRow, { weight: 1 }, [LADDER.free, ...fills])) return `${LADDER.weightRow} has another shape`;
+  if (!shaped(tedRow, { ted: 1, eff_ergo: -1 }, fills)) return `${LADDER.tedRow} has another shape`;
+  const chain = new Map<string, readonly [string, string]>();
+  for (let k = 1; k < rungs; k++) {
+    chain.set(LADDER.fullRow(k), [LADDER.fill(k), LADDER.open(k)]);
+    chain.set(LADDER.openRow(k), [LADDER.open(k), LADDER.fill(k + 1)]);
+  }
+  for (const [name, row] of rows) {
+    if (name === LADDER.weightRow || name === LADDER.tedRow) continue;
+    const pair = chain.get(name);
+    if (pair === undefined) return `${name} is no row of the ladder`;
+    if (!shaped(row, { [pair[0]]: 1, [pair[1]]: -1 }) || row.lower > 0 || row.upper !== Infinity) return `${name} has another shape`;
+  }
+  return null;
+}
+
 /** Verify one solve against the text and the proof record of its model (see the module comment). Never throws on a bad model: it reports. */
 export function assessNativeResult(input: AssessInput, result: NativeResult): NativeAssessment {
   const reasons: string[] = [];
@@ -121,6 +212,10 @@ export function assessNativeResult(input: AssessInput, result: NativeResult): Na
     }
     const unresolved = parsed.matrix.value.find(v => v !== 0 && Math.abs(v) <= HIGHS_SMALL_MATRIX_VALUE);
     if (unresolved !== undefined) reasons.push(`HiGHS kept a matrix entry it cannot resolve: ${unresolved} (at most ${HIGHS_SMALL_MATRIX_VALUE} in magnitude)`);
+    if (input.proof.ladder !== null) {
+      const fault = parsedLadderFault(parsed, input.proof.ladder);
+      if (fault !== null) reasons.push(`the weight ladder HiGHS holds is not proved: ${fault}`);
+    }
     if (input.proof.rows.length > 0) {
       const rowIndex = new Map<string, number>();
       parsed.rowNames.forEach((name, i) => rowIndex.set(name, i));

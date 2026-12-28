@@ -161,8 +161,8 @@ test('3b. the codes no ledger build carries, on every ledger case: an unknown pr
   for (const [code, ids] of exercised) assert.ok(ids.size >= 100, `${code} on ${ids.size} cases`);
 });
 
-test('4. the production-only codes: CLAIMED_SPEND_MISMATCH from claimed spends (validator.differential.test.ts (b)), INSTANCE_ID_NOT_PATH_DERIVED from the strict configuration (2 above), CLAIMED_ACQUISITION_MISMATCH from a claimed provenance', () => {
-  assert.deepEqual([...PRODUCTION_ONLY_VIOLATION_CODES].sort(), ['CLAIMED_ACQUISITION_MISMATCH', 'CLAIMED_SPEND_MISMATCH', 'INSTANCE_ID_NOT_PATH_DERIVED']);
+test('4. the production-only codes: CLAIMED_SPEND_MISMATCH from claimed spends (validator.differential.test.ts (b)), INSTANCE_ID_NOT_PATH_DERIVED from the strict configuration (2 above), CLAIMED_ACQUISITION_MISMATCH from a claimed provenance, MIN_TED_NOT_MET from a TED floor the reference does not have (tests/physical/validate.test.ts)', () => {
+  assert.deepEqual([...PRODUCTION_ONLY_VIOLATION_CODES].sort(), ['CLAIMED_ACQUISITION_MISMATCH', 'CLAIMED_SPEND_MISMATCH', 'INSTANCE_ID_NOT_PATH_DERIVED', 'MIN_TED_NOT_MET']);
   // CLAIMED_ACQUISITION_MISMATCH: a claimed provenance that differs from the exact recomputation, and none when the claim is the exact one, on every ledger
   // accept that installs at least one part. The physical verdict and the shared codes are unchanged (the reference has no claims).
   let checked = 0;

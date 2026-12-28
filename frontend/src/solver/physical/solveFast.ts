@@ -25,7 +25,8 @@
  * exact arithmetic does not, is cut out with an integer no-good over the model's own decision columns (`fastCut.ts`) and the node is solved again, within
  * the deadline. The cut removes exactly that point, so the first accepted point is the best of the points left. A point of an INEXACT node that is
  * rejected only for overswinging is no fault: the node's penalty line is a relaxation, so its optimum may overswing exactly; the node is refined at that
- * build's weight instead (as in Precise). When the rejections reach the limit, or the time runs out, with no accepted point the outcome is `incomplete`.
+ * build's weight instead (as in Precise). A build that misses the TED floor by no more than the native tolerance is cut out with every placement of its
+ * parts (`floorCut.ts`), because no refinement removes it. When the rejections reach the limit, or the time runs out, with no accepted point the outcome is `incomplete`.
  *
  * Try continuous slot assignments first. Sweet Spot and TED requests combine interchangeable slots and eligibility sets when this reduces the model.
  * An integral flow is expanded into individual placements before decoding and validation. The original integer model handles the fallback
@@ -43,7 +44,7 @@ import type { NativeResult } from '../native';
 import { guardOfContext } from '../requestGuard';
 import { guardStop } from '../runtimeGuard';
 import type { RuntimeGuard } from '../runtimeGuard';
-import { objectiveWeights } from '../trueErgo';
+import { objectiveWeights, readsTed, tedFloorOf } from '../trueErgo';
 import type { ObjectiveAxes } from '../trueErgo';
 import type { SolveParams } from '../types';
 import { computeActiveBounds } from './bounds';
@@ -52,8 +53,10 @@ import type { ColumnValues } from './decode';
 import { decodeFast } from './decodeFast';
 import { prepareSubproblemDomain } from './domain';
 import { PhysicalModelError } from './errors';
+import { ratFromDouble } from './exact';
 import { integerNoGood } from './fastCut';
 import type { IntegerNoGood } from './fastCut';
+import { missesFloorAtBoundary, multisetCut } from './floorCut';
 import { FAST_PRESOLVE, fastTedNativeSolveOptions, isLimitStatus, NATIVE_FEASIBILITY_TOLERANCE, nativeSolve, nativeSolveOptions, solveWithPresolvePolicy } from './nativeSolve';
 import type { PolicyOutcome, PresolveSetting, SolveFn } from './nativeSolve';
 import { axesOfStats } from './objective';
@@ -68,8 +71,9 @@ import type { SpecializeRequest } from './specialize';
 import { specializeFast } from './specializeFast';
 import type { FastModel } from './specializeFast';
 import { DEFAULT_MAX_SPATIAL_NODES, getPhysicalBlueprint, isRequestedTolerance, PRECISE_RANDOM_SEEDS, resolveTolerance, rootInterval } from './solvePrecise';
-import { preparePhysicalValidator } from './validate';
+import { missesTedFloorOnly, preparePhysicalValidator } from './validate';
 import type { PhysicalBuild, PhysicalBuildStats } from './validate';
+import { steppedFloorCap } from './weightCap';
 
 /** Most points the validator (or the decoder) may reject in one node before the node fails. Each is cut out and the node re-solved. */
 export const MAX_FAST_REJECTIONS = 64;
@@ -99,9 +103,8 @@ export const FAST_TED_PAYOFF_TOLERANCE = 1e-4;
  * 32 s with 11 builds 0.047 below), which is why they keep the shared default. The Tchebycheff tolerance was chosen over 1e-3 (427 s, 15 builds below,
  * up to 176k roubles dearer) and 1e-5 (1151 s, 12 timeouts).
  */
-export function resolveFastTolerance(params: Pick<SolveParams, 'objectiveTolerance' | 'useTrueErgo' | 'preventOverswing' | 'useTchebycheff' | 'ergoWeight' | 'recoilWeight' | 'priceWeight'>, payoffEndpoint = false): { tolerance: number; tedDefault: boolean } {
-  const tedRequest = params.useTrueErgo === true || params.preventOverswing === true;
-  if (!tedRequest || isRequestedTolerance(params.objectiveTolerance)) return { tolerance: resolveTolerance(params.objectiveTolerance), tedDefault: false };
+export function resolveFastTolerance(params: Pick<SolveParams, 'objectiveTolerance' | 'useTrueErgo' | 'preventOverswing' | 'minTed' | 'useTchebycheff' | 'ergoWeight' | 'recoilWeight' | 'priceWeight'>, payoffEndpoint = false): { tolerance: number; tedDefault: boolean } {
+  if (!readsTed(params) || isRequestedTolerance(params.objectiveTolerance)) return { tolerance: resolveTolerance(params.objectiveTolerance), tedDefault: false };
   // The weights the objective reads (defaults, negatives at 0), so the tolerance scales with the score it bounds. A non-finite sum gets the shared default.
   const { e, r, p } = objectiveWeights(params);
   const weighted = Math.min(FAST_TED_TOLERANCE_PER_WEIGHT * (e + r + p), p > 0 ? FAST_TED_PRICE_TOLERANCE * p : Infinity);
@@ -227,7 +230,9 @@ export async function solveFast(context: FastContext): Promise<FastResult> {
   const lookup = params.itemLookup;
   const presolve = context.presolve ?? FAST_PRESOLVE;
   const { tolerance, tedDefault } = resolveFastTolerance(params, context.payoffEndpoint);
-  const tedRequest = params.useTrueErgo === true || params.preventOverswing === true;
+  const tedFloor = tedFloorOf(params);
+  const exactFloor = tedFloor === null ? null : ratFromDouble(tedFloor);
+  const tedRequest = readsTed(params);
   /** Owner decision 2c: one copy of each part unless the request allows repeats. The cap is a model restriction, so it never changes what a Fast result claims. */
   const singleCopy = params.allowRepeatedParts !== true;
   const request: SpecializeRequest = { ...params, singleCopy };
@@ -315,7 +320,7 @@ export async function solveFast(context: FastContext): Promise<FastResult> {
    * Judge one native answer of a node: decode it, validate the build exactly and score it. Returns the node's evaluation, or `reject` when the point
    * must be cut out and the node solved again (a decoded build the validator refused, or a count point that is no rooted tree).
    */
-  type Judged = { evaluation: NodeEvaluation<FastVerifiedBuild> } | { reject: { values: ColumnValues; evidence: BoundEvidence; finished: boolean } };
+  type Judged = { evaluation: NodeEvaluation<FastVerifiedBuild> } | { reject: { values: ColumnValues; evidence: BoundEvidence; finished: boolean; atFloor: boolean } };
   const judge = (model: FastModel, result: NativeResult, values: ColumnValues = columnValuesFromStructured(result.colNames, result.colValues)): Judged => {
     const status = result.modelStatus.name;
     const optimal = status === 'Optimal';
@@ -338,6 +343,7 @@ export async function solveFast(context: FastContext): Promise<FastResult> {
       }
       throw error;
     }
+    let atFloor = false;
     if (decoded.ok) {
       const validation = validator.validate(decoded.build);
       const stats = validation.stats;
@@ -353,13 +359,14 @@ export async function solveFast(context: FastContext): Promise<FastResult> {
       }
       // The penalty line of an inexact node is a lower envelope of q, so its optimum may be overswinging exactly: the relaxation is a valid bound, the
       // build is not a candidate, and the node is refined at the weight of that build.
-      const relaxationOnly = !model.exact && stats !== null && validation.violations.length > 0 && validation.violations.every(v => v.code === 'OVERSWING_PREVENTED');
+      atFloor = missesFloorAtBoundary(validation, exactFloor);
+      const relaxationOnly = !model.exact && !atFloor && missesTedFloorOnly(validation.violations);
       if (relaxationOnly && stats !== null) {
         if (optimal) return { evaluation: { verdict: 'solved', evidence, candidate: null, exact: false, splitAt: stats.weight } };
         return { evaluation: { verdict: 'unresolved', evidence, candidate: null, exact: false, reason: stopReason } };
       }
     }
-    return { reject: { values, evidence, finished } };
+    return { reject: { values, evidence, finished, atFloor } };
   };
 
   /**
@@ -454,11 +461,13 @@ export async function solveFast(context: FastContext): Promise<FastResult> {
       if (outcome.kind === 'infeasible') return { verdict: 'infeasible', evidence: null, candidate: null, exact: model.exact };
       const judged = judge(model, outcome.result);
       if ('evaluation' in judged) return judged.evaluation;
-      const { values, evidence, finished } = judged.reject;
+      const { values, evidence, finished, atFloor } = judged.reject;
       // Any other rejection is a validation failure (it outranks a coincident clock stop): the rejected point is cut out and the node solved again, so
       // the valid builds beside it are still found; the node fails when the rejections reach the limit, or the time runs out.
       const deadlineHit = deadline - now() <= 0;
-      const cut = rejections >= maxRejections || deadlineHit ? null : integerNoGood(`nogood_${cuts.length}`, model.decision, values);
+      const name = `nogood_${cuts.length}`;
+      const cut = rejections >= maxRejections || deadlineHit ? null : atFloor ? multisetCut(name, model, values) : integerNoGood(name, model.decision, values);
+      if (cut === 'only multiset') return { verdict: 'infeasible', evidence: null, candidate: null, exact: true };
       // A point with no cut (a value outside its column's domain) cannot be excluded, and solving again would return it.
       if (cut === null) {
         return { verdict: 'failed', evidence, candidate: null, exact: model.exact, reason: PUBLIC_REASONS.independentBuildValidationFailed, finished: finished && !deadlineHit };
@@ -472,7 +481,9 @@ export async function solveFast(context: FastContext): Promise<FastResult> {
   let roots: (SearchInterval | null)[] = [null];
   if (tedRequest) {
     const weight = computeActiveBounds(blueprint, domain).weight;
-    roots = [rootInterval(weight.lo, weight.hi, params.maxWeight)];
+    const cap = steppedFloorCap(blueprint, domain, params);
+    if (cap < weight.lo) return empty('request', `no build of ${weight.lo} kg or more reaches a TED of ${tedFloor}`);
+    roots = [rootInterval(weight.lo, Math.min(weight.hi, cap), params.maxWeight)];
   }
   const maxNodes = tedRequest ? Math.max(0, Math.floor(params.maxSpatialNodes ?? DEFAULT_MAX_SPATIAL_NODES)) : Number.POSITIVE_INFINITY;
   const search = await runSpatialSearch<FastVerifiedBuild>({

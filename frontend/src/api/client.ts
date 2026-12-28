@@ -1,5 +1,5 @@
 import type {
-  GunsmithTaskRecord, IdealPoint, MOAFloorRequest, ModelQualification, MoaQualification, OptimizeRequest, Placement, PhysicalCertificate, PrecisionRequest, PrecisionResolved,
+  FloorTransfer, GunsmithTaskRecord, IdealPoint, MOAFloorRequest, ModelQualification, MoaQualification, OptimizeRequest, Placement, PhysicalCertificate, PrecisionRequest, PrecisionResolved,
   PresetComponent, SolveStatus, WitnessScope,
 } from '../solver/types';
 import {
@@ -10,7 +10,7 @@ import type { RequestOptions, WorkerLike } from './workerChannel';
 // The shared transport contract (ADR 0013 section 5). Its leaf types are defined once in solver/types.ts (DOM-free, so the solver and the
 // reference harness can read them) and re-exported here with the request/response records that use them.
 export type {
-  IdealPoint, MOAFloorRequest, ModelQualification, MoaQualification, OptimizeRequest, Placement, PhysicalCertificate, PrecisionRequest, PrecisionResolved,
+  FloorTransfer, IdealPoint, MOAFloorRequest, ModelQualification, MoaQualification, OptimizeRequest, Placement, PhysicalCertificate, PrecisionRequest, PrecisionResolved,
   PresetComponent, SolveStatus, WitnessScope,
 } from '../solver/types';
 
@@ -124,7 +124,7 @@ export interface FinalStats {
   total_price: number;
   total_weight: number;
   /** Effective ergonomics minus max(0, 100 - 300 / weightKg). */
-  true_ergo_delta?: number;
+  true_ergo_delta: number;
   /** Aim-in kick strength, 0 (none) to 100 (full). Nonzero exactly when TED < 0. */
   overswing_pct?: number;
   moa: number;
@@ -151,6 +151,8 @@ export interface OptimizationMetadata {
    * the status, certificate, qualifications and reason carry the proof.
    */
   termination: 'optimal' | 'limit';
+  /** Set on a step of a TED-axis Explore curve that was answered from earlier steps: which floor proved it, and by what bound. No solve ran for it. */
+  transfer?: FloorTransfer;
 }
 
 export interface OptimizeResponse {
@@ -226,6 +228,8 @@ export interface ExplorePoint extends Pick<OptimizeResponse,
   | 'selected_items' | 'selected_item_ids' | 'selected_preset' | 'slot_pairs' | 'objective_value' | 'optimization' | 'reason' | 'solve_time_ms'
 > {
   ergo: number;
+  /** TED (points, 0.1), only on a curve that sweeps it: TrueErgo is on and ergonomics is an axis. It is then the plotted ergonomics axis. */
+  ted?: number;
   recoil_pct: number;
   recoil_v: number;
   recoil_h: number;

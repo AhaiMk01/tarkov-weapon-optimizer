@@ -44,6 +44,7 @@ import { resolveFastTolerance, solveFast } from './physical/solveFast';
 import type { FastSummary } from './physical/solveFast';
 import { resolvePreciseTolerance, solvePrecise } from './physical/solvePrecise';
 import type { PreciseSummary } from './physical/solvePrecise';
+import { TedFloorSweep } from './physical/tedSweep';
 import type { PhysicalBuild, PhysicalBuildStats } from './physical/validate';
 
 /**
@@ -362,6 +363,7 @@ const preciseOptimization = (summary: PreciseSummary, outcome: OptimizeOutcome):
   tolerance: summary.tolerance,
   nodes: summary.nodes,
   termination: outcome.termination,
+  ...(summary.transfer === undefined ? {} : { transfer: summary.transfer }),
 });
 
 /**
@@ -440,7 +442,7 @@ function buildResponse(
 // ---------------------------------------------------------------------------------------------
 
 async function solveExact(params: SolveParams, guard: RuntimeGuard, assembly: Assembly): Promise<Detailed> {
-  const result = await solvePrecise({ params, guard });
+  const result = await (params.tedSweep instanceof TedFloorSweep ? params.tedSweep.solve({ params, guard }) : solvePrecise({ params, guard }));
   const { outcome, summary } = result;
   if (result.kind !== 'build') return noBuildResponse(assembly, outcome, preciseOptimization(summary, outcome));
   const { best } = result;

@@ -1092,6 +1092,7 @@ export function specializeLP(
       objective: specializer.objectivePlan,
       gear: specializer.gear === null ? null : { target: specializer.gear.target, low: specializer.gear.low, high: specializer.gear.high },
       secant: specializer.secantProof,
+      ladder: null,
       withheld: specializer.withheld,
     },
     stats: {

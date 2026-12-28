@@ -53,15 +53,16 @@ const cannedResponse = (params: SolveParams) => {
       recoil_horizontal: 40,
       total_price: 1000,
       total_weight: 3,
+      true_ergo_delta: Math.max(params.minTed ?? -Infinity, params.ergoWeight === 1 ? 70 : 30),
       moa: 1,
     },
   };
 };
 
-/** The JSON-visible solve parameters: no lookup, compatibility map or clock. */
+/** The JSON-visible solve parameters: no lookup, compatibility map, clock or sweep memory. */
 const visible = (params: object): unknown => {
-  const { itemLookup: _lookup, compatibilityMap: _map, guard: _guard, ...rest } = params as Record<string, unknown>;
-  void _lookup; void _map; void _guard;
+  const { itemLookup: _lookup, compatibilityMap: _map, guard: _guard, tedSweep: _sweep, ...rest } = params as Record<string, unknown>;
+  void _lookup; void _map; void _guard; void _sweep;
   return JSON.parse(JSON.stringify(rest));
 };
 

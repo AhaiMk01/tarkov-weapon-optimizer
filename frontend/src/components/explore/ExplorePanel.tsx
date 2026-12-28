@@ -22,7 +22,8 @@ const MIN_EXPLORE_STEPS = 10
  * 81 is the widest ergo range across all 171 weapons, measured by
  * bench_ergo_range.ts (SVDS 7.62x54R, 10..91; median 33, p95 69). Past it no
  * ergo-axis sweep can gain a point. The recoil-axis sweep has no floor and would
- * keep refining, but this is already far beyond a useful comparison size.
+ * keep refining, and with TrueErgo the TED range can be wider (it goes below zero),
+ * but this is already far beyond a useful comparison size.
  */
 const MAX_EXPLORE_STEPS = 81
 
@@ -33,6 +34,8 @@ interface ExplorePanelProps {
   selectedGunIds: string[]
   onGunIdsChange: (ids: string[]) => void
   exploreTradeoff: 'price' | 'recoil' | 'ergo'
+  /** TrueErgo is on: the two ergonomics curves sweep TED. */
+  useTrueErgo: boolean
   exploreSteps: number
   onExploreStepsChange: (v: number) => void
   onExploreTradeoffChange: (v: 'price' | 'recoil' | 'ergo') => void
@@ -92,11 +95,14 @@ export function ExplorePanel(props: ExplorePanelProps) {
       <Card size="small" title={<span style={{ userSelect: 'none' }}>{t('explore.tradeoff_strategy')}</span>}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <Select aria-label={t('explore.tradeoff_strategy')} style={{ width: '100%' }} value={props.exploreTradeoff} onChange={props.onExploreTradeoffChange} options={[
-            { value: 'price', label: t('ui.tradeoff_ergo_vs_recoil') },
-            { value: 'recoil', label: t('ui.tradeoff_ergo_vs_price') },
+            { value: 'price', label: props.useTrueErgo ? t('ui.tradeoff_ted_vs_recoil') : t('ui.tradeoff_ergo_vs_recoil') },
+            { value: 'recoil', label: props.useTrueErgo ? t('ui.tradeoff_ted_vs_price') : t('ui.tradeoff_ergo_vs_price') },
             { value: 'ergo', label: t('ui.tradeoff_recoil_vs_price') },
           ]} />
-          
+          {props.useTrueErgo && props.exploreTradeoff !== 'ergo' && (
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>{t('explore.ted_axis_hint')}</Typography.Text>
+          )}
+
           <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
               <FocusTooltip title={t('explore.resolution_tooltip')}>

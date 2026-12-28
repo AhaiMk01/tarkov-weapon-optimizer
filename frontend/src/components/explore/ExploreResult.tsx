@@ -63,8 +63,8 @@ function pointAsBuild(point: ExplorePoint): OptimizeResponse {
   }
 }
 
-function xKeyOf(tradeoff: 'price' | 'recoil' | 'ergo'): 'ergo' | 'recoil_v' {
-  return tradeoff === 'ergo' ? 'recoil_v' : 'ergo'
+function xKeyOf(tradeoff: 'price' | 'recoil' | 'ergo', tedAxis: boolean): 'ergo' | 'ted' | 'recoil_v' {
+  return tradeoff === 'ergo' ? 'recoil_v' : tedAxis ? 'ted' : 'ergo'
 }
 
 /**
@@ -72,7 +72,7 @@ function xKeyOf(tradeoff: 'price' | 'recoil' | 'ergo'): 'ergo' | 'recoil_v' {
  * snapshot, so a pinned point is followed by this identity rather than by object identity.
  */
 const samePoint = (a: ExplorePoint, b: ExplorePoint): boolean =>
-  a.weapon_id === b.weapon_id && a.ergo === b.ergo && a.recoil_v === b.recoil_v && a.recoil_h === b.recoil_h && a.price === b.price
+  a.weapon_id === b.weapon_id && a.ergo === b.ergo && a.ted === b.ted && a.recoil_v === b.recoil_v && a.recoil_h === b.recoil_h && a.price === b.price
 
 export function ExploreResult({
   run,
@@ -88,12 +88,14 @@ export function ExploreResult({
   const { runs, tradeoff: resultTradeoff, weaponIds: runWeaponIds } = run
   const exploring = run.phase === 'running'
   const { token } = useToken()
-  const xKey = xKeyOf(resultTradeoff)
   const yKey = resultTradeoff === 'price' ? 'recoil_v' : 'price'
-  const xLabel = resultTradeoff === 'ergo' ? t('ui.chart_recoil_v') : t('ui.chart_ergonomics')
   const yLabel = resultTradeoff === 'price' ? t('ui.chart_recoil_v') : t('ui.chart_price')
 
   const exploreResult = useMemo(() => pointsOfRuns(runs), [runs])
+  /** The points say which axis was swept: with TrueErgo they carry TED, whatever the form has been changed to since. */
+  const tedAxis = exploreResult.some(p => p.ted !== undefined)
+  const xKey = xKeyOf(resultTradeoff, tedAxis)
+  const xLabel = resultTradeoff === 'ergo' ? t('ui.chart_recoil_v') : tedAxis ? t('ui.chart_ted') : t('ui.chart_ergonomics')
   const solveTime = useMemo(() => runs.reduce((sum, r) => sum + (r.response?.total_solve_time_ms ?? 0), 0), [runs])
 
   /** Series count drives the palette. Kept separate from `series` so appending a
@@ -122,7 +124,7 @@ export function ExploreResult({
         id,
         name: points[0]?.weapon_name || id,
         color: paletteColorAt(palette, colorIndex),
-        data: points.toSorted((a, b) => a[xKey] - b[xKey]),
+        data: points.toSorted((a, b) => (a[xKey] ?? 0) - (b[xKey] ?? 0)),
       }
     })
   }, [exploreResult, weaponId, palette, xKey, runWeaponIds])
@@ -212,7 +214,7 @@ export function ExploreResult({
       color: paletteColorAt(palette, colorIndex >= 0 ? colorIndex : index),
       run,
       points,
-      bestErgo: points.length ? Math.max(...points.map(p => p.ergo)) : null,
+      bestErgo: points.length ? Math.max(...points.map(p => p.ted ?? p.ergo)) : null,
       lowestRecoil: points.length ? Math.min(...points.map(p => p.recoil_v)) : null,
       cheapest: points.length ? Math.min(...points.map(p => p.price)) : null,
     }
@@ -230,10 +232,15 @@ export function ExploreResult({
    *  "N attachments" count column is now the View build action -- the build was
    *  the one thing the table held and never showed. */
   const pointColumns = useMemo(() => [
+    ...(tedAxis ? [{
+      title: t('ui.chart_ted'),
+      dataIndex: 'ted',
+      render: (v: number) => <Text style={{ color: token.colorPrimary }}>{v.toFixed(1)}</Text>,
+    }] : []),
     {
       title: t('sidebar.ergonomics'),
       dataIndex: 'ergo',
-      render: (v: number) => <Text style={{ color: token.colorPrimary }}>{v.toFixed(1)}</Text>,
+      render: (v: number) => <Text style={tedAxis ? undefined : { color: token.colorPrimary }}>{v.toFixed(1)}</Text>,
     },
     {
       title: t('sidebar.recoil_v'),
@@ -272,7 +279,7 @@ export function ExploreResult({
         <EftforgeButton weaponId={record.weapon_id || weaponId} placements={record.slot_pairs} />
       ),
     },
-  ], [t, token, weaponId])
+  ], [t, token, weaponId, tedAxis])
 
   if (runs.length === 0 || runs.every(r => r.response === null && r.error === undefined)) {
     return (
@@ -344,7 +351,8 @@ export function ExploreResult({
                     <Card size="small">
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                         {comparing && data.weapon_name && <Text strong>{data.weapon_name}</Text>}
-                        <Text>{t('ui.chart_ergonomics')}: <Text strong style={{ color: token.colorPrimary }}>{data.ergo.toFixed(1)}</Text></Text>
+                        {data.ted !== undefined && <Text>{t('ui.chart_ted')}: <Text strong style={{ color: token.colorPrimary }}>{data.ted.toFixed(1)}</Text></Text>}
+                        <Text>{t('ui.chart_ergonomics')}: <Text strong style={data.ted === undefined ? { color: token.colorPrimary } : undefined}>{data.ergo.toFixed(1)}</Text></Text>
                         <Text>{t('ui.chart_recoil_v')}: <Text strong style={{ color: token.colorSuccess }}>{data.recoil_v.toFixed(1)}</Text></Text>
                         <Text>{t('ui.chart_price')}: <Text strong style={{ color: token.colorWarning }}>₽{data.price.toLocaleString()}</Text></Text>
                         <ApproximateTag result={data} />
@@ -408,7 +416,7 @@ export function ExploreResult({
                       {p.weapon_name ?? t('explore.build_detail')}
                     </div>
                     <div style={{ fontSize: 11, marginTop: 2 }}>
-                      <Text style={{ color: token.colorPrimary }}>{p.ergo.toFixed(1)}</Text>
+                      <Text style={{ color: token.colorPrimary }}>{p.ted === undefined ? p.ergo.toFixed(1) : `${t('ui.chart_ted')} ${p.ted.toFixed(1)}`}</Text>
                       {' / '}
                       <Text style={{ color: token.colorSuccess }}>{p.recoil_v.toFixed(1)}</Text>
                       {' / '}
@@ -541,7 +549,7 @@ export function ExploreResult({
                 render: (points: ExplorePoint[]) => <Text type="secondary">{points.length}</Text>,
               },
               {
-                title: t('explore.best_ergo'),
+                title: tedAxis ? t('explore.best_ted') : t('explore.best_ergo'),
                 dataIndex: 'bestErgo',
                 sorter: (a: WeaponRow, b: WeaponRow) => (a.bestErgo ?? -Infinity) - (b.bestErgo ?? -Infinity),
                 render: (v: number | null) => (v === null ? <Text type="secondary">—</Text> : <Text style={{ color: token.colorPrimary }}>{v.toFixed(1)}</Text>),
