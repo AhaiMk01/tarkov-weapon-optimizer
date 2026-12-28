@@ -81,14 +81,17 @@ interface JsonBarter {
   offeredItem?: { item?: string; count?: number };
 }
 
+/** The API's name of a game mode; an unknown one is `regular`. */
+export const apiModeOf = (gameMode: string): string => (SUPPORTED_GAME_MODES.has(gameMode) ? gameMode : 'regular');
+
 /** Fetch one JSON API document, retrying transient failures like `runQuery` does. */
-async function fetchDoc<T>(path: string): Promise<T> {
+export async function fetchDoc<T>(path: string, { attempts = 3, timeoutMs = FETCH_TIMEOUT_MS } = {}): Promise<T> {
   let lastError: unknown;
-  for (let attempt = 1; attempt <= 3; attempt++) {
+  for (let attempt = 1; attempt <= attempts; attempt++) {
     try {
       const resp = await fetch(`${JSON_API_URL}/${path}`, {
         headers: { Accept: 'application/json' },
-        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+        signal: AbortSignal.timeout(timeoutMs),
       });
       if (!resp.ok) throw new Error(`HTTP ${resp.status} for ${path}`);
       const json = (await resp.json()) as JsonEnvelope<T>;
@@ -96,7 +99,7 @@ async function fetchDoc<T>(path: string): Promise<T> {
       return json.data;
     } catch (e) {
       lastError = e;
-      if (attempt < 3) await new Promise(r => setTimeout(r, 2 ** attempt * 1000));
+      if (attempt < attempts) await new Promise(r => setTimeout(r, 2 ** attempt * 1000));
     }
   }
   throw lastError;
@@ -110,7 +113,7 @@ export async function fetchAllDataFromJsonApi(
   lang: string,
   gameMode: string,
 ): Promise<{ guns: RawItem[]; mods: RawItem[] }> {
-  const mode = SUPPORTED_GAME_MODES.has(gameMode) ? gameMode : 'regular';
+  const mode = apiModeOf(gameMode);
   const needsPrimaryLang = lang !== LANG_FALLBACK;
 
   // English is always fetched: it is the fallback for keys a locale is missing.

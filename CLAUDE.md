@@ -26,6 +26,7 @@ npm run dev --prefix frontend     # Vite dev server with HMR
 npm run build --prefix frontend   # Production build (tsc + vite) → frontend/dist/
 npm run lint --prefix frontend    # ESLint
 npm run preview --prefix frontend # Preview production build
+npm run update:tasks --prefix frontend # Refresh public/tasks.json, the saved copy of the Gunsmith tasks, from tarkov.dev
 ```
 
 ### Verification Tests
@@ -137,6 +138,11 @@ the JSON API first and falls back to GraphQL. Things the adapter has to reconcil
 
 **The Python/Streamlit app still queries GraphQL and is therefore non-functional** until either
 the upstream API returns or `queries.py` gets the same treatment.
+
+**Gunsmith tasks** (`gunsmithTasks.ts`) are the `buildWeapon` objectives of the live `<mode>/tasks` document, cached like the item data.
+`public/tasks.json` is a saved copy in the same shape, shown with a notice when the live document cannot be read; never edit it by hand.
+Requirements the optimizer has no data for (inventory size) are shown to the player as things to check in the game. The Python app reads the
+root `tasks.json`, which is not refreshed.
 
 ## CI/CD
 

@@ -422,3 +422,35 @@ export interface WitnessScope {
  * to 30 s.
  */
 export type MOAFloorRequest = Omit<OptimizeRequest, 'max_moa' | 'ergo_weight' | 'recoil_weight' | 'price_weight' | 'use_tchebycheff' | 'precise_mode' | 'allow_repeated_parts'>;
+
+// --- Gunsmith tasks ---
+
+export interface GunsmithConstraints {
+  min_ergonomics?: number;
+  max_recoil_sum?: number;
+  min_mag_capacity?: number;
+  max_mag_capacity?: number;
+  min_sighting_range?: number;
+  max_weight?: number;
+}
+
+/** A requirement of the quest that the optimizer has no data for (the size of the built gun in the inventory), so the player has to check it. */
+export interface UncheckedRequirement {
+  /** The source's own name of the attribute (`width`, `height`). */
+  attribute: string;
+  compare: '>=' | '<=';
+  value: number;
+}
+
+/** One weapon a quest asks for: the shape of the parsed live tasks and of the saved `public/tasks.json`. */
+export interface GunsmithTaskRecord {
+  /** The id of the quest objective. */
+  id: string;
+  task_name: string;
+  weapon_id: string;
+  constraints: GunsmithConstraints;
+  unchecked: UncheckedRequirement[];
+  required_item_ids: string[];
+  /** Each group is one "any of these categories" requirement. */
+  required_category_group_ids: string[][];
+}

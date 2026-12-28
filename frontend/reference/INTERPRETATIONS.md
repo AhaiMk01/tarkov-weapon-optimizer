@@ -18,7 +18,7 @@ unless stated.
 | 2 | Accepted. No occurrence in the pinned data; Stage 2 adopts the reference rule | 2026-10-04 | 0 offers with a stored price <= 0 and 0 barters totalling <= 0, over 4904 distinct offers (`bridge/toFixture.allGuns.test.ts`) |
 | 3 | Accepted. Normative per ADR 0010 section 2; production differs only at exact boundaries, repaired by Stage 2 numerics | 2026-10-04 | ADR 0010 section 2 example (0.35); F04, F09, F11, F12, F14 cases |
 | 4 | Accepted. No occurrence in the pinned data; Stage 2 adopts the reference rule | 2026-10-04 | 0 guns can install two positive-COI items in one tree (structural bound <= 1, `bridge/toFixture.allGuns.test.ts`) |
-| 5 | **Keep** category matching over the whole chain; production adopts it in Stage 2 | 2026-10-04 | 3 mod categories are both an item's own category and an ancestor of another mod's (`magazine`, `special-scope`, `cylinder-magazine`); the UI offers only the finest category used on a weapon; all 19 Gunsmith task groups (`frontend/public/tasks.json`) name categories that are some mod's own category (`bridge/categoryEvidence.test.ts`) |
+| 5 | **Keep** category matching over the whole chain; production adopts it in Stage 2 | 2026-10-04 | 3 mod categories are both an item's own category and an ancestor of another mod's (`magazine`, `special-scope`, `cylinder-magazine`); the UI offers only the finest category used on a weapon; all Gunsmith task groups (`frontend/public/tasks.json`) name categories that are some mod's own category (`bridge/categoryEvidence.test.ts`) |
 | 6 | Accepted. Matches production | 2026-10-04 | `SWAY_START_KG` 3 and `SWAY_FULL_KG` 7 in `trueErgo.ts`; F12 asserts nonzero-iff only |
 | 7 | Accepted. No occurrence in the pinned data; Stage 2 adopts the reference rule | 2026-10-04 | No receiver carries a magazine capacity (`bridge/toFixture.allGuns.test.ts`) |
 | 8 | Accepted. Matches production | 2026-10-04 | `ergo_min` reads the first-clamp variable in `lpBuilder.ts`; F04 cases |
@@ -146,9 +146,9 @@ How this file is used:
     `magazine` (219 own members, 224 on the chain: the 5 cylinder magazines), `special-scope` (9 own, 16 on the chain) and
     `cylinder-magazine` (4 own, 5 on the chain).
   * The UI only offers the finest category used on a weapon.
-  * All 19 Gunsmith task category groups (`frontend/public/tasks.json`) name categories that are some mod's own category, so leaf and
-    chain matching agree on them. Precisely: the one group that names `magazine` selects the same items under both rules on its task
-    weapon, because no Gunsmith weapon reaches a cylinder magazine; over the whole catalogue the two rules do differ on `magazine`.
+  * All Gunsmith task category groups (`frontend/public/tasks.json`: 19 at the decision, 17 since the refresh of 2026-12-28) name
+    categories that are some mod's own category, and leaf and chain matching select the same items on every task weapon. Over the
+    whole mod catalogue the two rules do differ on `magazine`.
     Observation tests: `bridge/categoryEvidence.test.ts`.
 * **Rule.** A category id matches an item when it occurs anywhere in the item's category chain (own category
   first, then its ancestors). This applies to `exclude_categories` and to every group of `include_categories`.

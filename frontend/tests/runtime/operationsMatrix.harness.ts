@@ -126,7 +126,7 @@ export function rig(lookup: ItemLookup, overrides: Partial<WorkerDeps> = {}): Ri
       fn?.();
       return state;
     },
-    fetchTasks: async () => [{ task_name: 'Task', weapon_id: WEAPON, required_item_ids: [], constraints: {} }],
+    fetchTasks: async () => ({ saved: false, tasks: [{ id: 't1', task_name: 'Task', weapon_id: WEAPON, required_item_ids: [], required_category_group_ids: [], constraints: {}, unchecked: [] }] }),
     ...overrides,
   });
   const terminal = (id: number): WorkerOutMessage => {

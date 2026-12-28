@@ -1,5 +1,5 @@
 import type {
-  IdealPoint, MOAFloorRequest, ModelQualification, MoaQualification, OptimizeRequest, Placement, PhysicalCertificate, PrecisionRequest, PrecisionResolved,
+  GunsmithTaskRecord, IdealPoint, MOAFloorRequest, ModelQualification, MoaQualification, OptimizeRequest, Placement, PhysicalCertificate, PrecisionRequest, PrecisionResolved,
   PresetComponent, SolveStatus, WitnessScope,
 } from '../solver/types';
 import {
@@ -307,31 +307,22 @@ export interface MOAFloorResponse {
   reason?: string;
 }
 
-export interface GunsmithConstraints {
-  min_ergonomics?: number;
-  max_recoil_sum?: number;
-  min_mag_capacity?: number;
-  min_sighting_range?: number;
-  max_weight?: number;
-}
-
-export interface GunsmithTask {
-  task_name: string;
-  weapon_id: string;
+export interface GunsmithTask extends GunsmithTaskRecord {
   weapon_name: string;
   weapon_image?: string;
-  constraints: GunsmithConstraints;
-  required_item_ids: string[];
   required_item_names: string[];
   /** Auto-added hosts when a required mod has no weapon slot and only one parent mod chain */
   implicit_required_item_ids?: string[];
   implicit_required_item_names?: string[];
-  required_category_group_ids: string[][];
+  /** Parts the task rules out: the magazines above its largest allowed size. */
+  excluded_item_ids: string[];
   required_category_names: string[][];
 }
 
 export interface GunsmithTasksResponse {
   tasks: GunsmithTask[];
+  /** The live list could not be read, so this is the saved one, which may be out of date. */
+  saved: boolean;
 }
 
 // --- Worker Communication ---

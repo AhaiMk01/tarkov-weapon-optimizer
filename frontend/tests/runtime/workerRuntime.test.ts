@@ -82,7 +82,7 @@ function harness(overrides: Partial<WorkerDeps> = {}): Harness {
     loadData: async () => { calls.loadData++; return state; },
     clearLoadedData: () => { calls.clearLoaded++; state = makeState(state.generation + 1); },
     solve: async params => { calls.solve.push(params); return solveImpl(); },
-    fetchTasks: async () => { calls.fetchTasks++; return [{ task_name: 'Task', weapon_id: WEAPON, required_item_ids: ['a'], constraints: {} }]; },
+    fetchTasks: async () => { calls.fetchTasks++; return { saved: false, tasks: [{ id: 't1', task_name: 'Task', weapon_id: WEAPON, required_item_ids: ['a'], required_category_group_ids: [], constraints: {}, unchecked: [] }] }; },
     runExplore: async input => { calls.explore.push(input); return { ...exploreEnvelope('cancelled', { precisionRequest: input.precisionRequest, moaDependent: false }), curve_status: 'partial' }; },
     runMoaFloor: async input => { calls.floor.push(input); return { ...floorEnvelope('cancelled'), status: 'model_witnessed', floor: 1.5 }; },
     ...overrides,

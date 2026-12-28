@@ -30,8 +30,8 @@
 
 import type { ExploreRequest, ExploreResponse, MOAFloorRequest, MOAFloorResponse, OptimizeRequest, OptimizeResponse } from '../api/client.ts';
 import { buildCompatibilityMap } from './compatibilityMap.ts';
-import { clearLoadedState, ensureDataLoaded } from './dataService.ts';
-import type { LoadedState } from './dataService.ts';
+import { clearLoadedState, ensureDataLoaded, loadGunsmithTasks } from './dataService.ts';
+import type { GunsmithTaskList, LoadedState } from './dataService.ts';
 import { domainOf } from './domainFields.ts';
 import { EndpointCache } from './endpointCache.ts';
 import { runExplore as sweepExplore } from './exploreSweep.ts';
@@ -122,8 +122,8 @@ export interface WorkerDeps {
   clearLoadedData?: () => void;
   /** One Optimize solve; returns the response and the payoff table when this call computed it. */
   solve?: (params: SolveParams) => Promise<SolveReport>;
-  /** The Gunsmith task list (`tasks.json`). */
-  fetchTasks?: () => Promise<unknown[]>;
+  /** The Gunsmith task list of a language and game mode. */
+  fetchTasks?: (lang: string, gameMode: string) => Promise<GunsmithTaskList>;
   /** Replaces the Explore driver (tests). Default: {@link driveExplore}. */
   runExplore?: (input: ExploreRunInput) => Promise<ExploreResponse>;
   /** Replaces the floor driver (tests). Default: {@link driveMoaFloor}. */
@@ -139,19 +139,13 @@ export interface WorkerRuntime {
   idle(): Promise<void>;
 }
 
-const defaultFetchTasks = async (): Promise<unknown[]> => {
-  const base = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL || '/';
-  const response = await fetch(base + 'tasks.json');
-  return (await response.json()) as unknown[];
-};
-
 export function createWorkerRuntime(deps: WorkerDeps): WorkerRuntime {
   const now = deps.now ?? epochNow;
   const yieldMacrotask = deps.yieldMacrotask ?? realYieldMacrotask;
   const loadData = deps.loadData ?? ensureDataLoaded;
   const clearLoadedData = deps.clearLoadedData ?? clearLoadedState;
   const solveOnce = deps.solve ?? solveRequest;
-  const fetchTasks = deps.fetchTasks ?? defaultFetchTasks;
+  const fetchTasks = deps.fetchTasks ?? loadGunsmithTasks;
   const runExplore = deps.runExplore ?? driveExplore;
   const runMoaFloor = deps.runMoaFloor ?? ((input: FloorRunInput) => driveMoaFloor(input, deps.floorDeps));
 
@@ -453,26 +447,30 @@ export function createWorkerRuntime(deps: WorkerDeps): WorkerRuntime {
       }
       case 'getGunsmithTasks': {
         const data = await getOrLoadData(lang, gameMode);
-        const rawTasks = await fetchTasks();
+        const { tasks: records, saved } = await fetchTasks(lang, gameMode);
         const categoryIdToName: Record<string, string> = {};
         for (const [, item] of Object.entries(data.itemLookup)) {
+          // The names of the item's own category and of every ancestor: a quest may ask for either. A handbook section is no substitute: tactical
+          // devices are filed under "Flashlights" too. A category already named has its ancestors named as well.
+          for (let node = (item.data as RawItem).bsgCategory; node?.id && node.name && !(node.id in categoryIdToName); node = node.parent) {
+            categoryIdToName[node.id] = node.name;
+          }
           const catId = 'category_id' in item.stats ? item.stats.category_id : '';
-          const st = item.stats as ModStats;
-          const catName = st.handbook_categories?.[0] ?? ('category' in item.stats ? item.stats.category : '');
-          if (catId && catName) categoryIdToName[catId] = catName;
+          const catName = 'category' in item.stats ? item.stats.category.split(' > ').at(-1) : '';
+          if (catId && catName) categoryIdToName[catId] ??= catName;
         }
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const tasks = rawTasks.map((raw: any) => {
-          const weaponId = raw.weapon_id ?? '';
+        // A gun the item data does not have yet cannot be built, and one such task must not take the whole list down.
+        const tasks = records.filter(record => data.itemLookup[record.weapon_id]?.type === 'gun').map(record => {
+          const weaponId = record.weapon_id;
           const weaponData = data.itemLookup[weaponId];
-          const weaponInfo = weaponData?.data as Record<string, unknown> ?? {};
+          const weaponInfo = weaponData.data as Record<string, unknown>;
           const props = (weaponInfo.properties as Record<string, unknown>) ?? {};
           const defaultPreset = (props.defaultPreset as Record<string, unknown>) ?? {};
           const weaponImage =
             (defaultPreset.image512pxLink ?? defaultPreset.imageLink ??
               weaponInfo.image512pxLink ?? weaponInfo.imageLink ?? weaponInfo.iconLink) as string | null;
 
-          const requiredItemIds: string[] = raw.required_item_ids ?? [];
+          const requiredItemIds = record.required_item_ids;
           const cmap = getCompatMap(data, weaponId);
           const expandedIds = expandIncludeItemsWithDeps(weaponId, cmap, requiredItemIds) ?? requiredItemIds;
           const implicitItemIds = expandedIds.filter((iid: string) => !requiredItemIds.includes(iid));
@@ -480,13 +478,20 @@ export function createWorkerRuntime(deps: WorkerDeps): WorkerRuntime {
             const entryOf = data.itemLookup[iid];
             return (entryOf?.data as Record<string, unknown>)?.name as string ?? iid;
           };
-          const requiredCategoryGroupIds: string[][] = raw.required_category_group_ids ?? [];
+          const requiredCategoryGroupIds = record.required_category_group_ids;
+          // A gun holds one magazine, so "at most N rounds" is the same as leaving out every larger magazine.
+          const maxMag = record.constraints.max_mag_capacity;
+          const excludedItemIds = maxMag === undefined ? [] : Object.keys(cmap.reachable_items)
+            .filter(iid => ((data.itemLookup[iid].stats as ModStats).capacity ?? 0) > maxMag);
           return {
-            task_name: raw.task_name ?? 'Unknown Task',
+            id: record.id,
+            task_name: record.task_name,
             weapon_id: weaponId,
             weapon_name: (weaponInfo.name as string) ?? 'Unknown Weapon',
             weapon_image: weaponImage,
-            constraints: raw.constraints ?? {},
+            constraints: record.constraints,
+            unchecked: record.unchecked,
+            excluded_item_ids: excludedItemIds,
             required_item_ids: requiredItemIds,
             required_item_names: requiredItemIds.map(nameOf),
             implicit_required_item_ids: implicitItemIds,
@@ -495,7 +500,7 @@ export function createWorkerRuntime(deps: WorkerDeps): WorkerRuntime {
             required_category_names: requiredCategoryGroupIds.map((group: string[]) => group.map((catId: string) => categoryIdToName[catId] ?? catId)),
           };
         });
-        post('result', id, { tasks });
+        post('result', id, { tasks, saved });
         return;
       }
       case 'getStatus': {
