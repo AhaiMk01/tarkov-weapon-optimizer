@@ -32,6 +32,7 @@ import type { ExploreRequest, ExploreResponse, MOAFloorRequest, MOAFloorResponse
 import { buildCompatibilityMap } from './compatibilityMap.ts';
 import { clearLoadedState, ensureDataLoaded, loadGunsmithTasks } from './dataService.ts';
 import type { GunsmithTaskList, LoadedState } from './dataService.ts';
+import { diagnoseInfeasible } from './diagnoseInfeasible.ts';
 import { domainOf } from './domainFields.ts';
 import { EndpointCache } from './endpointCache.ts';
 import { runExplore as sweepExplore } from './exploreSweep.ts';
@@ -53,9 +54,9 @@ import { guardStop, yieldMacrotask as realYieldMacrotask } from './runtimeGuard.
 import type { RuntimeGuard } from './runtimeGuard.ts';
 import { PRECISE_PAYOFF_TOLERANCE, SOLVER_CAPABILITIES, solveRequest } from './solver.ts';
 import type { SolveReport } from './solver.ts';
-import type { CompatibilityMap, ItemLookup, ModStats, PrecisionRequest, SolveParams } from './types.ts';
+import type { CompatibilityMap, InfeasibleDiagnosis, ItemLookup, ModStats, PrecisionRequest, SolveParams } from './types.ts';
 import {
-  DEFAULT_EXPLORE_TIME_LIMIT_MS, DEFAULT_FLOOR_TIME_LIMIT_MS, DEFAULT_OPTIMIZE_TIME_LIMIT_MS, resolveTimeLimit,
+  DEFAULT_EXPLORE_TIME_LIMIT_MS, DEFAULT_FLOOR_TIME_LIMIT_MS, DEFAULT_OPTIMIZE_TIME_LIMIT_MS, DIAGNOSIS_TIME_LIMIT_MS, resolveTimeLimit,
 } from './workerProtocol.ts';
 import type { WorkerInMessage, WorkerOutMessage, WorkerRequestMessage } from './workerProtocol.ts';
 
@@ -344,6 +345,24 @@ export function createWorkerRuntime(deps: WorkerDeps): WorkerRuntime {
     post('result', id, result);
   }
 
+  async function runDiagnosis(message: WorkerRequestMessage, entry: Entry): Promise<void> {
+    const { id, payload } = message;
+    const req = payload.request as OptimizeRequest;
+    const guard = guardOf(message, entry, DIAGNOSIS_TIME_LIMIT_MS, undefined);
+    const owned = inspectOwnedItems(req.owned_items);
+    if (!owned.ok || dispatchStop(guard) !== null) return post('result', id, { relaxations: [], complete: false } satisfies InfeasibleDiagnosis);
+
+    const data = await getOrLoadData(payload.lang ?? 'en', payload.gameMode ?? 'regular');
+    const precisionRequest = normalizePrecisionRequest(req.precise_mode);
+    const ranPrecise = resolvePreciseFlag(precisionRequest, getCompatMap(data, req.weapon_id), req.use_true_ergo === true || req.prevent_overswing === true);
+    const params: SolveParams = {
+      ...domainParams(req, data, owned.items, guard, precisionRequest, false),
+      // Precise may repeat a part, so a build that repeats one is an answer for it.
+      allowRepeatedParts: ranPrecise || req.allow_repeated_parts === true,
+    };
+    post('result', id, await diagnoseInfeasible(params, guard, { publishSnapshot: snapshot => post('snapshot', id, snapshot) }));
+  }
+
   async function runMetadata(message: WorkerRequestMessage): Promise<void> {
     const { type, id, payload } = message;
     const lang = payload.lang ?? 'en';
@@ -520,6 +539,7 @@ export function createWorkerRuntime(deps: WorkerDeps): WorkerRuntime {
         case 'optimize': return await runOptimize(message, entry);
         case 'explore': return await runExploreOperation(message, entry);
         case 'computeMOAFloor': return await runFloorOperation(message, entry);
+        case 'diagnose': return await runDiagnosis(message, entry);
         default: return await runMetadata(message);
       }
     } catch (error) {

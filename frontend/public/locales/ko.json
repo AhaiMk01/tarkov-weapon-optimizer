@@ -169,7 +169,8 @@
     "bound_unknown": "알 수 없음",
     "best_build": "최고의 빌드",
     "build_found": "빌드를 찾았습니다",
-    "details": "상세 정보"
+    "details": "상세 정보",
+    "previous_build": "이전 빌드 (이전 설정으로 만듦)"
   },
   "notice": {
     "feasible_time": "시간 제한에서 멈췄습니다 — 더 나은 빌드가 있을 수 있습니다.",
@@ -488,5 +489,26 @@
     "provisional_note": "MOA는 공식으로 추정한 값이며 게임 내 값과 다를 수 있습니다.",
     "error": "하한 계산 요청이 실패했습니다: {{message}}",
     "retry": "다시 시도"
+  },
+  "relax": {
+    "intro": "다음 중 하나만 바꾸면 빌드가 나옵니다:",
+    "checking": "어떤 제한이 막고 있는지 확인하는 중…",
+    "none": "제한 하나만 완화해서는 부족합니다. 두 개 이상 바꿔 보세요.",
+    "max_moa": "최대 MOA를 {{value}}(으)로 올리기",
+    "max_price": "예산을 {{value}}(으)로 올리기",
+    "min_ergonomics": "최소 에르고를 {{value}}(으)로 낮추기",
+    "min_ergonomics_off": "최소 에르고 끄기",
+    "min_mag_capacity": "최소 탄창 용량을 {{value}}(으)로 낮추기",
+    "min_mag_capacity_off": "최소 탄창 용량 끄기",
+    "prevent_overswing": "조준 초과 방지 끄기",
+    "include_items": "잠근 부품 해제",
+    "include_categories": "필수 부품 종류 해제",
+    "exclude_items": "금지한 부품 해제",
+    "exclude_categories": "금지한 부품 종류 해제",
+    "flea_available": "플리마켓 허용",
+    "trader_levels": "상인 레벨 올리기: {{traders}}",
+    "barter_available": "물물교환 허용",
+    "barter_exclude_dogtags": "인식표 교환 허용",
+    "player_level": "플레이어 레벨을 {{value}}(으)로 올리기"
   }
 }

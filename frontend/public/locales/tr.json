@@ -169,7 +169,8 @@
     "bound_unknown": "bilinmiyor",
     "best_build": "En iyi build",
     "build_found": "Build bulundu",
-    "details": "Ayrıntılar"
+    "details": "Ayrıntılar",
+    "previous_build": "Önceki build, eski ayarlarınızla yapıldı"
   },
   "notice": {
     "feasible_time": "Süre sınırında durdu — daha iyi bir build olabilir.",
@@ -488,5 +489,26 @@
     "provisional_note": "MOA bir formülle tahmin edilir ve oyundaki değerden farklı olabilir.",
     "error": "Alt sınır isteği başarısız oldu: {{message}}",
     "retry": "Tekrar dene"
+  },
+  "relax": {
+    "intro": "Bu değişikliklerden herhangi biri bir build çıkarır:",
+    "checking": "Hangi sınırın engellediği kontrol ediliyor…",
+    "none": "Tek bir sınırı gevşetmek yetmiyor. İki veya daha fazlasını değiştirmeyi deneyin.",
+    "max_moa": "Maks. MOA değerini {{value}} yap",
+    "max_price": "Bütçeyi {{value}} yap",
+    "min_ergonomics": "Min. ergonomiyi {{value}} değerine düşür",
+    "min_ergonomics_off": "Min. ergonomiyi kapat",
+    "min_mag_capacity": "Min. şarjör kapasitesini {{value}} değerine düşür",
+    "min_mag_capacity_off": "Min. şarjör kapasitesini kapat",
+    "prevent_overswing": "“Nişan Sapmasını Önle” ayarını kapat",
+    "include_items": "Kilitli parçaları temizle",
+    "include_categories": "Zorunlu parça türlerini temizle",
+    "exclude_items": "Yasaklı parçaları temizle",
+    "exclude_categories": "Yasaklı parça türlerini temizle",
+    "flea_available": "Bit Pazarı’na izin ver",
+    "trader_levels": "Tüccar seviyelerini yükselt: {{traders}}",
+    "barter_available": "Takasa izin ver",
+    "barter_exclude_dogtags": "Künye takaslarına izin ver",
+    "player_level": "Oyuncu seviyesini {{value}} yap"
   }
 }

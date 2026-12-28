@@ -15,7 +15,7 @@
 import type { ExploreWeaponRun } from '../components/explore/exploreView';
 import type { Failure } from '../components/common/failureView';
 import type { FloorView } from '../components/common/floorView';
-import type { OptimizeResponse } from '../api/client';
+import type { InfeasibleDiagnosis, OptimizeResponse } from '../api/client';
 
 export type RunState<R> =
   | { phase: 'idle' | 'running' | 'done' | 'cancelled'; result: R | null; failure: null }
@@ -115,11 +115,23 @@ export function reduceFloor(state: FloorState, event: FloorEvent): FloorState {
   }
 }
 
+// ---------------------------------------------------------------------------------------------
+// An Optimize answer with no build
+// ---------------------------------------------------------------------------------------------
+
+export interface DiagnosisState extends InfeasibleDiagnosis {
+  running: boolean;
+}
+
 export interface RunsState {
   optimize: OptimizeRun;
+  /** The last Optimize answer with a build, for the weapon now selected: shown while a newer answer has none. */
+  lastBuild: OptimizeResponse | null;
+  /** What would give the current Optimize answer a build. `null` unless that answer has none and the settings are still the ones it was asked with. */
+  diagnosis: DiagnosisState | null;
   gunsmith: OptimizeRun;
   explore: ExploreState;
   floor: FloorState;
 }
 
-export const idleRuns: RunsState = { optimize: idleRun(), gunsmith: idleRun(), explore: idleExplore, floor: idleFloor };
+export const idleRuns: RunsState = { optimize: idleRun(), lastBuild: null, diagnosis: null, gunsmith: idleRun(), explore: idleExplore, floor: idleFloor };

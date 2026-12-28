@@ -169,7 +169,8 @@
     "bound_unknown": "neznámé",
     "best_build": "Nejlepší sestava",
     "build_found": "Sestava nalezena",
-    "details": "Podrobnosti"
+    "details": "Podrobnosti",
+    "previous_build": "Předchozí sestava, podle dřívějších nastavení"
   },
   "notice": {
     "feasible_time": "Zastaveno na časovém limitu — může existovat lepší sestava.",
@@ -488,5 +489,26 @@
     "provisional_note": "MOA se odhaduje podle vzorce a může se lišit od hodnoty ve hře.",
     "error": "Požadavek na minimum selhal: {{message}}",
     "retry": "Zkusit znovu"
+  },
+  "relax": {
+    "intro": "Stačí kterákoli z těchto změn a sestava bude možná:",
+    "checking": "Zjišťuji, které omezení brání…",
+    "none": "Uvolnit jedno omezení nestačí. Zkuste změnit dvě nebo více.",
+    "max_moa": "Zvýšit max. MOA na {{value}}",
+    "max_price": "Zvýšit rozpočet na {{value}}",
+    "min_ergonomics": "Snížit min. ergonomii na {{value}}",
+    "min_ergonomics_off": "Vypnout min. ergonomii",
+    "min_mag_capacity": "Snížit min. kapacitu zásobníku na {{value}}",
+    "min_mag_capacity_off": "Vypnout min. kapacitu zásobníku",
+    "prevent_overswing": "Vypnout „Zabránit překmitu míření“",
+    "include_items": "Zrušit zamčené díly",
+    "include_categories": "Zrušit vyžadované typy dílů",
+    "exclude_items": "Zrušit zakázané díly",
+    "exclude_categories": "Zrušit zakázané typy dílů",
+    "flea_available": "Povolit bleší trh",
+    "trader_levels": "Zvýšit úrovně obchodníků: {{traders}}",
+    "barter_available": "Povolit bartry",
+    "barter_exclude_dogtags": "Povolit výměny za psí známky",
+    "player_level": "Zvýšit úroveň hráče na {{value}}"
   }
 }

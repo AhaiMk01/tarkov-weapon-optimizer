@@ -169,7 +169,8 @@
     "bound_unknown": "nieznane",
     "best_build": "Najlepszy build",
     "build_found": "Znaleziono build",
-    "details": "Szczegóły"
+    "details": "Szczegóły",
+    "previous_build": "Poprzedni build, z wcześniejszych ustawień"
   },
   "notice": {
     "feasible_time": "Zatrzymano po limicie czasu — może istnieć lepszy build.",
@@ -488,5 +489,26 @@
     "provisional_note": "MOA jest szacowane wzorem i może różnić się od wartości w grze.",
     "error": "Nie udało się wyznaczyć minimum: {{message}}",
     "retry": "Spróbuj ponownie"
+  },
+  "relax": {
+    "intro": "Każda z tych zmian wystarczy, by powstał build:",
+    "checking": "Sprawdzanie, który limit przeszkadza…",
+    "none": "Poluzowanie jednego limitu nie wystarczy. Spróbuj zmienić dwa lub więcej.",
+    "max_moa": "Podnieś maks. MOA do {{value}}",
+    "max_price": "Podnieś budżet do {{value}}",
+    "min_ergonomics": "Obniż min. ergonomię do {{value}}",
+    "min_ergonomics_off": "Wyłącz min. ergonomię",
+    "min_mag_capacity": "Obniż min. pojemność magazynka do {{value}}",
+    "min_mag_capacity_off": "Wyłącz min. pojemność magazynka",
+    "prevent_overswing": "Wyłącz „Zapobiegaj bezwładności celowania”",
+    "include_items": "Usuń zablokowane części",
+    "include_categories": "Usuń wymagane typy części",
+    "exclude_items": "Usuń zabronione części",
+    "exclude_categories": "Usuń zabronione typy części",
+    "flea_available": "Zezwól na Pchli Targ",
+    "trader_levels": "Podnieś poziomy handlarzy: {{traders}}",
+    "barter_available": "Zezwól na wymianę barterową",
+    "barter_exclude_dogtags": "Zezwól na wymiany za nieśmiertelniki",
+    "player_level": "Podnieś poziom gracza do {{value}}"
   }
 }

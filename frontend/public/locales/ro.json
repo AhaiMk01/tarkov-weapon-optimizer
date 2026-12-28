@@ -169,7 +169,8 @@
     "bound_unknown": "necunoscut",
     "best_build": "Cel mai bun build",
     "build_found": "Build găsit",
-    "details": "Detalii"
+    "details": "Detalii",
+    "previous_build": "Build-ul anterior, făcut cu setările de dinainte"
   },
   "notice": {
     "feasible_time": "Oprit la limita de timp — poate exista un build mai bun.",
@@ -488,5 +489,26 @@
     "provisional_note": "MOA este estimat cu o formulă și poate diferi de valoarea din joc.",
     "error": "Cererea pentru minim a eșuat: {{message}}",
     "retry": "Încearcă din nou"
+  },
+  "relax": {
+    "intro": "Oricare dintre aceste modificări îți dă un build:",
+    "checking": "Se verifică ce limită blochează…",
+    "none": "Relaxarea unei singure limite nu ajunge. Încearcă să schimbi două sau mai multe.",
+    "max_moa": "Crește MOA max. la {{value}}",
+    "max_price": "Crește bugetul la {{value}}",
+    "min_ergonomics": "Scade ergonomia min. la {{value}}",
+    "min_ergonomics_off": "Dezactivează ergonomia min.",
+    "min_mag_capacity": "Scade capacitatea min. a încărcătorului la {{value}}",
+    "min_mag_capacity_off": "Dezactivează capacitatea min. a încărcătorului",
+    "prevent_overswing": "Dezactivează „Prevenire balans țintire”",
+    "include_items": "Elimină piesele blocate",
+    "include_categories": "Elimină tipurile de piese cerute",
+    "exclude_items": "Elimină piesele interzise",
+    "exclude_categories": "Elimină tipurile de piese interzise",
+    "flea_available": "Permite Flea Market",
+    "trader_levels": "Crește nivelul comercianților: {{traders}}",
+    "barter_available": "Permite schimburile",
+    "barter_exclude_dogtags": "Permite schimburile cu plăcuțe",
+    "player_level": "Crește nivelul jucătorului la {{value}}"
   }
 }

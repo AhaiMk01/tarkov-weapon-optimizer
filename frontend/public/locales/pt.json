@@ -169,7 +169,8 @@
     "bound_unknown": "desconhecido",
     "best_build": "Melhor build",
     "build_found": "Build encontrado",
-    "details": "Detalhes"
+    "details": "Detalhes",
+    "previous_build": "Build anterior, feito com suas configurações de antes"
   },
   "notice": {
     "feasible_time": "Parou no limite de tempo — pode existir um build melhor.",
@@ -488,5 +489,26 @@
     "provisional_note": "O MOA é estimado por uma fórmula e pode diferir do valor no jogo.",
     "error": "O cálculo do mínimo falhou: {{message}}",
     "retry": "Tentar novamente"
+  },
+  "relax": {
+    "intro": "Qualquer uma destas mudanças já resulta em um build:",
+    "checking": "Verificando qual limite está impedindo…",
+    "none": "Relaxar um só limite não basta. Tente mudar dois ou mais.",
+    "max_moa": "Aumentar o MOA máx. para {{value}}",
+    "max_price": "Aumentar o orçamento para {{value}}",
+    "min_ergonomics": "Reduzir a ergonomia mínima para {{value}}",
+    "min_ergonomics_off": "Desativar a ergonomia mínima",
+    "min_mag_capacity": "Reduzir a capacidade mín. do carregador para {{value}}",
+    "min_mag_capacity_off": "Desativar a capacidade mín. do carregador",
+    "prevent_overswing": "Desativar “Evitar inércia de mira”",
+    "include_items": "Remover as peças fixadas",
+    "include_categories": "Remover os tipos de peça exigidos",
+    "exclude_items": "Remover as peças banidas",
+    "exclude_categories": "Remover os tipos de peça banidos",
+    "flea_available": "Permitir o Mercado de Pulgas",
+    "trader_levels": "Aumentar comerciantes: {{traders}}",
+    "barter_available": "Permitir trocas",
+    "barter_exclude_dogtags": "Permitir trocas com dog tags",
+    "player_level": "Aumentar o nível de jogador para {{value}}"
   }
 }

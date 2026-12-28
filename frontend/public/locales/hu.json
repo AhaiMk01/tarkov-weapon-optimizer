@@ -169,7 +169,8 @@
     "bound_unknown": "ismeretlen",
     "best_build": "Legjobb build",
     "build_found": "Build megtalálva",
-    "details": "Részletek"
+    "details": "Részletek",
+    "previous_build": "Előző build, a korábbi beállításaiddal"
   },
   "notice": {
     "feasible_time": "Az időkorlátnál leállt — létezhet jobb build.",
@@ -488,5 +489,26 @@
     "provisional_note": "A MOA képlettel becsült érték, és eltérhet a játékban látottól.",
     "error": "A minimum lekérése sikertelen: {{message}}",
     "retry": "Újra"
+  },
+  "relax": {
+    "intro": "Ezek közül bármelyik változtatás elég egy buildhez:",
+    "checking": "Melyik korlát akadályozza? Ellenőrzés…",
+    "none": "Egy korlát lazítása itt nem elég. Próbálj kettőt vagy többet módosítani.",
+    "max_moa": "Max. MOA emelése erre: {{value}}",
+    "max_price": "Költségvetés emelése erre: {{value}}",
+    "min_ergonomics": "Min. ergonómia csökkentése erre: {{value}}",
+    "min_ergonomics_off": "Min. ergonómia kikapcsolása",
+    "min_mag_capacity": "Min. tárkapacitás csökkentése erre: {{value}}",
+    "min_mag_capacity_off": "Min. tárkapacitás kikapcsolása",
+    "prevent_overswing": "Túllengés megakadályozásának kikapcsolása",
+    "include_items": "Zárolt alkatrészek törlése",
+    "include_categories": "Kötelező alkatrésztípusok törlése",
+    "exclude_items": "Tiltott alkatrészek törlése",
+    "exclude_categories": "Tiltott alkatrésztípusok törlése",
+    "flea_available": "Bolhapiac engedélyezése",
+    "trader_levels": "Kereskedők szintjének emelése: {{traders}}",
+    "barter_available": "Cserekereskedés engedélyezése",
+    "barter_exclude_dogtags": "Dögcédulás cserék engedélyezése",
+    "player_level": "Játékos szint emelése erre: {{value}}"
   }
 }

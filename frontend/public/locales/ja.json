@@ -169,7 +169,8 @@
     "bound_unknown": "不明",
     "best_build": "最良の構成",
     "build_found": "構成が見つかりました",
-    "details": "詳細"
+    "details": "詳細",
+    "previous_build": "前回の構成（以前の設定で作成）"
   },
   "notice": {
     "feasible_time": "時間制限で停止しました — より良い構成がある可能性があります。",
@@ -488,5 +489,26 @@
     "provisional_note": "MOA は計算式による推定値で、ゲーム内の値と異なる場合があります。",
     "error": "下限の計算リクエストに失敗しました：{{message}}",
     "retry": "再試行"
+  },
+  "relax": {
+    "intro": "次のどれか 1 つを変えれば構成が見つかります：",
+    "checking": "どの制限が原因か確認しています…",
+    "none": "1 つ緩めるだけでは足りません。2 つ以上変えてみてください。",
+    "max_moa": "最大 MOA を {{value}} に上げる",
+    "max_price": "予算を {{value}} に上げる",
+    "min_ergonomics": "最小エルゴを {{value}} に下げる",
+    "min_ergonomics_off": "最小エルゴをオフにする",
+    "min_mag_capacity": "最小マガジン容量を {{value}} に下げる",
+    "min_mag_capacity_off": "最小マガジン容量をオフにする",
+    "prevent_overswing": "エイム行き過ぎ防止をオフにする",
+    "include_items": "ロックしたパーツを解除",
+    "include_categories": "必須のパーツ種類を解除",
+    "exclude_items": "禁止したパーツを解除",
+    "exclude_categories": "禁止したパーツ種類を解除",
+    "flea_available": "フリーマーケットを許可",
+    "trader_levels": "トレーダーレベルを上げる：{{traders}}",
+    "barter_available": "物々交換を許可",
+    "barter_exclude_dogtags": "ドッグタグ交換を許可",
+    "player_level": "プレイヤーレベルを {{value}} に上げる"
   }
 }

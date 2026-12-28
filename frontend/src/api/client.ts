@@ -1,17 +1,17 @@
 import type {
-  FloorTransfer, GunsmithTaskRecord, IdealPoint, MOAFloorRequest, ModelQualification, MoaQualification, OptimizeRequest, Placement, PhysicalCertificate, PrecisionRequest, PrecisionResolved,
+  FloorTransfer, GunsmithTaskRecord, IdealPoint, InfeasibleDiagnosis, MOAFloorRequest, ModelQualification, MoaQualification, OptimizeRequest, Placement, PhysicalCertificate, PrecisionRequest, PrecisionResolved,
   PresetComponent, SolveStatus, WitnessScope,
 } from '../solver/types';
 import {
-  DEFAULT_EXPLORE_TIME_LIMIT_MS, DEFAULT_FLOOR_TIME_LIMIT_MS, DEFAULT_OPTIMIZE_TIME_LIMIT_MS, resolveTimeLimit,
+  DEFAULT_EXPLORE_TIME_LIMIT_MS, DEFAULT_FLOOR_TIME_LIMIT_MS, DEFAULT_OPTIMIZE_TIME_LIMIT_MS, DIAGNOSIS_TIME_LIMIT_MS, resolveTimeLimit,
 } from '../solver/workerProtocol';
 import { WorkerChannel } from './workerChannel';
 import type { RequestOptions, WorkerLike } from './workerChannel';
 // The shared transport contract (ADR 0013 section 5). Its leaf types are defined once in solver/types.ts (DOM-free, so the solver and the
 // reference harness can read them) and re-exported here with the request/response records that use them.
 export type {
-  FloorTransfer, IdealPoint, MOAFloorRequest, ModelQualification, MoaQualification, OptimizeRequest, Placement, PhysicalCertificate, PrecisionRequest, PrecisionResolved,
-  PresetComponent, SolveStatus, WitnessScope,
+  FloorTransfer, IdealPoint, InfeasibleDiagnosis, MOAFloorRequest, ModelQualification, MoaQualification, OptimizeRequest, Placement, PhysicalCertificate, PrecisionRequest, PrecisionResolved,
+  PresetComponent, Relaxation, SolveStatus, WitnessScope,
 } from '../solver/types';
 
 /**
@@ -413,6 +413,13 @@ export const computeMOAFloor = async (
   return channel.send<MOAFloorResponse>('computeMOAFloor', { request, lang, gameMode }, {
     ...options, timeLimitMs: resolveTimeLimit(request.time_limit_ms, DEFAULT_FLOOR_TIME_LIMIT_MS),
   });
+};
+
+/** Which single change gives `request` a build. For a request that came back with none; each snapshot is an `InfeasibleDiagnosis` with the answers so far. */
+export const diagnose = async (
+  request: OptimizeRequest, gameMode: GameMode = 'regular', lang: string = 'en', options: RequestOptions = {},
+): Promise<InfeasibleDiagnosis> => {
+  return channel.send<InfeasibleDiagnosis>('diagnose', { request, lang, gameMode }, { ...options, timeLimitMs: DIAGNOSIS_TIME_LIMIT_MS });
 };
 
 /**

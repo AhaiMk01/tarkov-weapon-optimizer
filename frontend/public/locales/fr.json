@@ -169,7 +169,8 @@
     "bound_unknown": "inconnu",
     "best_build": "Meilleur build",
     "build_found": "Build trouvé",
-    "details": "Détails"
+    "details": "Détails",
+    "previous_build": "Build précédent, fait avec vos réglages d’avant"
   },
   "notice": {
     "feasible_time": "Arrêt à la limite de temps — un meilleur build existe peut-être.",
@@ -488,5 +489,26 @@
     "provisional_note": "Le MOA est estimé par une formule et peut différer de la valeur en jeu.",
     "error": "La requête de plancher a échoué : {{message}}",
     "retry": "Réessayer"
+  },
+  "relax": {
+    "intro": "Un seul de ces changements suffit pour obtenir un build :",
+    "checking": "Recherche de la limite qui bloque…",
+    "none": "Assouplir une seule limite ne suffit pas. Essayez d’en changer deux ou plus.",
+    "max_moa": "Augmenter le MOA max. à {{value}}",
+    "max_price": "Augmenter le budget à {{value}}",
+    "min_ergonomics": "Baisser l’ergonomie min. à {{value}}",
+    "min_ergonomics_off": "Désactiver l’ergonomie min.",
+    "min_mag_capacity": "Baisser la capacité min. du chargeur à {{value}}",
+    "min_mag_capacity_off": "Désactiver la capacité min. du chargeur",
+    "prevent_overswing": "Désactiver « Empêcher l’inertie de visée »",
+    "include_items": "Retirer les pièces verrouillées",
+    "include_categories": "Retirer les types de pièces exigés",
+    "exclude_items": "Retirer les pièces bannies",
+    "exclude_categories": "Retirer les types de pièces bannis",
+    "flea_available": "Autoriser le marché aux puces",
+    "trader_levels": "Augmenter les marchands : {{traders}}",
+    "barter_available": "Autoriser les trocs",
+    "barter_exclude_dogtags": "Autoriser les trocs de plaques",
+    "player_level": "Augmenter le niveau du joueur à {{value}}"
   }
 }

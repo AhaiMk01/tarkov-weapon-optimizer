@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { ExploreResponse, MOAFloorResponse, OptimizeResponse } from '../../src/api/client';
-import { computeMOAFloor, explore, optimize, terminateWorker, CancellationError } from '../../src/api/client';
+import { computeMOAFloor, diagnose, explore, optimize, terminateWorker, CancellationError } from '../../src/api/client';
 import type { LoadedState } from '../../src/solver/dataService';
 import { SolverError as NativeSolverError } from '../../src/solver/native/errors';
 import { nativeSolve } from '../../src/solver/physical/nativeSolve';
@@ -326,6 +326,35 @@ test('client.optimize, explore and computeMOAFloor each return their own null en
   assert.equal((await optimize({ weapon_id: WEAPON, time_limit_ms: 0 })).reason, 'Queue timeout before dispatch');
   assert.equal((await explore({ weapon_id: WEAPON, ignore: 'price', time_limit_ms: 0 })).reason, 'Queue timeout before dispatch');
   assert.equal((await computeMOAFloor({ weapon_id: WEAPON, time_limit_ms: 0 })).reason, 'Queue timeout before dispatch');
+});
+
+test('client.diagnose answers which single change gives a build, publishing each as it is found, for the domain and the stash of the request', async () => {
+  fresh(floorLookup());
+  const snapshots: unknown[] = [];
+  const request = { weapon_id: WEAPON, max_moa: 0.6, max_price: 5150 };
+  const diagnosis = await diagnose(request, 'regular', 'en', { onSnapshot: s => { snapshots.push(s); } });
+  assert.deepEqual(diagnosis, { relaxations: [{ kind: 'max_moa', value: 1.08 }, { kind: 'max_price', value: 6000 }], complete: true });
+  assert.deepEqual(snapshots, [
+    { relaxations: diagnosis.relaxations.slice(0, 1), complete: false },
+    { relaxations: diagnosis.relaxations, complete: false },
+  ]);
+  const owned = await diagnose({ ...request, max_price: 5050, owned_items: ['b_mid'] });
+  assert.deepEqual(owned.relaxations[0], { kind: 'max_moa', value: 1.08 }, 'the owned barrel is free');
+});
+
+test('a diagnosis cancelled through the client signal stops, keeps what it found, and leaves the worker running for the next request', async () => {
+  fresh(floorLookup());
+  const controller = new AbortController();
+  const request = { weapon_id: WEAPON, max_moa: 0.6, max_price: 5150, flea_available: false };
+  const diagnosis = await diagnose(request, 'regular', 'en', { signal: controller.signal, onSnapshot: () => controller.abort() });
+  assert.equal(diagnosis.complete, false);
+  const workers = LoopbackWorker.instances.length;
+  assert.equal((await optimize({ weapon_id: WEAPON, max_moa: 1.08 })).status, 'optimal');
+  assert.equal(LoopbackWorker.instances.length, workers);
+  assert.equal(LoopbackWorker.instances.at(-1)!.terminated, false);
+
+  const invalid = await diagnose({ ...request, owned_items: [''] });
+  assert.deepEqual(invalid, { relaxations: [], complete: false });
 });
 
 test('a soft cancel through the client signal returns the operation response with Cancelled by user, not a rejection', async () => {
