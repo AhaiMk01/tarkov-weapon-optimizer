@@ -25,11 +25,12 @@
  * of the integer model; its dual bound is a valid bound either way (a relaxation). A fractional edge, a stop or a rejected point falls back to the integer
  * model of the node. Both texts go through the same qualification and the same second opinion.
  *
- * Grouped slots before that (`CountModel.groupedSlotRelaxation`): slots with the same candidates share flow columns, about 5,800 to 1,100 columns on a
+ * Grouped slots before that (`CountModel.groupedSlotRelaxation`), in two forms, `tight` and then `plain`: slots with the same candidates share flow columns, about 5,800 to 1,100 columns on a
  * large gun. The text is the exact projection of the relaxed-edge text (`docs/proofs/count-model.md` section 17), so its bound is as valid, and an integral
  * flow expands to placements. It is an accelerator only: it may settle or split a node on an optimum, under the same qualification and second opinion.
  * Anything else, an Infeasible verdict above all, leaves the node to the relaxed-edge and integer texts as if it had never run, except that a verified
- * build or a point it found still counts. (Ledger case F04-near-cap-min-ergonomics-gap-2e-20: HiGHS 1.15.1 called its grouped text Infeasible under two
+ * build or a point it found still counts. The tight form has the same integer points with fewer columns and conflict rows (section 22), and the plain form
+ * runs only on a node the tight one did not settle, so nothing the plain one proves is lost. (Ledger case F04-near-cap-min-ergonomics-gap-2e-20: HiGHS 1.15.1 called its grouped text Infeasible under two
  * seeds, and it has a build.) MOA floor queries do not use it (`docs/stage3/precise-grouped-slots.md`).
  *
  * Every request runs through the one spatial search (`search.ts`). A request that reads no TED (no TrueErgo, no Prevent Overswing) has a
@@ -154,6 +155,7 @@ import { candidateExact, runSpatialSearch, splitInterval, transportedBounds } fr
 import type { Candidate, NodeEvaluation, SearchInterval, SearchNode } from './search';
 import { assertCountModelApplies, specializeCount } from './specializeCount';
 import type { CountModel } from './specializeCount';
+import type { GroupedForm } from './groupedSlots';
 import { preparePhysicalValidator } from './validate';
 import type { PhysicalBuild, PhysicalBuildStats } from './validate';
 
@@ -524,8 +526,8 @@ const relaxedEdgeText = (model: CountModel, cuts: readonly IntegerNoGood[]): Nod
   lift: values => (model.edges.every(edge => Math.abs(values[edge.column] - Math.round(values[edge.column])) <= NATIVE_FEASIBILITY_TOLERANCE) ? values : null),
 });
 
-const groupedSlotText = (model: CountModel): NodeText | null => {
-  const grouped = model.groupedSlotRelaxation();
+const groupedSlotText = (model: CountModel, form: GroupedForm): NodeText | null => {
+  const grouped = model.groupedSlotRelaxation(form);
   return grouped === null ? null : { text: grouped.text, lift: values => grouped.expand(values, NATIVE_FEASIBILITY_TOLERANCE) };
 };
 
@@ -718,10 +720,11 @@ export async function solvePrecise(context: PreciseContext): Promise<PreciseResu
   const floorQuery = context.stopAtFirstWitness === true || context.nativeStop !== undefined;
   const speculation: Speculation = requests === null || floorQuery ? 'off' : (context.speculation ?? PRECISE_SPECULATION);
   const groupSlots = relaxEdges && context.groupSlots !== false && !floorQuery;
-  const groupedText = (model: CountModel): NodeText | null => (groupSlots && model.edges.length > 0 ? timed('lpTextMs', () => groupedSlotText(model)) : null);
+  const groupedText = (model: CountModel, form: GroupedForm): NodeText | null =>
+    (groupSlots && model.edges.length > 0 ? timed('lpTextMs', () => groupedSlotText(model, form)) : null);
   /** The first text `evaluateNative` solves for a node. */
   const firstText = (model: CountModel): NodeText =>
-    groupedText(model) ?? (relaxEdges && model.edges.length > 0 ? relaxedEdgeText(model, []) : integerText(model, []));
+    groupedText(model, 'tight') ?? (relaxEdges && model.edges.length > 0 ? relaxedEdgeText(model, []) : integerText(model, []));
   const prefetchDepth = requests === null || floorQuery ? 0 : Math.max(0, Math.floor(context.prefetchNodes ?? requests.size - 2));
   /** Exactly the options and structured-result requests `solveWithPresolvePolicy` passes for the FIRST solve of a text with this seed (the time limit aside). */
   const earlyStart = (tag: string, lpText: string, seed: number, priority: number): void => {
@@ -1144,22 +1147,25 @@ export async function solvePrecise(context: PreciseContext): Promise<PreciseResu
       return interrupted(model, stop);
     };
 
-    // Grouped slots first: they may only settle or split the node on an optimum. An Infeasible verdict, a disagreement, a withheld proof or a rejected
-    // point leaves the node to the ungrouped texts below.
-    const grouped = groupedText(model);
+    // Grouped slots first, the tight form before the plain one: they may only settle or split the node on an optimum. An Infeasible verdict, a
+    // disagreement, a withheld proof or a rejected point leaves the node to the texts after it.
     let groupedPoint = false;
-    if (grouped !== null) {
+    let triedText: string | null = null;
+    for (const form of ['tight', 'plain'] as const) {
+      const grouped = groupedText(model, form);
+      if (grouped === null || grouped.text === triedText) continue; // the same text would repeat its answer
+      triedText = grouped.text;
       telemetry.groupedSlotSolves++;
       const { opinion: first, next } = await firstOpinion(model, grouped, node);
       let seen: Opinion = first;
       if (first.verdict === 'optimal' && first.rejected === undefined && (first.candidate !== null || first.splitAt !== undefined)) {
-        const evaluation = splitOnly(model, first, node) ?? await confirm(model, grouped, first, next);
+        const evaluation = withKept(splitOnly(model, first, node, [keptCandidate()]) ?? await confirm(model, grouped, first, next));
         if (evaluation.verdict === 'split' || (evaluation.verdict === 'solved' && usefulBound(evaluation, node))) return evaluation;
         seen = { ...first, candidate: evaluation.candidate, ...(evaluation.reason === undefined ? {} : { reason: evaluation.reason }) };
       }
-      if (first.verdict === 'none' && first.reason === PUBLIC_REASONS.timeLimitReached && first.evidence === null) return unconfirmed(model, first);
+      if (first.verdict === 'none' && first.reason === PUBLIC_REASONS.timeLimitReached && first.evidence === null) return withKept(unconfirmed(model, first));
       telemetry.groupedSlotFallbacks++;
-      groupedPoint = foundPoint(first);
+      groupedPoint ||= foundPoint(first);
       if (first.rejected !== undefined) rejection = first;
       else keep(seen);
       const stopped = await stoppedBeforeNextText();

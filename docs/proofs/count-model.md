@@ -8,6 +8,7 @@ Status: **Revision 1 (2026-10-12)**, after the adversarial review (`docs/proofs/
 **Amendment 2026-12-27** (weight nodes without weight rows): Lemma W, section 19. It replaces the node rows, the TED row, Lemma T's knee case and the root split at 3 kg.
 **Amendment 2026-12-27** (small matrix entries kept, one more qualification check): section 20. It narrows A3 as observed.
 **Amendment 2026-12-27** (payoff endpoints with tie-break weights and grouped slots): section 21.
+**Amendment 2026-12-28** (a tight form of the grouped text, solved before the plain one): Lemma X, Lemma G' and Theorem X, section 22.
 **Amendment 2026-10-18.** The shared Fast and Precise clamp emitter now specializes on the original enclosed bounds.
 Section 3.2 proves the leaf-only formulations, finite auxiliary domains, and tiny-endpoint protection. Its symbol references supersede the historical clamp line citations below. Historical run counts in section 11 are unchanged and are not evidence for this amendment.
 Written against branch `impl/stage2-correctness-cutover` at commit `a19041c`; Revision 1 re-cites every `file:line` at the working tree of
@@ -1450,3 +1451,84 @@ The ergonomics and recoil solves of a payoff table now have the weights `(100, 1
   exception.
 
 Measurement and the choice of the weights: `docs/stage3/sweet-spot.md`, "Ties at the endpoints".
+
+## 22. Amendment of 2026-12-28: the tight grouped text
+
+Production Precise now solves a second form of the grouped text (section 17) before the first. The *plain* form is the text of section 17, byte for byte.
+The *tight* form (`groupedSlotRelaxation('tight')`) differs from it in two places. Fast solves the tight form where it solved the plain one. The relaxed-edge
+and integer texts are unchanged. Measurement and reasons: `docs/stage3/model-tightening.md`.
+
+**The text.** Take the plain grouped text and change this:
+
+- *Conflict rows.* The cliques of `cliqueCover` are replaced by the sets of `conflictCliquesOf` (`src/solver/physical/exclusions.ts`), written in the same
+  way: `sum_{t in Q} pres_t <= 1`. A presence column `z_t` that no row reads any more is not declared, nor are its two link rows.
+- *Flows.* When only one slot group `S` holds the child group `K`, the column `f_K_S` and the parentage row of `K` are left out. `sum_{t in K} n_t` takes the
+  place of `f_K_S` in the capacity row and in the slot-conflict rows of `S`.
+
+All new coefficients are small exact integers `>= 1` and all new right-hand sides are integers. Nothing is rounded, no coefficient is near the matrix filter, and
+Lemma H and the padding are not touched. All are 1 with one exception: a counted template `t` with `U_t = 1` that closes a slot it fits itself. Then `pres_t` is `n_t`, and
+its slot-conflict row reads `n_t` in the occupancy and in the presence term, which merge into `1 + bound >= 2` (`bound` is the occupancy bound of the slot). Every padded
+row is the same line of text (`tests/physical/tightSlots.test.ts`).
+
+**Exclusion.** Let `X` be the smallest symmetric relation on `T_act \ {0}` with these pairs `(a, b)`, `a != b`:
+
+- *(X0)* the pair is a listed template conflict;
+- *(X1)* `a` fits no slot of the receiver, and every owner of a slot that holds `a` is related to `b`;
+- *(X2)* for every owner `p` of a slot that holds `a` and every owner `q` of a slot that holds `b`: if `p != q`, then `(p, q)` is in `X`; if `p = q`, then
+  `U_p = 1`, exactly one slot of `p` holds `a`, exactly one holds `b`, and it is the same slot.
+
+The receiver is an owner like any other in (X2), with `U_0 = 1`. It is related to nothing. `X'` is the same relation without (X0).
+
+**Lemma X (excluded pairs are never installed together).** *Take a point of the relaxed-edge text whose `n_t` are integers. If `(a, b)` is in `X`, then
+`n_a = 0` or `n_b = 0`. For a pair in `X'` this follows from the assignment rows and the column bounds alone.*
+
+*Proof.* Induction on the step at which the pair enters the relation. Suppose `n_a >= 1` and `n_b >= 1`. By the parentage row of `a`, some slot `rho` that
+holds `a` has `e_rho_a > 0`. By the capacity row its owner has a positive count, so a count of at least 1. The same holds for `b`.
+
+*(X0)* The conflict row that covers the pair says `pres_a + pres_b <= 1`, and `pres_t = 1` when `n_t >= 1`. Contradiction.
+
+*(X1)* An owner `p` of a slot that holds `a` has `n_p >= 1`, and `(p, b)` entered earlier. So `n_b = 0`. Contradiction.
+
+*(X2)* Let `P` be the set of owners `p` with `n_p >= 1` that have a slot holding `a`, and `Q` the same set for `b`. Both are nonempty. For `p` in `P` and `q` in
+`Q` with `p != q` the pair `(p, q)` entered earlier, so not both counts are positive. Contradiction. So `P = Q = {p}` for one owner `p`. All positive edges into `a`
+then come from slots of `p`, and there is one such slot `rho`, with `e_rho_a = n_a >= 1`. The same slot has `e_rho_b = n_b >= 1`. Its capacity is
+`n_p <= U_p = 1`. Contradiction.
+
+Pairs of `X'` never use (X0), so their proof reads no conflict row. QED
+
+**Lemma X' (the merged rows say what the listed pairs say).** *On integer counts, with the assignment rows, the rows of `conflictCliquesOf` hold iff
+no listed conflict pair is installed together.*
+
+*Proof.* Every set `Q` is a clique of `X`: `coverConflicts` adds a template only when it is related to all members. By Lemma X at most one member has a positive
+count when no listed pair is installed together, so the row holds. Conversely, `coverConflicts` goes through all listed pairs of active templates. A pair in `X'` is excluded by the
+assignment rows. Any other pair is a member pair of some `Q`, and its row forbids it. QED
+
+**Lemma G' (one slot group, no flow column).** *Let only `S` hold `K`. Leaving out `f_K_S` as above changes neither the values the other columns can take nor
+the objective.*
+
+*Proof.* The parentage row of `K` is `f_K_S = sum_{t in K} n_t`, so the column has exactly one value for given counts, and replacing it by that sum changes no
+other row. Its bounds must follow from the rest. The sum is `>= 0`. It is `<= sum_{t in K} U_t` by the column bounds, and `<= sum_{rho in S} U_owner(rho)` by the capacity
+row, whose other terms are `>= 0`. The objective does not read flows. QED
+
+**Theorem X (the tight stage).**
+
+1. *Same optimum.* On integer counts the tight and the plain form allow the same counts and the same values of all axis columns (Lemmas X' and G'), and the
+   objective reads nothing else. So a bound of one is a bound of the other. With counts allowed to be fractional the tight form may be smaller. That is the point of it,
+   and Theorem B never uses it.
+2. *Sound certificates.* Every physical build of the node lifts into the integer text, whose counts are integers, so into the tight text with the same
+   objective. Theorem G holds with "tight" in place of "grouped" in all five items: same padded rows, same qualification of the readback against the text that was
+   solved, same second opinion on the same text, no Infeasible verdict accepted, `usefulBound` required, its verified build kept against the later texts.
+3. *Reconstruction.* `GroupedSlots.expand` rounds the counts to integers under the same tolerance as before and then sets the omitted flow to the sum of the
+   rounded counts. That is integer arithmetic. The edges it returns are decoded, validated and scored exactly from the item data, as in Theorem G.2. No
+   published number is read from an omitted column.
+4. *No certificate is lost, time apart.* When the tight text does not settle or split the node, the plain grouped text is solved next, and then the texts of
+   section 7. These are the solves production made before this amendment, on the same bytes with the same seeds. What the tight stage found
+   can only withhold a certificate, by refuting a bound below a verified build. When both forms are the same text it is solved once.
+
+S.1 to S.5 hold as stated, now with up to four texts of a node. No native assumption is added. A1 and A3 are also read for the tight texts.
+
+**Not done.** Only flows are substituted. The columns that carry the objective (`total_obj`, `ergo_axis`, `rec_axis`) are also defined by one equality each, and
+leaving them out is exact on paper too. In floating point it made HiGHS return wrong optima with agreeing seeds, so A3 failed. The stage 3 note has the cases.
+
+Tests: `tests/physical/exclusions.test.ts` (the rows against every tree of 400 random part graphs), `tests/physical/tightSlots.test.ts` (same optimum, the lifted point
+satisfies every row of the integer text, fallback order, the refutation), `reference/harness/preciseGroupedSlots.differential.test.ts` (against the oracle).

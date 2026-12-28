@@ -103,11 +103,12 @@ test('a build the grouped text found refutes what the ungrouped texts then agree
 test('a grouped placement the validator rejects leaves the node to the ungrouped texts, uncut; a deadline that passes meanwhile does not hide the rejection', async () => {
   const blueprint = preparePhysicalWeapon(lookup, WEAPON);
   const model = specializeCount(blueprint, prepareSubproblemDomain(blueprint, lookup, request), request);
-  const grouped = model.groupedSlotRelaxation();
-  assert.ok(grouped);
+  const forms = [model.groupedSlotRelaxation('tight'), model.groupedSlotRelaxation('plain')];
   const blockedOf = (raw: number): boolean => blueprint.slotConflictsOf(blueprint.templateIndexOf('lock')).includes(raw);
   const n = `n_${blueprint.templateIndexOf('b')}`;
-  const rejectedPoint = async (real: NativeResult): Promise<NativeResult> => {
+  const rejectedPoint = async (lp: string, real: NativeResult): Promise<NativeResult> => {
+    const grouped = forms.find(form => form?.text === lp);
+    assert.ok(grouped);
     assert.ok(real.colNames && real.colValues);
     const names = [...real.colNames];
     // Raise one flow and one count together: the choice whose lift puts a third part into the slot the lock blocks.
@@ -120,7 +121,7 @@ test('a grouped placement the validator rejects leaves the node to the ungrouped
     }
     throw new Error('no flow lifts into the blocked slot');
   };
-  const tamper: Answer = async (lp, _seed, real) => (isGrouped(lp) ? rejectedPoint(await real()) : real());
+  const tamper: Answer = async (lp, _seed, real) => (isGrouped(lp) ? rejectedPoint(lp, await real()) : real());
   const { result, texts } = await run(tamper);
   assert.ok(result.kind === 'build' && result.certified);
   assert.deepEqual(partsOf(result), OPTIMUM);
