@@ -4,7 +4,7 @@ import { lazy, Suspense, useState, useEffect, useLayoutEffect, useMemo, useRef, 
 import { useTranslation } from 'react-i18next'
 import { ConfigProvider, Layout, Select, Segmented, Spin, message, App as AntApp, theme, Typography, Tag, Space, Grid, Dropdown, Button, Tooltip } from 'antd'
 import { ThunderboltOutlined, BarChartOutlined, ToolOutlined, MoonOutlined, MenuOutlined, BlockOutlined, GithubOutlined, CloudOutlined, HistoryOutlined, ReloadOutlined, BulbOutlined } from '@ant-design/icons'
-import { getInfo, optimize, explore, getWeaponMods, getGunsmithTasks, computeMOAFloor, clearDataCache } from './api/client'
+import { getInfo, optimize, explore, getWeaponMods, getGunsmithTasks, computeMOAFloor, diagnose, clearDataCache } from './api/client'
 import type { Gun, OptimizeResponse, ModInfo, ModCompatibility, ModCategoryOption, GunsmithTask, GameMode, PrecisionRequest } from './api/client'
 import { exploreRequestOf, floorRequestKey, floorRequestOf, gunsmithRequestOf, optimizeRequestOf } from './api/requestDomain'
 import type { GunsmithGoal, RequestDomainState } from './api/requestDomain'
@@ -20,6 +20,7 @@ import type { ExploreTradeoff } from './runs/runState'
 import { createRunLifecycle } from './runs/runLifecycle'
 import { OptimizePanel } from './components/optimize/OptimizePanel'
 import { OptimizeResult } from './components/optimize/OptimizeResult'
+import type { ControlPatch } from './components/optimize/relaxation'
 import { ExplorePanel } from './components/explore/ExplorePanel'
 import { GunsmithPanel } from './components/gunsmith/GunsmithPanel'
 import { GunsmithResult } from './components/gunsmith/GunsmithResult'
@@ -334,7 +335,7 @@ function AppContent({
   // `announce` reads the two refs when a request finishes, never while this initializer runs.
   // eslint-disable-next-line react-hooks/refs
   const [runs] = useState(() => createRunLifecycle({
-    api: { optimize, explore, computeMOAFloor },
+    api: { optimize, explore, computeMOAFloor, diagnose },
     controllers: { optimize: optimizeCtl, explore: exploreCtl, gunsmith: gunsmithCtl, floor: floorCtl },
     // A finished request says what its result's headline says: never "complete" for anything but a proved optimum.
     announce: toast => { messageApiRef.current[toast.type](tRef.current(toast.key, toast.params ?? {})) },
@@ -344,7 +345,7 @@ function AppContent({
       return () => clearTimeout(timer)
     },
   }))
-  const { optimize: optimizeRun, explore: exploreRun, gunsmith: gunsmithRun, floor } = useSyncExternalStore(runs.subscribe, runs.getState)
+  const { optimize: optimizeRun, lastBuild, diagnosis, explore: exploreRun, gunsmith: gunsmithRun, floor } = useSyncExternalStore(runs.subscribe, runs.getState)
 
   const handleForceRefresh = async () => {
     if (refreshing) return
@@ -589,18 +590,51 @@ function AppContent({
   const effectiveMaxMOA = Math.max(maxMOA, moaRange.min)
   const selectedTask = gunsmithTasks.find(task => task.id === selectedTaskId)
 
-  const handleOptimize = () => {
+  const askedMaxMOA = useMOA ? effectiveMaxMOA : null
+  useEffect(
+    () => runs.settingsAre({ ...floorRequest, max_moa: askedMaxMOA ?? undefined }),
+    [runs, floorRequest, askedMaxMOA],
+  )
+
+  const optimizeWith = (state: RequestDomainState, maxMoa: number | null) => {
     if (!selectedGunId) return
-    void runs.run('optimize', () => optimizeRequestOf(domainState, {
+    void runs.run('optimize', () => optimizeRequestOf(state, {
       ergoWeight,
       recoilWeight,
       priceWeight,
       useTchebycheff,
-      maxMoa: useMOA ? effectiveMaxMOA : null,
+      maxMoa,
       precision: solverPrecision,
       allowRepeatedParts,
       timeLimitSec,
     }), gameMode, () => i18n.language || 'en')
+  }
+
+  const handleOptimize = () => optimizeWith(domainState, askedMaxMOA)
+
+  const controlSetters: { [K in keyof ControlPatch]-?: (value: NonNullable<ControlPatch[K]>) => void } = {
+    maxPrice: setMaxPrice,
+    minErgo: setMinErgo,
+    useMinMag: setUseMinMag,
+    minMagCapacity: setMinMagCapacity,
+    preventOverswing: setPreventOverswing,
+    includedModIds: ids => setIncludedModIds([...ids]),
+    excludedModIds: ids => setExcludedModIds([...ids]),
+    includedCategories: ids => setIncludedCategories([...ids]),
+    excludedCategories: ids => setExcludedCategories([...ids]),
+    traderLevels: setTraderLevels,
+    playerLevel: setPlayerLevel,
+    fleaAvailable: setFleaAvailable,
+    barterAvailable: setBarterAvailable,
+    barterExcludeDogtags: setBarterExcludeDogtags,
+    maxMoa: setMaxMOA,
+  }
+
+  // The new values reach the state on the next render, so the request is built from the patch itself.
+  const handleRelax = (patch: ControlPatch) => {
+    for (const key of Object.keys(patch) as (keyof ControlPatch)[]) (controlSetters[key] as (value: unknown) => void)(patch[key])
+    const { maxMoa = askedMaxMOA, ...domain } = patch
+    optimizeWith({ ...domainState, ...domain }, maxMoa)
   }
 
   const clearOptimizeGunExtras = () => {
@@ -708,7 +742,8 @@ function AppContent({
   }
 
   const copyBuild = () => {
-    const result = optimizeRun.result
+    const { result: answer } = optimizeRun
+    const result = answer && authorityOf(answer).hasBuild ? answer : lastBuild
     if (!result || !result.final_stats) return
     const lines = [
       `${selectedGun?.name} - ${t('ui.build_manifest')}`,
@@ -835,6 +870,10 @@ function AppContent({
           right={
             <OptimizeResult
               run={optimizeRun}
+              lastBuild={lastBuild}
+              diagnosis={diagnosis}
+              traderLevels={traderLevels}
+              onRelax={handleRelax}
               viewMode={viewMode}
               onViewModeChange={setViewMode}
               treeView={treeView}

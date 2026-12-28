@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type {
-  ExploreRequest, ExploreResponse, MOAFloorRequest, MOAFloorResponse, OptimizationMetadata, OptimizeRequest, OptimizeResponse, RequestOptions,
+  ExploreRequest, ExploreResponse, InfeasibleDiagnosis, MOAFloorRequest, MOAFloorResponse, OptimizationMetadata, OptimizeRequest, OptimizeResponse, RequestOptions,
 } from '../../src/api/client';
 import { createRunLifecycle, FLOOR_DEBOUNCE_MS } from '../../src/runs/runLifecycle';
 import type { ExplorePlan, RunController, RunLifecycle, Toast } from '../../src/runs/runLifecycle';
@@ -81,6 +81,7 @@ function harness() {
   const optimizeApi = pendingCalls<OptimizeRequest, OptimizeResponse>();
   const exploreApi = pendingCalls<ExploreRequest, ExploreResponse>();
   const floorApi = pendingCalls<MOAFloorRequest, MOAFloorResponse>();
+  const diagnoseApi = pendingCalls<OptimizeRequest, InfeasibleDiagnosis>();
   const controllers = { optimize: fakeController(), explore: fakeController(), gunsmith: fakeController(), floor: fakeController() };
   const clock = manualClock();
   const toasts: Toast[] = [];
@@ -92,13 +93,14 @@ function harness() {
       optimize: async (request, mode, lang, options = {}) => { optimizeSent.push({ mode: mode ?? '', lang: lang ?? '' }); return optimizeApi.send(request, options); },
       explore: async (request, _mode, _lang, options = {}) => exploreApi.send(request, options),
       computeMOAFloor: async (request, _mode, _lang, options = {}) => floorApi.send(request, options),
+      diagnose: async (request, _mode, _lang, options = {}) => diagnoseApi.send(request, options),
     },
     controllers,
     announce: toast => { toasts.push(toast); },
     logError: (message, error) => { logs.push({ message, error }); },
     setTimer: clock.setTimer,
   });
-  return { runs, optimizeApi, optimizeSent, exploreApi, floorApi, controllers, clock, toasts, logs };
+  return { runs, optimizeApi, optimizeSent, exploreApi, floorApi, diagnoseApi, controllers, clock, toasts, logs };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------
@@ -610,6 +612,178 @@ test('a floor that is not wanted is cleared and never asked', async () => {
   assert.deepEqual(h.clock.pending(), []);
   stop();
   assert.equal(h.floorApi.calls.length, 1);
+});
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// An Optimize answer with no build: the previous build and the diagnosis
+// ---------------------------------------------------------------------------------------------------------------------------
+
+type Harness = ReturnType<typeof harness>;
+
+const noBuild = (over: Partial<OptimizeResponse> = {}): OptimizeResponse =>
+  optimum({ status: 'infeasible', physical_certificate: 'certified_infeasible', final_stats: undefined, objective_value: undefined, optimization: undefined, ...over });
+
+const cappedRequest = (max_moa: number, weapon_id = 'm4'): OptimizeRequest => ({ weapon_id, max_moa });
+
+async function answered(h: Harness, request: OptimizeRequest, answer: OptimizeResponse): Promise<void> {
+  h.runs.settingsAre(request);
+  const done = h.runs.run('optimize', () => request, 'pve', () => 'de');
+  await flush();
+  h.optimizeApi.calls.at(-1)!.resolve(answer);
+  await done;
+}
+
+const MOA_ANSWER: InfeasibleDiagnosis = { relaxations: [{ kind: 'max_moa', value: 1.21 }], complete: true };
+
+test('a request with no build keeps the previous build and is diagnosed; the answers appear as they are found', async () => {
+  const h = harness();
+  const build = optimum();
+  await answered(h, cappedRequest(2), build);
+  assert.equal(h.runs.getState().lastBuild, build);
+  assert.equal(h.diagnoseApi.calls.length, 0, 'a request with a build is never diagnosed');
+
+  const none = noBuild();
+  await answered(h, cappedRequest(0.89), none);
+  assert.equal(h.runs.getState().optimize.result, none);
+  assert.equal(h.runs.getState().lastBuild, build);
+  assert.deepEqual(h.runs.getState().diagnosis, { relaxations: [], complete: false, running: true });
+  assert.deepEqual(h.diagnoseApi.calls.map(c => c.request), [cappedRequest(0.89)], 'the question is the request that had no build');
+
+  h.diagnoseApi.calls[0].options.onSnapshot!({ ...MOA_ANSWER, complete: false });
+  assert.deepEqual(h.runs.getState().diagnosis, { ...MOA_ANSWER, complete: false, running: true });
+  h.diagnoseApi.calls[0].resolve(MOA_ANSWER);
+  await flush();
+  assert.deepEqual(h.runs.getState().diagnosis, { ...MOA_ANSWER, running: false });
+});
+
+test('an answer that is not about the limits (out of time, a Gunsmith task) is not diagnosed', async () => {
+  const h = harness();
+  await answered(h, cappedRequest(0.89), noBuild({ status: 'incomplete', physical_certificate: undefined, reason: PUBLIC_REASONS.timeLimitReached }));
+  const task = h.runs.run('gunsmith', () => cappedRequest(0.89), 'pve', () => 'de');
+  await flush();
+  h.optimizeApi.calls.at(-1)!.resolve(noBuild());
+  await task;
+  assert.equal(h.diagnoseApi.calls.length, 0);
+  assert.equal(h.runs.getState().diagnosis, null);
+});
+
+test('changing the weapon drops the previous build and the diagnosis, whose late answer is ignored', async () => {
+  const h = harness();
+  await answered(h, cappedRequest(2), optimum());
+  await answered(h, cappedRequest(0.89), noBuild());
+  h.runs.clearOptimizeResult();
+  assert.equal(h.runs.getState().lastBuild, null);
+  assert.equal(h.runs.getState().diagnosis, null);
+  assert.equal(h.diagnoseApi.calls[0].options.signal!.aborted, true);
+  h.diagnoseApi.calls[0].options.onSnapshot!(MOA_ANSWER);
+  h.diagnoseApi.calls[0].resolve(MOA_ANSWER);
+  await flush();
+  assert.equal(h.runs.getState().diagnosis, null);
+
+  await answered(h, cappedRequest(0.89, 'ak'), noBuild());
+  assert.equal(h.runs.getState().lastBuild, null, 'the build of the other weapon does not come back');
+});
+
+test('an answer that arrives after the weapon changed is not shown, kept or announced', async () => {
+  const h = harness();
+  for (const answer of [optimum(), noBuild()]) {
+    const done = h.runs.run('optimize', () => cappedRequest(2), 'pve', () => 'de');
+    await flush();
+    h.runs.clearOptimizeResult();
+    h.optimizeApi.calls.at(-1)!.resolve(answer);
+    await done;
+    assert.deepEqual(h.runs.getState().optimize, { phase: 'cancelled', result: null, failure: null });
+    assert.equal(h.runs.getState().lastBuild, null);
+  }
+  assert.deepEqual(h.toasts, []);
+  assert.equal(h.diagnoseApi.calls.length, 0);
+});
+
+test('a weapon changed while the diagnosis settles: the request for the earlier weapon is never sent', async () => {
+  const h = harness();
+  await answered(h, cappedRequest(0.89), noBuild());
+  const toasts = h.toasts.length;
+  const next = h.runs.run('optimize', () => cappedRequest(1.21), 'pve', () => 'de');
+  h.runs.clearOptimizeResult();
+  h.diagnoseApi.calls[0].reject(new CancellationError());
+  await next;
+  assert.equal(h.optimizeApi.calls.length, 1);
+  assert.deepEqual(h.runs.getState().optimize, { phase: 'cancelled', result: null, failure: null });
+  assert.equal(h.toasts.length, toasts);
+});
+
+test('a request that fails after the weapon changed is logged, and nothing about it is shown', async () => {
+  const h = harness();
+  const done = h.runs.run('optimize', () => cappedRequest(2), 'pve', () => 'de');
+  await flush();
+  h.runs.clearOptimizeResult();
+  h.optimizeApi.calls[0].reject(new Error('lost worker'));
+  await done;
+  assert.deepEqual(h.runs.getState().optimize, { phase: 'cancelled', result: null, failure: null });
+  assert.deepEqual(h.toasts, []);
+  assert.equal(h.logs.length, 1);
+});
+
+test('changing a setting drops the diagnosis and keeps the previous build; the same settings again, or another objective, do not', async () => {
+  const h = harness();
+  const build = optimum();
+  await answered(h, cappedRequest(2), build);
+  await answered(h, cappedRequest(0.89), noBuild());
+  h.runs.settingsAre({ ...cappedRequest(0.89), price_weight: 1 });
+  assert.notEqual(h.runs.getState().diagnosis, null);
+  h.runs.settingsAre({ ...cappedRequest(0.89), flea_available: false });
+  assert.equal(h.runs.getState().diagnosis, null);
+  assert.equal(h.diagnoseApi.calls[0].options.signal!.aborted, true);
+  assert.equal(h.runs.getState().lastBuild, build);
+});
+
+test('an answer about settings that changed while it was computed is not diagnosed', async () => {
+  const h = harness();
+  h.runs.settingsAre(cappedRequest(0.89));
+  const done = h.runs.run('optimize', () => cappedRequest(0.89), 'pve', () => 'de');
+  await flush();
+  h.runs.settingsAre(cappedRequest(1.5));
+  h.optimizeApi.calls[0].resolve(noBuild());
+  await done;
+  assert.equal(h.diagnoseApi.calls.length, 0);
+});
+
+test('the next Optimize cancels the diagnosis and is sent only once it has settled', async () => {
+  const h = harness();
+  await answered(h, cappedRequest(0.89), noBuild());
+  const next = h.runs.run('optimize', () => cappedRequest(1.21), 'pve', () => 'de');
+  await flush();
+  assert.equal(h.runs.getState().diagnosis, null);
+  assert.equal(h.diagnoseApi.calls[0].options.signal!.aborted, true);
+  assert.equal(h.optimizeApi.calls.length, 1, 'the worker is still on the diagnosis');
+  h.diagnoseApi.calls[0].reject(new CancellationError());
+  await flush();
+  assert.equal(h.optimizeApi.calls.length, 2);
+  h.optimizeApi.calls[1].resolve(optimum());
+  await next;
+  assert.equal(h.runs.getState().optimize.phase, 'done');
+  assert.equal(h.runs.getState().diagnosis, null);
+  assert.deepEqual(h.logs, []);
+});
+
+test('a diagnosis that fails keeps what it had found, and the failure is logged, not shown', async () => {
+  const h = harness();
+  await answered(h, cappedRequest(0.89), noBuild());
+  h.diagnoseApi.calls[0].options.onSnapshot!({ ...MOA_ANSWER, complete: false });
+  h.diagnoseApi.calls[0].reject(new Error('lost worker'));
+  await flush();
+  assert.deepEqual(h.runs.getState().diagnosis, { ...MOA_ANSWER, complete: false, running: false });
+  assert.equal(h.logs.length, 1);
+  assert.equal(h.runs.getState().optimize.failure, null);
+});
+
+test('reloading the data drops the previous build and the diagnosis', async () => {
+  const h = harness();
+  await answered(h, cappedRequest(2), optimum());
+  await answered(h, cappedRequest(0.89), noBuild());
+  h.runs.clearResults();
+  assert.equal(h.runs.getState().lastBuild, null);
+  assert.equal(h.runs.getState().diagnosis, null);
 });
 
 // ---------------------------------------------------------------------------------------------------------------------------

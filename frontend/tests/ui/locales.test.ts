@@ -57,6 +57,12 @@ test('every translation interpolates the same placeholders as the English text',
 
 const LEVELS: AuthorityLevel[] = ['certified_optimal', 'approximate_optimal', 'feasible', 'incomplete', 'certified_infeasible', 'error'];
 
+/** The buttons and lines under an answer with no build: the kinds the Optimize tab has a control for. */
+const RELAX_KEYS = [
+  'intro', 'checking', 'none', 'max_moa', 'max_price', 'min_ergonomics', 'min_ergonomics_off', 'min_mag_capacity', 'min_mag_capacity_off', 'prevent_overswing',
+  'include_items', 'include_categories', 'exclude_items', 'exclude_categories', 'flea_available', 'trader_levels', 'barter_available', 'barter_exclude_dogtags', 'player_level',
+].map(k => `relax.${k}`);
+
 /** Every key the pure helpers can ask for. */
 const helperKeys = (): string[] => [
   ...allReasonKeys(),
@@ -69,6 +75,7 @@ const helperKeys = (): string[] => [
   ...(['proved', 'witnessed', 'unresolved', 'infeasible'] as const).map(kind => `moa_floor.${kind}`),
   'explore.notice_partial', 'explore.notice_infeasible', 'explore.running', 'explore.running_progress', 'explore.cancelled_kept', 'explore.status',
   'results.details',
+  ...RELAX_KEYS,
   ...EFTFORGE_REFUSALS.map(eftforgeRefusalKey), ...EFTFORGE_MESSAGE_KEYS,
   'results.bound_unknown', 'toast.cancelled', 'toast.optimize_success', 'toast.optimize_failed', 'toast.gunsmith_success', 'toast.gunsmith_failed',
   'toast.explore_success', 'toast.explore_cancelled', 'toast.explore_failed', 'toast.explore_empty', 'toast.explore_infeasible', 'toast.explore_compare_partial',
@@ -117,7 +124,7 @@ test('the default messages are plain in English: no jargon, and "best" only on t
     assert.doesNotMatch(text, JARGON, `${id}: ${text}`);
     assert.doesNotMatch(text, /\b(best|optimal|optimum)\b/i, `${id} must not say or imply "best": ${text}`);
   }
-  for (const key of ['explore.notice_partial', 'explore.notice_infeasible', 'explore.running', 'explore.running_progress', 'explore.cancelled_kept', 'moa_floor.proved', 'moa_floor.witnessed', 'moa_floor.unresolved', 'moa_floor.infeasible', ...EFTFORGE_MESSAGE_KEYS]) {
+  for (const key of ['explore.notice_partial', 'explore.notice_infeasible', 'explore.running', 'explore.running_progress', 'explore.cancelled_kept', 'moa_floor.proved', 'moa_floor.witnessed', 'moa_floor.unresolved', 'moa_floor.infeasible', 'results.previous_build', ...RELAX_KEYS, ...EFTFORGE_MESSAGE_KEYS]) {
     const text = locales.en[key] as string;
     assert.doesNotMatch(text, JARGON, `${key}: ${text}`);
     assert.doesNotMatch(text, /\b(best|optimal|optimum)\b/i, `${key}: ${text}`);

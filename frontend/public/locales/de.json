@@ -169,7 +169,8 @@
     "bound_unknown": "unbekannt",
     "best_build": "Bester Build",
     "build_found": "Build gefunden",
-    "details": "Details"
+    "details": "Details",
+    "previous_build": "Vorheriger Build, mit deinen früheren Einstellungen"
   },
   "notice": {
     "feasible_time": "Beim Zeitlimit gestoppt — möglicherweise gibt es einen besseren Build.",
@@ -488,5 +489,26 @@
     "provisional_note": "MOA wird mit einer Formel geschätzt und kann vom Wert im Spiel abweichen.",
     "error": "Die Anfrage für die Untergrenze ist fehlgeschlagen: {{message}}",
     "retry": "Erneut versuchen"
+  },
+  "relax": {
+    "intro": "Jede dieser Änderungen ergibt einen Build:",
+    "checking": "Prüfe, welches Limit im Weg ist…",
+    "none": "Ein Limit zu lockern reicht hier nicht. Ändere zwei oder mehr.",
+    "max_moa": "Max. MOA auf {{value}} erhöhen",
+    "max_price": "Budget auf {{value}} erhöhen",
+    "min_ergonomics": "Min. Ergonomie auf {{value}} senken",
+    "min_ergonomics_off": "Min. Ergonomie ausschalten",
+    "min_mag_capacity": "Min. Magazinkapazität auf {{value}} senken",
+    "min_mag_capacity_off": "Min. Magazinkapazität ausschalten",
+    "prevent_overswing": "„Überschwingen verhindern“ ausschalten",
+    "include_items": "Gesperrte Teile aufheben",
+    "include_categories": "Erforderliche Teiletypen aufheben",
+    "exclude_items": "Verbannte Teile aufheben",
+    "exclude_categories": "Verbannte Teiletypen aufheben",
+    "flea_available": "Flohmarkt erlauben",
+    "trader_levels": "Händlerstufen erhöhen: {{traders}}",
+    "barter_available": "Tauschhandel erlauben",
+    "barter_exclude_dogtags": "Hundemarken-Tausch erlauben",
+    "player_level": "Spielerstufe auf {{value}} erhöhen"
   }
 }

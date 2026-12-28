@@ -169,7 +169,8 @@
     "bound_unknown": "desconocido",
     "best_build": "Mejor build",
     "build_found": "Build encontrado",
-    "details": "Detalles"
+    "details": "Detalles",
+    "previous_build": "Build anterior, hecha con tus ajustes previos"
   },
   "notice": {
     "feasible_time": "Se detuvo por el límite de tiempo — puede existir un build mejor.",
@@ -488,5 +489,26 @@
     "provisional_note": "El MOA se estima con una fórmula y puede diferir del valor en el juego.",
     "error": "Falló el cálculo del mínimo: {{message}}",
     "retry": "Reintentar"
+  },
+  "relax": {
+    "intro": "Cualquiera de estos cambios te da una build:",
+    "checking": "Comprobando qué límite lo impide…",
+    "none": "Relajar un solo límite no basta. Prueba a cambiar dos o más.",
+    "max_moa": "Subir el MOA máx. a {{value}}",
+    "max_price": "Subir el presupuesto a {{value}}",
+    "min_ergonomics": "Bajar la ergonomía mínima a {{value}}",
+    "min_ergonomics_off": "Desactivar la ergonomía mínima",
+    "min_mag_capacity": "Bajar la capacidad mín. de cargador a {{value}}",
+    "min_mag_capacity_off": "Desactivar la capacidad mín. de cargador",
+    "prevent_overswing": "Desactivar «Evitar sobregiro»",
+    "include_items": "Quitar las piezas bloqueadas",
+    "include_categories": "Quitar los tipos de pieza requeridos",
+    "exclude_items": "Quitar las piezas prohibidas",
+    "exclude_categories": "Quitar los tipos de pieza prohibidos",
+    "flea_available": "Permitir el Mercadillo",
+    "trader_levels": "Subir comerciantes: {{traders}}",
+    "barter_available": "Permitir intercambios",
+    "barter_exclude_dogtags": "Permitir trueques con chapas",
+    "player_level": "Subir el nivel de jugador a {{value}}"
   }
 }

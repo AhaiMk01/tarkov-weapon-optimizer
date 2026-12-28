@@ -169,7 +169,8 @@
     "bound_unknown": "未知",
     "best_build": "最佳配装",
     "build_found": "已找到配装",
-    "details": "详情"
+    "details": "详情",
+    "previous_build": "上一次的配装，按之前的设置得出"
   },
   "notice": {
     "feasible_time": "已在时间上限处停止——可能还有更好的配装。",
@@ -488,5 +489,26 @@
     "provisional_note": "MOA 按公式估算，可能与游戏内的数值有出入。",
     "error": "下限计算请求失败：{{message}}",
     "retry": "重试"
+  },
+  "relax": {
+    "intro": "以下任意一项改动都能得到配装：",
+    "checking": "正在检查是哪项限制挡住了…",
+    "none": "只放宽一项还不够，请尝试同时调整两项或更多。",
+    "max_moa": "将最大 MOA 提高到 {{value}}",
+    "max_price": "将预算提高到 {{value}}",
+    "min_ergonomics": "将最低人机降到 {{value}}",
+    "min_ergonomics_off": "关闭最低人机",
+    "min_mag_capacity": "将最小弹匣容量降到 {{value}}",
+    "min_mag_capacity_off": "关闭最小弹匣容量",
+    "prevent_overswing": "关闭防止过摆",
+    "include_items": "清除锁定的配件",
+    "include_categories": "清除必选的配件类型",
+    "exclude_items": "清除禁用的配件",
+    "exclude_categories": "清除禁用的配件类型",
+    "flea_available": "允许跳蚤市场",
+    "trader_levels": "提高商人等级：{{traders}}",
+    "barter_available": "允许以物换物",
+    "barter_exclude_dogtags": "允许狗牌交易",
+    "player_level": "将玩家等级提高到 {{value}}"
   }
 }

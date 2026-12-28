@@ -169,7 +169,8 @@
     "bound_unknown": "sconosciuto",
     "best_build": "Build migliore",
     "build_found": "Build trovato",
-    "details": "Dettagli"
+    "details": "Dettagli",
+    "previous_build": "Build precedente, fatta con le impostazioni di prima"
   },
   "notice": {
     "feasible_time": "Fermato al limite di tempo — potrebbe esistere una build migliore.",
@@ -488,5 +489,26 @@
     "provisional_note": "Il MOA è stimato con una formula e può differire dal valore in gioco.",
     "error": "La richiesta del minimo è fallita: {{message}}",
     "retry": "Riprova"
+  },
+  "relax": {
+    "intro": "Basta una di queste modifiche per avere una build:",
+    "checking": "Controllo quale limite blocca la build…",
+    "none": "Allentare un solo limite non basta. Prova a cambiarne due o più.",
+    "max_moa": "Alza il MOA max. a {{value}}",
+    "max_price": "Alza il budget a {{value}}",
+    "min_ergonomics": "Abbassa l’ergonomia min. a {{value}}",
+    "min_ergonomics_off": "Disattiva l’ergonomia min.",
+    "min_mag_capacity": "Abbassa la capacità min. caricatore a {{value}}",
+    "min_mag_capacity_off": "Disattiva la capacità min. caricatore",
+    "prevent_overswing": "Disattiva «Previeni sovraelongazione»",
+    "include_items": "Rimuovi le parti bloccate",
+    "include_categories": "Rimuovi i tipi di parte richiesti",
+    "exclude_items": "Rimuovi le parti vietate",
+    "exclude_categories": "Rimuovi i tipi di parte vietati",
+    "flea_available": "Consenti il Mercato Pulci",
+    "trader_levels": "Alza i commercianti: {{traders}}",
+    "barter_available": "Consenti i baratti",
+    "barter_exclude_dogtags": "Consenti i baratti con piastrine",
+    "player_level": "Alza il livello giocatore a {{value}}"
   }
 }

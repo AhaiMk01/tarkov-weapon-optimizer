@@ -12,6 +12,7 @@ import type { ExploreRequest, MOAFloorRequest, OptimizeRequest } from '../api/cl
 export const DEFAULT_OPTIMIZE_TIME_LIMIT_MS = 60_000;
 export const DEFAULT_EXPLORE_TIME_LIMIT_MS = 60_000;
 export const DEFAULT_FLOOR_TIME_LIMIT_MS = 30_000;
+export const DIAGNOSIS_TIME_LIMIT_MS = 5_000;
 
 /** A budget as requested: a finite nonnegative number, otherwise the default. */
 export function resolveTimeLimit(requested: unknown, fallback: number): number {
@@ -19,7 +20,7 @@ export function resolveTimeLimit(requested: unknown, fallback: number): number {
 }
 
 export type WorkerOperation =
-  | 'loadData' | 'optimize' | 'explore' | 'getInfo' | 'getWeaponMods' | 'getGunsmithTasks' | 'getStatus' | 'computeMOAFloor' | 'clearCache';
+  | 'loadData' | 'optimize' | 'explore' | 'getInfo' | 'getWeaponMods' | 'getGunsmithTasks' | 'getStatus' | 'computeMOAFloor' | 'diagnose' | 'clearCache';
 
 export interface WorkerPayload {
   lang?: string;

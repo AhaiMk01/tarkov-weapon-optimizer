@@ -169,7 +169,8 @@
     "bound_unknown": "unknown",
     "best_build": "Best build",
     "build_found": "Build found",
-    "details": "Details"
+    "details": "Details",
+    "previous_build": "Previous build, made with your earlier settings"
   },
   "notice": {
     "feasible_time": "Stopped at the time limit — a better build may exist.",
@@ -488,5 +489,26 @@
     "provisional_note": "MOA is estimated with a formula and can differ from the in-game value.",
     "error": "The floor request failed: {{message}}",
     "retry": "Try again"
+  },
+  "relax": {
+    "intro": "Any one of these changes gives you a build:",
+    "checking": "Checking which limit is in the way…",
+    "none": "Loosening one limit isn't enough here. Try changing two or more.",
+    "max_moa": "Raise Max MOA to {{value}}",
+    "max_price": "Raise budget to {{value}}",
+    "min_ergonomics": "Lower Min Ergonomics to {{value}}",
+    "min_ergonomics_off": "Turn off Min Ergonomics",
+    "min_mag_capacity": "Lower Min Magazine Capacity to {{value}}",
+    "min_mag_capacity_off": "Turn off Min Magazine Capacity",
+    "prevent_overswing": "Turn off Prevent Overswing",
+    "include_items": "Clear locked parts",
+    "include_categories": "Clear required part types",
+    "exclude_items": "Clear banned parts",
+    "exclude_categories": "Clear banned part types",
+    "flea_available": "Allow Flea Market",
+    "trader_levels": "Raise traders: {{traders}}",
+    "barter_available": "Allow barter trades",
+    "barter_exclude_dogtags": "Allow dogtag barters",
+    "player_level": "Raise player level to {{value}}"
   }
 }

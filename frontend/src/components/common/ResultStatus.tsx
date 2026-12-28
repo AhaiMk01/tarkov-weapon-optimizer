@@ -201,6 +201,7 @@ interface ResultStatusAlertProps {
   runIcon: ReactNode
   /** Label of the run button. */
   runLabel: string
+  children?: ReactNode
 }
 
 /**
@@ -208,7 +209,7 @@ interface ResultStatusAlertProps {
  * ONE plain sentence when something is off (the run button then reads "Retry" where retrying can help), the time and mode as quiet text. Everything
  * else (authority wording, model notes, reason, bounds) is in the collapsed Details. A cancel is informational, not an error.
  */
-export function ResultStatusAlert({ result, running, onRun, onCancel, cancelling = false, runIcon, runLabel }: ResultStatusAlertProps) {
+export function ResultStatusAlert({ result, running, onRun, onCancel, cancelling = false, runIcon, runLabel, children }: ResultStatusAlertProps) {
   const { t } = useTranslation()
   const view = resultViewOf(result)
   const { headline } = view
@@ -220,15 +221,18 @@ export function ResultStatusAlert({ result, running, onRun, onCancel, cancelling
         icon={iconOf(view)}
         style={{ alignItems: 'center' }}
         title={
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, width: '100%' }}>
-            <Space size={8} wrap>
-              <Button type="primary" icon={runIcon} loading={running} onClick={onRun}>{headline.retry ? t('error.retry') : runLabel}</Button>
-              {running && onCancel && <CancelButton onCancel={onCancel} cancelling={cancelling} />}
-            </Space>
-            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-              <Text strong={headline.kind === 'badge'}>{t(headline.key)}</Text>
-              <MetaText meta={view.meta} />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, width: '100%' }}>
+              <Space size={8} wrap>
+                <Button type="primary" icon={runIcon} loading={running} onClick={onRun}>{headline.retry ? t('error.retry') : runLabel}</Button>
+                {running && onCancel && <CancelButton onCancel={onCancel} cancelling={cancelling} />}
+              </Space>
+              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                <Text strong={headline.kind === 'badge'}>{t(headline.key)}</Text>
+                <MetaText meta={view.meta} />
+              </div>
             </div>
+            {children}
           </div>
         }
       />

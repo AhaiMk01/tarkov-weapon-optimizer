@@ -412,6 +412,24 @@ export interface OptimizeRequest {
   time_limit_ms?: number;
 }
 
+/**
+ * One change to a request that had no build which gives it one, the other settings kept (`diagnoseInfeasible.ts`). `kind` is the request field.
+ * `value` is the setting closest to the player's own that has a build; 0 for a minimum means "no minimum". `levels` holds only the traders to raise.
+ */
+export type Relaxation =
+  | { kind: 'max_moa' | 'max_price' | 'max_weight' | 'min_ergonomics' | 'min_mag_capacity' | 'min_sighting_range' | 'player_level'; value: number }
+  | { kind: 'trader_levels'; levels: Record<string, number> }
+  | {
+    kind: 'prevent_overswing' | 'include_items' | 'include_categories' | 'exclude_items' | 'exclude_categories'
+      | 'flea_available' | 'barter_available' | 'barter_exclude_dogtags';
+  };
+
+export interface InfeasibleDiagnosis {
+  relaxations: Relaxation[];
+  /** Every limit was checked. False for a diagnosis that is still running, was cancelled or ran out of time. */
+  complete: boolean;
+}
+
 /** The complete normalized scope a MOA-floor witness was found under (ADR 0013 section 5): a cap trial is its own prepared domain. */
 export interface WitnessScope {
   weapon_id: string;

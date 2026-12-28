@@ -1,19 +1,21 @@
 /**
  * How a request runs and what the UI is told about it: the sequence every solve shares (busy, let the MOA floor settle, take the controller, call
  * the API, announce, classify a failure, release the controller) for Optimize and Gunsmith, the per-weapon Explore loop, and the MOA floor's
- * debounce, sequence guard and retry. State is `runState.ts`; this module only moves it between phases.
+ * debounce, sequence guard and retry. An Optimize request that has no build is then diagnosed in the background (`diagnosis` in the state).
+ * State is `runState.ts`; this module only moves it between phases.
  *
  * Nothing here reaches for React, the worker or the DOM: the API client, the request controllers, the toast, the log and the clock are passed in
  * (the same stance as `solver/workerRuntime.ts`), so `tests/runs/` drives whole runs with fakes. The component builds each request (it owns the
  * controls the request reads) and hands it over as a thunk, evaluated where the sequence needs it.
  */
 
-import type { ExploreRequest, GameMode, MOAFloorRequest, OptimizeRequest, OptimizeResponse, computeMOAFloor, explore, optimize } from '../api/client';
+import type { ExploreRequest, GameMode, InfeasibleDiagnosis, MOAFloorRequest, OptimizeRequest, OptimizeResponse, computeMOAFloor, diagnose, explore, optimize } from '../api/client';
 import { classifyFailure } from '../components/common/failureView';
 import { retainedFloorOf, floorViewOf } from '../components/common/floorView';
-import { reasonViewOf, resultViewOf, toastOf } from '../components/common/resultView';
+import { authorityOf, hasNoBuildUnderLimits, reasonViewOf, resultViewOf, toastOf } from '../components/common/resultView';
 import { asExploreSnapshot, exploreToastOf, retainedExploreOf } from '../components/explore/exploreView';
 import type { ExploreWeaponRun } from '../components/explore/exploreView';
+import { keyEntries } from '../solver/domainFields';
 import { idleRuns, reduceExplore, reduceFloor, reduceRun } from './runState';
 import type { ExploreEvent, ExploreTradeoff, FloorEvent, RunEvent, RunsState } from './runState';
 
@@ -32,7 +34,7 @@ export interface RunController {
 }
 
 export interface RunLifecycleDeps {
-  api: { optimize: typeof optimize; explore: typeof explore; computeMOAFloor: typeof computeMOAFloor };
+  api: { optimize: typeof optimize; explore: typeof explore; computeMOAFloor: typeof computeMOAFloor; diagnose: typeof diagnose };
   controllers: { optimize: RunController; explore: RunController; gunsmith: RunController; floor: RunController };
   announce(toast: Toast): void;
   logError(message: string, error: unknown): void;
@@ -50,6 +52,9 @@ const SINGLE = {
   optimize: { toast: 'optimize', failedKey: 'toast.optimize_failed', failedLog: 'Optimization failed' },
   gunsmith: { toast: 'gunsmith', failedKey: 'toast.gunsmith_failed', failedLog: 'Gunsmith optimization failed' },
 } as const;
+
+/** Equal keys: the same builds are allowed (the objective, the model and the clock are left out). */
+const settingsKeyOf = (request: OptimizeRequest): string => JSON.stringify([keyEntries(request, 'constraints'), keyEntries(request, 'acquisition')]);
 
 export interface ExplorePlan {
   /** The weapons to sweep, in order (repeats are dropped). Nothing runs for an empty list. */
@@ -77,8 +82,10 @@ export interface RunLifecycle {
   watchFloor(request: MOAFloorRequest | null, gameMode: GameMode, lang: string): () => void;
   /** The data behind the results was reloaded. */
   clearResults(): void;
-  /** The Optimize weapon changed: its result no longer belongs to it. */
+  /** The Optimize weapon changed: its result no longer belongs to it, nor does the answer of a request still in flight. */
   clearOptimizeResult(): void;
+  /** The Optimize settings as they are now. A diagnosis of other settings is dropped, and an answer about other settings is not diagnosed. */
+  settingsAre(settings: OptimizeRequest): void;
 }
 
 export function createRunLifecycle(deps: RunLifecycleDeps): RunLifecycle {
@@ -88,7 +95,14 @@ export function createRunLifecycle(deps: RunLifecycleDeps): RunLifecycle {
     state = next;
     for (const listener of [...listeners]) listener();
   };
-  const runEvent = (kind: SingleKind, event: RunEvent<OptimizeResponse>): void => commit({ ...state, [kind]: reduceRun(state[kind], event) });
+  const runEvent = (kind: SingleKind, event: RunEvent<OptimizeResponse>): void => {
+    const next = { ...state, [kind]: reduceRun(state[kind], event) };
+    if (kind === 'optimize') {
+      if (event.type === 'done' && authorityOf(event.result).hasBuild) next.lastBuild = event.result;
+      if (event.type === 'cleared' || event.type === 'resultCleared') next.lastBuild = null;
+    }
+    commit(next);
+  };
   const exploreEvent = (event: ExploreEvent): void => commit({ ...state, explore: reduceExplore(state.explore, event) });
   const floorEvent = (event: FloorEvent): void => commit({ ...state, floor: reduceFloor(state.floor, event) });
 
@@ -97,28 +111,78 @@ export function createRunLifecycle(deps: RunLifecycleDeps): RunLifecycle {
   let floorSeq = 0;
   let exploreSeq = 0;
 
-  /** The floor must not hold up another request: cancel it (softly) and wait until it has settled before the next request is sent. */
-  const settleFloor = async (): Promise<void> => {
+  let diagnosisSettled: Promise<unknown> = Promise.resolve();
+  let diagnosisAbort: AbortController | null = null;
+  let diagnosisSeq = 0;
+  let settingsKey: string | null = null;
+  let weaponEpoch = 0;
+
+  /** The floor and the diagnosis must not hold up another request: cancel them (softly) and wait until they have settled before it is sent. */
+  const settleBackground = async (): Promise<void> => {
     deps.controllers.floor.cancel();
-    await floorSettled;
+    diagnosisAbort?.abort();
+    await Promise.all([floorSettled, diagnosisSettled]);
+  };
+
+  const dropDiagnosis = (): void => {
+    diagnosisSeq++;
+    diagnosisAbort?.abort();
+    if (state.diagnosis !== null) commit({ ...state, diagnosis: null });
+  };
+
+  const startDiagnosis = (request: OptimizeRequest, gameMode: GameMode, lang: string): void => {
+    const seq = ++diagnosisSeq;
+    const controller = new AbortController();
+    diagnosisAbort = controller;
+    const show = (diagnosis: InfeasibleDiagnosis, running: boolean): void => {
+      if (seq === diagnosisSeq) commit({ ...state, diagnosis: { ...diagnosis, running } });
+    };
+    let found: InfeasibleDiagnosis = { relaxations: [], complete: false };
+    show(found, true);
+    diagnosisSettled = deps.api.diagnose(request, gameMode, lang, {
+      signal: controller.signal,
+      onSnapshot: snapshot => {
+        found = snapshot as InfeasibleDiagnosis;
+        show(found, true);
+      },
+    }).then(diagnosis => show(diagnosis, false)).catch(err => {
+      if (classifyFailure(err).kind !== 'cancelled') deps.logError('Failed to diagnose a request with no build', err);
+      show(found, false);
+    });
   };
 
   const run: RunLifecycle['run'] = async (kind, request, gameMode, lang) => {
     const spec = SINGLE[kind];
+    const askedEpoch = weaponEpoch;
+    const weaponChanged = (): boolean => kind === 'optimize' && askedEpoch !== weaponEpoch;
+    if (kind === 'optimize') dropDiagnosis();
     runEvent(kind, { type: 'started' });
-    await settleFloor();
+    await settleBackground();
+    if (weaponChanged()) {
+      runEvent(kind, { type: 'cancelled' });
+      return;
+    }
     const controller = deps.controllers[kind].begin();
     try {
-      const res = await deps.api.optimize(request(), gameMode, lang(), { signal: controller.signal });
+      const asked = request();
+      const askedLang = lang();
+      const res = await deps.api.optimize(asked, gameMode, askedLang, { signal: controller.signal });
+      if (weaponChanged()) {
+        runEvent(kind, { type: 'cancelled' });
+        return;
+      }
       runEvent(kind, { type: 'done', result: res });
       deps.announce(toastOf(resultViewOf(res), spec.toast));
+      if (kind === 'optimize' && hasNoBuildUnderLimits(res) && settingsKeyOf(asked) === settingsKey) startDiagnosis(asked, gameMode, askedLang);
     } catch (err) {
       const failure = classifyFailure(err);
-      if (failure.kind === 'cancelled') {
+      if (failure.kind !== 'cancelled') deps.logError(spec.failedLog, err);
+      if (weaponChanged()) {
+        runEvent(kind, { type: 'cancelled' });
+      } else if (failure.kind === 'cancelled') {
         runEvent(kind, { type: 'cancelled' });
         deps.announce({ type: 'info', key: 'toast.cancelled' });
       } else {
-        deps.logError(spec.failedLog, err);
         runEvent(kind, { type: 'failed', failure });
         deps.announce({ type: 'error', key: spec.failedKey });
       }
@@ -142,7 +206,7 @@ export function createRunLifecycle(deps: RunLifecycleDeps): RunLifecycle {
     };
 
     exploreEvent({ type: 'started', weaponIds, tradeoff: plan.tradeoff });
-    await settleFloor();
+    await settleBackground();
     if (!current()) return;
     const controller = deps.controllers.explore.begin();
 
@@ -227,9 +291,20 @@ export function createRunLifecycle(deps: RunLifecycleDeps): RunLifecycle {
     explore: exploreWeapons,
     watchFloor,
     clearResults: () => {
+      dropDiagnosis();
       runEvent('optimize', { type: 'cleared' });
       runEvent('gunsmith', { type: 'cleared' });
     },
-    clearOptimizeResult: () => runEvent('optimize', { type: 'resultCleared' }),
+    clearOptimizeResult: () => {
+      weaponEpoch++;
+      dropDiagnosis();
+      runEvent('optimize', { type: 'resultCleared' });
+    },
+    settingsAre: settings => {
+      const key = settingsKeyOf(settings);
+      if (key === settingsKey) return;
+      settingsKey = key;
+      dropDiagnosis();
+    },
   };
 }
