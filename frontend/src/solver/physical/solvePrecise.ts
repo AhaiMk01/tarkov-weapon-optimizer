@@ -29,8 +29,8 @@
  * large gun. The text is the exact projection of the relaxed-edge text (`docs/proofs/count-model.md` section 17), so its bound is as valid, and an integral
  * flow expands to placements. It is an accelerator only: it may settle or split a node on an optimum, under the same qualification and second opinion.
  * Anything else, an Infeasible verdict above all, leaves the node to the relaxed-edge and integer texts as if it had never run, except that a verified
- * build or a point it found still counts. (Ledger case F04-near-cap-min-ergonomics-gap-2e-20: HiGHS calls its grouped text Infeasible under two seeds, and
- * it has a build.) MOA floor queries do not use it (`docs/stage3/precise-grouped-slots.md`).
+ * build or a point it found still counts. (Ledger case F04-near-cap-min-ergonomics-gap-2e-20: HiGHS 1.15.1 called its grouped text Infeasible under two
+ * seeds, and it has a build.) MOA floor queries do not use it (`docs/stage3/precise-grouped-slots.md`).
  *
  * Every request runs through the one spatial search (`search.ts`). A request that reads no TED (no TrueErgo, no Prevent Overswing) has a
  * single root with no weight interval and an exact model, so the search is one node. A TED request starts from the whole active weight range

@@ -102,7 +102,6 @@ test('typed non-native errors (option, model-read) do not discard the instance',
   const native = new NativeHighs();
   const id = (await native.acquire()).id;
   await assert.rejects(native.solveStructured(PRECISION_LP, { not_an_option: 1 } as never), HighsOptionError);
-  // HiGHS's reader ignores unrecognised text before the first section, so the garbage must follow a real section to be an error.
   await assert.rejects(native.solveStructured('Maximize\n obj: x\nSubject To\n c1: x <= 4\nGarbage here\nmore garbage'), ModelReadError);
   assert.equal(native.instanceId, id);
   assert.equal(native.corruptionDiscards, 0);

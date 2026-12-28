@@ -1,8 +1,8 @@
-// HiGHS 1.15.1 presolve on the Fast (template-count) model: a model on which presolve ON reports a SUBOPTIMAL point as Optimal.
+// HiGHS 1.15.1 presolve on the Fast (template-count) model: a model on which presolve ON reported a SUBOPTIMAL point as Optimal.
 //
 // tests/physical/solverDefects/fast_presolve_wrong_optimal.lp is the Fast model of the random world of seed 123 (tests/physical/randomWorlds.ts,
 // acyclic): 39 columns, 43 rows. Its exact maximum is 335.35 (the Precise model of the same request, and the Fast model with presolve off, both
-// return it; the physical build is t2 with t4 in two slots and t5, 6500 RUB). With HiGHS's default presolve the pinned build reports `Optimal`
+// return it; the physical build is t2 with t4 in two slots and t5, 6500 RUB). With HiGHS's default presolve that build reported `Optimal`
 // 123.37 with a dual bound of 123.37, i.e. a wrong proof, not just a missed incumbent. That is the Fast counterpart of the false `Infeasible`
 // recorded in solverDefects.test.ts, and the reason the Fast model is solved with presolve OFF (nativeSolve.ts FAST_PRESOLVE is the one constant to
 // change; this phase measured it on 400 random worlds: presolve off agreed with the exact optimum on every nonempty world, presolve on on all but

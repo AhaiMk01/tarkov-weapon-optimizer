@@ -1,8 +1,8 @@
 /**
  * One native model solve under the presolve policy (ADR 0013 section 4B, Phase 2.4b-3b).
  *
- * HiGHS 1.15.1 with presolve ON reports some feasible models `Infeasible` (tests/physical/solverDefects/native_presolve_false_infeasible.lp
- * is a 6-row example, tests/physical/nativeSolve.test.ts proves the policy catches it). With presolve OFF the pinned build agreed with the
+ * HiGHS 1.15.1 with presolve ON reported some feasible models `Infeasible` (tests/physical/solverDefects/native_presolve_false_infeasible.lp
+ * is a 6-row example, tests/physical/nativeSolve.test.ts proves the policy catches it). With presolve OFF it agreed with the
  * reference oracle everywhere it was tried.
  *
  * Which setting the search runs with is ONE named constant per model family (`PRECISE_PRESOLVE`, `FAST_PRESOLVE`), so Stage 4 can benchmark it.
@@ -12,9 +12,9 @@
  *   AK-105 time limit at gap 47% vs optimal in 30.0 s; AK-74N gap 61% vs 54%; M4A1 no incumbent vs an incumbent at gap 83%.
  * Wherever both runs finished, the optima were identical. Presolve off is also the setting that cannot produce the false Infeasible.
  *
- * Presolve ON is also unsound for OPTIMALITY, not only for infeasibility (Phase 2.4c evidence, 2026-10-05, same pinned build): on the Fast
+ * Presolve ON is also unsound for OPTIMALITY, not only for infeasibility (Phase 2.4c evidence, 2026-10-05, same build): on the Fast
  * template model of the random world of seed 123 (39 columns, 43 rows, tests/physical/solverDefects/fast_presolve_wrong_optimal.lp) HiGHS 1.15.1
- * with presolve ON returns a SUBOPTIMAL point as `Optimal` with the dual bound equal to it (123.37, where the exact optimum, found with presolve
+ * with presolve ON returned a SUBOPTIMAL point as `Optimal` with the dual bound equal to it (123.37, where the exact optimum, found with presolve
  * off and by the Precise model, is 335.35): a wrong proof, not a missed incumbent. Over 400 seeded worlds presolve off matched the exact Precise
  * optimum on all 173 nonempty ones and presolve on missed one; on the pinned guns presolve off is also faster (median 25 ms against 403 ms, total
  * 45.6 s against 95.9 s). Both families therefore run with presolve OFF (`PRECISE_PRESOLVE`, `FAST_PRESOLVE`).
@@ -78,7 +78,7 @@ export const NATIVE_FEASIBILITY_TOLERANCE = 1e-9;
  * off the optimum); at 1e-7 it does not, and the Phase 2.10 campaigns (19,000 worlds, both models) saw no wrong-optimum disagreement at all.
  * The owner's rationale: a looser integrality tolerance only enlarges the set HiGHS searches (a point within 1e-7 of integral counts as integral),
  * and every candidate is validated exactly and cut out when it fails. The cost, accepted by the owner: some solves report a bound about 1e-7 high,
- * so a request at a tolerance below that can lose its certificate (status feasible; 7 of the ledger's 1e-9 cases, reference/harness/README.md).
+ * so a request at a tolerance below that can lose its certificate (status feasible; reference/harness/README.md lists the ledger cases it hit).
  * CAUTION (Phase 2.10 measurement): the shift is not one-sided. An integer column may sit up to 1e-7 off its integer, and HiGHS may close the search
  * on such a point with a dual bound BELOW the exact optimum by up to (the column's objective sensitivity) x 1e-7: ledger case
  * F04-near-cap-min-ergonomics-gap-2e-20 returned a dual bound 1.1e-5 below the exact score of its own decoded build (n = 1 + 4.4e-8 read as 1).
@@ -93,6 +93,7 @@ export const NATIVE_INTEGRALITY_TOLERANCE = 1e-7;
  * returned wrong optima, bound included, when the objective weights were very uneven (100 on recoil, 0.01 on price): seeds agreed on them, so a second solve did
  * not help. No entry of those models is near 1e-9, so the likely place is a cutting plane that loses its price term. The smallest case is
  * tests/physical/solverDefects/dropped_cut_coefficient_wrong_optimal.lp; the measurement is docs/stage3/dropped-cut-coefficients.md.
+ * HiGHS 1.16.1 solves those models at its default too. The value stays: it costs no time, and the cause inside HiGHS was never traced.
  */
 export const NATIVE_SMALL_MATRIX_VALUE = 1e-12;
 

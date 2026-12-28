@@ -12,20 +12,21 @@
     },
     "highs": {
       "repo": "https://github.com/ERGO-Code/HiGHS.git",
-      "tag": "v1.15.1",
-      "commit": "04024d701f79feb8e2f18bc3df0dffc04ef05088",
-      "version": "1.15.1",
-      "hConfigGithash": "04024d701f79"
+      "tag": "v1.16.1",
+      "commit": "ae2dc9ee986af5687dc9c0bf2759f3d5e8b558da",
+      "version": "1.16.1",
+      "hConfigGithash": "ae2dc9ee986a"
     },
-    "sourceDateEpoch": 1782974557,
+    "sourceDateEpoch": 1796236109,
     "glueSources": {
-      "build.sh": "37860251696e92f6f0da6af73261edee72c5e9e9f7975a6e67f8d72df96ecbbd",
+      "build.sh": "e26e061f790458915a836fb6c4063fb6eaadd94660f37960bf222dc57d064377",
       "smoke.mjs": "929c97d572156edc250ca9fa6e6fcf139cd1736e3c43ab69a0e251d881203852",
       "make_manifest.py": "7e98be015f8f22306eaa69fc185264eea3cd667ad8f0f44b4b04008095fc9f28"
     }
   },
   "build": {
     "cmakeArgs": [
+      "-DEMSCRIPTEN_SYSTEM_PROCESSOR=wasm32",
       "-DCMAKE_BUILD_TYPE=Release",
       "-DBUILD_SHARED_LIBS=OFF",
       "-DBUILD_CXX_EXE=OFF",
@@ -42,7 +43,7 @@
       "-DNDEBUG",
       "-fwasm-exceptions"
     ],
-    "compileCommandSample": "<build-root>/emsdk/upstream/emscripten/em++ -DNDEBUG -I<build-root>/src/HiGHS/extern -I<build-root>/src/HiGHS/highs -I<build-root>/src/HiGHS/highs/interfaces -I<build-root>/src/HiGHS/highs/io -I<build-root>/src/HiGHS/highs/io/filereader -I<build-root>/src/HiGHS/highs/ipm -I<build-root>/src/HiGHS/highs/ipm/ipx -I<build-root>/src/HiGHS/highs/ipm/basiclu -I<build-root>/src/HiGHS/highs/lp_data -I<build-root>/src/HiGHS/highs/mip -I<build-root>/src/HiGHS/highs/model -I<build-root>/src/HiGHS/highs/parallel -I<build-root>/src/HiGHS/highs/pdlp -I<build-root>/src/HiGHS/highs/pdlp/cupdlp -I<build-root>/src/HiGHS/highs/pdlp/hipdlp -I<build-root>/src/HiGHS/highs/presolve -I<build-root>/src/HiGHS/highs/qpsolver -I<build-root>/src/HiGHS/highs/simplex -I<build-root>/src/HiGHS/highs/test_kkt -I<build-root>/src/HiGHS/highs/util -I<build-root>/build/highs -I<build-root>/src/HiGHS/highs/hipo -I<build-root>/src/HiGHS/highs/hipo/auxiliary -I<build-root>/src/HiGHS/highs/hipo/factorhighs -I<build-root>/src/HiGHS/highs/hipo/ipm -I<build-root>/build/highs/extern -O3 -DNDEBUG -fwasm-exceptions -ffile-prefix-map=<build-root>=/tarkov-highs-build -std=c++11 -std=c++11 -fPIC -Wall -Wreturn-type -Wmissing-declarations -Wno-unused-variable -Wno-unused-const-variable -Wno-unused-but-set-variable -Wno-comment -Wno-unused-label -Wno-unused-lambda-capture -Wno-invalid-offsetof -MD -MT highs/CMakeFiles/highs.dir/lp_data/Highs.cpp.o -MF highs/CMakeFiles/highs.dir/lp_data/Highs.cpp.o.d -o highs/CMakeFiles/highs.dir/lp_data/Highs.cpp.o -c <build-root>/src/HiGHS/highs/lp_data/Highs.cpp",
+    "compileCommandSample": "<build-root>/emsdk/upstream/emscripten/em++ -DNDEBUG -I<build-root>/src/HiGHS/extern -I<build-root>/src/HiGHS/highs -I<build-root>/src/HiGHS/highs/interfaces -I<build-root>/src/HiGHS/highs/io -I<build-root>/src/HiGHS/highs/io/filereader -I<build-root>/src/HiGHS/highs/ipm -I<build-root>/src/HiGHS/highs/ipm/ipx -I<build-root>/src/HiGHS/highs/ipm/basiclu -I<build-root>/src/HiGHS/highs/lp_data -I<build-root>/src/HiGHS/highs/mip -I<build-root>/src/HiGHS/highs/model -I<build-root>/src/HiGHS/highs/parallel -I<build-root>/src/HiGHS/highs/pdlp -I<build-root>/src/HiGHS/highs/pdlp/cupdlp -I<build-root>/src/HiGHS/highs/pdlp/hipdlp -I<build-root>/src/HiGHS/highs/presolve -I<build-root>/src/HiGHS/highs/qpsolver -I<build-root>/src/HiGHS/highs/simplex -I<build-root>/src/HiGHS/highs/util -I<build-root>/build/highs -I<build-root>/src/HiGHS/highs/hipo -I<build-root>/src/HiGHS/highs/hipo/auxiliary -I<build-root>/src/HiGHS/highs/hipo/factorhighs -I<build-root>/src/HiGHS/highs/hipo/ipm -I<build-root>/build/highs/extern -O3 -DNDEBUG -fwasm-exceptions -ffile-prefix-map=<build-root>=/tarkov-highs-build -std=c++11 -std=c++11 -fPIC -ffp-contract=off -Wall -Wreturn-type -Wmissing-declarations -Wno-unused-variable -Wno-unused-const-variable -Wno-unused-but-set-variable -Wno-comment -Wno-unused-label -Wno-unused-lambda-capture -Wno-invalid-offsetof -MD -MT highs/CMakeFiles/highs.dir/lp_data/Highs.cpp.o -MF highs/CMakeFiles/highs.dir/lp_data/Highs.cpp.o.d -o highs/CMakeFiles/highs.dir/lp_data/Highs.cpp.o -c <build-root>/src/HiGHS/highs/lp_data/Highs.cpp",
     "linkFlags": [
       "-O3",
       "-fwasm-exceptions",
@@ -126,17 +127,17 @@
   },
   "artifacts": {
     "highs.js": {
-      "sha256": "52e09bb470bd7eb388df891d1910477b32c24ba5820aceb9df5bade5ef7c6a7e",
-      "bytes": 65744
+      "sha256": "c98596ed50d91d455e65685d5758cfc077b5334aeb18c70287df5c9a58541fef",
+      "bytes": 64725
     },
     "highs.wasm": {
-      "sha256": "e035d2aa6b6426511c4231604a79fc87bf0eeb1675eddf12580e639daecaa2ed",
-      "bytes": 3595678
+      "sha256": "d9d4433e6151217a959694c17ffbd6112e0e36cfcc1f5a619b0590d98106f12e",
+      "bytes": 4179480
     }
   },
   "runtime": {
-    "highsVersion": "1.15.1",
-    "githash": "04024d701f79",
+    "highsVersion": "1.16.1",
+    "githash": "ae2dc9ee986a",
     "sizeofHighsInt": 4,
     "smoke": {
       "readStatus": 0,
@@ -152,9 +153,9 @@
     }
   },
   "host": {
-    "uname": "Linux zpserver-jy 7.0.0-34-generic #34-Ubuntu SMP PREEMPT_DYNAMIC Wed Sep  2 14:29:37 UTC 2026 x86_64",
+    "uname": "Linux zpserver-jy 7.0.0-48-generic #48-Ubuntu SMP PREEMPT_DYNAMIC Wed Dec  2 13:12:37 UTC 2026 x86_64",
     "distro": "Ubuntu 26.04.1 LTS",
     "cpuCount": 16
   },
-  "builtAt": "2026-10-05T00:27:42Z"
+  "builtAt": "2026-12-28T02:14:10Z"
 }

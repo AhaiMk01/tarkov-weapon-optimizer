@@ -11,10 +11,10 @@ import type { HighsBuildIdentity } from './manifestTypes';
 export const COMMITTED_HIGHS_BUILD: HighsBuildIdentity = {
   "schema": 1,
   "highs": {
-    "tag": "v1.15.1",
-    "commit": "04024d701f79feb8e2f18bc3df0dffc04ef05088",
-    "version": "1.15.1",
-    "githash": "04024d701f79"
+    "tag": "v1.16.1",
+    "commit": "ae2dc9ee986af5687dc9c0bf2759f3d5e8b558da",
+    "version": "1.16.1",
+    "githash": "ae2dc9ee986a"
   },
   "emscripten": {
     "version": "6.0.11",
@@ -67,12 +67,12 @@ export const COMMITTED_HIGHS_BUILD: HighsBuildIdentity = {
   ],
   "artifacts": {
     "highs.js": {
-      "sha256": "52e09bb470bd7eb388df891d1910477b32c24ba5820aceb9df5bade5ef7c6a7e",
-      "bytes": 65744
+      "sha256": "c98596ed50d91d455e65685d5758cfc077b5334aeb18c70287df5c9a58541fef",
+      "bytes": 64725
     },
     "highs.wasm": {
-      "sha256": "e035d2aa6b6426511c4231604a79fc87bf0eeb1675eddf12580e639daecaa2ed",
-      "bytes": 3595678
+      "sha256": "d9d4433e6151217a959694c17ffbd6112e0e36cfcc1f5a619b0590d98106f12e",
+      "bytes": 4179480
     }
   }
 };

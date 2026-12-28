@@ -71,7 +71,7 @@ export type HighsOptionValue = boolean | number | string;
 /**
  * Options set on every handle before the caller's own: logging off, one thread (wasm builds have no threads; `threads` is
  * pinned so a future threaded build cannot change behaviour silently), and the model-filtering thresholds written out at
- * HiGHS 1.15's defaults so a different default in a later HiGHS cannot change which coefficients survive without a diff here.
+ * HiGHS's defaults (the same in 1.15 and 1.16) so a different default in a later HiGHS cannot change which coefficients survive without a diff here.
  * Entries of the matrix at or below `small_matrix_value` are dropped, entries at or above `large_matrix_value` fail the read,
  * bounds and costs at or above `infinite_bound` / `infinite_cost` become infinite. Read the model back to see what survived.
  */

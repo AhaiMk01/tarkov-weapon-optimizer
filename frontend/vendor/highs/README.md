@@ -20,7 +20,7 @@ to a static library and linked into an ES module that exports exactly the 33 C A
 | Input | Pin | Why |
 | :--- | :--- | :--- |
 | Emscripten SDK | official `emscripten-core/emsdk` tag `6.0.11`, commit `dd8e25632640cfc1fb570c7fa4cc374e8a5e5a72`; emscripten-releases build `f6264d4a4dd9ba24a9f0a5702835a44d1463de13`; `emcc 6.0.11 (a0014542110d6078c3a1a7941fa1ddb3a2281f16)`; `clang 24.0.0git (llvm-project f718ebe873411a562ef6e5c27da36d75b7aaec98)` | The newest tagged emsdk release on 2026-10-04. The toolchain archive's SHA-256 is recorded in the manifest (`toolchain.emsdkDownloads`). |
-| HiGHS | official `ERGO-Code/HiGHS` tag `v1.15.1`, commit `04024d701f79fb8e2f18bc3df0dffc04ef05088` (`Highs_version()` is `1.15.1`, `Highs_githash()` is `04024d701f79`) | The newest tagged release on 2026-10-04. `master` is not a release; patch release 1.15.1 supersedes 1.15.0. |
+| HiGHS | official `ERGO-Code/HiGHS` tag `v1.16.1`, commit `ae2dc9ee986af5687dc9c0bf2759f3d5e8b558da` (`Highs_version()` is `1.16.1`, `Highs_githash()` is `ae2dc9ee986a`) | The newest tagged release on 2026-12-27. `master` is not a release. Why it replaced 1.15.1: `docs/stage3/highs-1.16.1.md`. |
 | Glue we own | `build.sh`, `smoke.mjs`, `make_manifest.py` (SHA-256 in the manifest) and the TypeScript wrapper | |
 
 Host tools used for the committed artifacts: CMake 4.2.3, Ninja 1.13.2, Python 3.14.4, git 2.53. CMake 4 rejects projects that
@@ -30,9 +30,12 @@ declare `cmake_minimum_required` below 3.5; neither HiGHS nor its dependencies d
 
 CMake (HiGHS, static library, no threads, no OpenMP, no zlib, no HiPO):
 `-DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DBUILD_CXX_EXE=OFF -DBUILD_TESTING=OFF -DBUILD_EXAMPLES=OFF
--DBUILD_SHARED_EXTRAS_LIB=OFF -DFAST_BUILD=ON -DZLIB=OFF -DHIPO=OFF -DHIGHS_NO_DEFAULT_THREADS=ON`, configured through `emcmake`
-with Ninja, `CMAKE_{C,CXX}_FLAGS="-O3 -DNDEBUG -fwasm-exceptions -ffile-prefix-map=<root>=/tarkov-highs-build"`.
+-DBUILD_SHARED_EXTRAS_LIB=OFF -DFAST_BUILD=ON -DZLIB=OFF -DHIPO=OFF -DHIGHS_NO_DEFAULT_THREADS=ON
+-DEMSCRIPTEN_SYSTEM_PROCESSOR=wasm32`, configured through `emcmake` with Ninja, `CMAKE_{C,CXX}_FLAGS="-O3 -DNDEBUG -fwasm-exceptions -ffile-prefix-map=<root>=/tarkov-highs-build"`.
 The manifest records one complete compile command (`build.compileCommandSample`).
+
+`EMSCRIPTEN_SYSTEM_PROCESSOR`: Emscripten reports the target as `x86` by default. HiGHS 1.16.1 then adds `-msse2 -mfpmath=sse`, its guard against
+x87 arithmetic, and `em++` refuses that. Wasm doubles are IEEE already.
 
 Link (`em++ libhighs.a libhighs_extras.a`):
 `-O3 -fwasm-exceptions -sWASM_LEGACY_EXCEPTIONS=1 --no-entry -sMODULARIZE=1 -sEXPORT_ES6=1 -sEXPORT_NAME=createHighsModule
@@ -56,13 +59,14 @@ Link (`em++ libhighs.a libhighs_extras.a`):
 
 | Artifact | SHA-256 | Bytes |
 | :--- | :--- | ---: |
-| `highs.js` (ES module glue) | `52e09bb470bd7eb388df891d1910477b32c24ba5820aceb9df5bade5ef7c6a7e` | 65,744 |
-| `highs.wasm` | `e035d2aa6b6426511c4231604a79fc87bf0eeb1675eddf12580e639daecaa2ed` | 3,595,678 |
+| `highs.js` (ES module glue) | `c98596ed50d91d455e65685d5758cfc077b5334aeb18c70287df5c9a58541fef` | 64,725 |
+| `highs.wasm` | `d9d4433e6151217a959694c17ffbd6112e0e36cfcc1f5a619b0590d98106f12e` | 4,179,480 |
 
 Superseded (do not restore; `tests/native/artifacts.test.ts` fails if they reappear):
 
 | Artifact | SHA-256 | Provenance |
 | :--- | :--- | :--- |
+| HiGHS 1.15.1 `highs.js`, `highs.wasm` | `52e09bb470bd7eb388df891d1910477b32c24ba5820aceb9df5bade5ef7c6a7e`, `e035d2aa6b6426511c4231604a79fc87bf0eeb1675eddf12580e639daecaa2ed` | this build script with the pin `v1.15.1`, shipped until v3.6.7 |
 | legacy `highs.wasm` (`public/` and `vendor/`) | `57e4abcb4b9e96370ae9e5b9fa1e4a88af23a13e34bd361228f6af0bd76bb20d` | A custom highs-js 1.8.0 build with `INITIAL_MEMORY=64MB`, `ALLOW_TABLE_GROWTH`, `STACK_SIZE=8MB`; built from a local checkout with no recorded commit, toolchain or HiGHS version; 12 C API exports, no info getters |
 | legacy `highs.js` as committed (LF) | `30ee42a1e6d090aa61f656cfaedd073c3d03c83fa975815ea4e647f293ab4903` | highs-js CommonJS wrapper (pretty-text parser) |
 | legacy `highs.js` after a Windows `core.autocrlf` checkout | `48edecd6f80286614e9ae89e310a32c5febd25f41acd51964f5082e26336c1b1` | the same file with CRLF line endings: the hash a working tree showed. `frontend/.gitattributes` now marks the artifacts `-text` |
@@ -72,8 +76,7 @@ Superseded (do not restore; `tests/native/artifacts.test.ts` fails if they reapp
 
 The build was run twice from clean, concurrently, in two different absolute directories (`~/tarkov-highs-build/work-a` and
 `~/tarkov-highs-build/work-b-with-a-longer-path`), each with a fresh emsdk install, a fresh HiGHS clone and a full recompile.
-`highs.js` and `highs.wasm` (and the manifest) came out **byte-identical**. An earlier build in a third directory, with the same
-inputs, produced the same two hashes. Reproducibility depends on: pinned commits, pinned `core.abbrev` for the stamped githash,
+`highs.js` and `highs.wasm` came out **byte-identical**. Reproducibility depends on: pinned commits, pinned `core.abbrev` for the stamped githash,
 `-ffile-prefix-map` for the build root, `SOURCE_DATE_EPOCH` from the HiGHS commit, `EM_CACHE` inside the build root (so nothing is ever
 written outside it), and `LC_ALL=C TZ=UTC`.
 WebAssembly arithmetic is IEEE-754 binary64 without fused operations, so the same model gives the same answer in Node and in every browser.
@@ -82,6 +85,7 @@ WebAssembly arithmetic is IEEE-754 binary64 without fused operations, so the sam
 
 ```bash
 # on a Linux host with git, cmake, ninja, python3, curl, xz (about 10 minutes on 16 cores, about 2.2 GB of disk)
+# a new HiGHS version: also rerun the checks in docs/stage3/highs-1.16.1.md
 scp -r frontend/vendor/highs/build host:src
 ssh host 'HIGHS_BUILD_ROOT=$HOME/highs-build bash src/build.sh --clean'
 scp 'host:highs-build/out/*' /tmp/highs-out/
@@ -94,10 +98,10 @@ re-installed in the same commit (`artifacts.test.ts` enforces it). `HIGHS_KEEP_O
 
 ## Runtime verification
 
-`loadHighs()` (`src/solver/native/loadHighs.ts`) fetches `highs.js` and `highs.wasm` (browser: same origin under the Vite base; Node:
-`public/`), checks **both SHA-256 hashes against the committed manifest before any of the code runs**, compiles the verified wasm bytes
-itself and hands them to the glue (this build does not read a `wasmBinary` option), then validates the ABI: every exported function, the
-version string and numeric version, the githash (and that it prefixes the pinned commit), `HighsInt` is 4 bytes, `Highs_getInfinity()` is
+`loadHighs()` (`src/solver/native/loadHighs.ts`) fetches `highs.js` and `highs.wasm` (browser: same origin under the Vite base, with the
+file's hash as `?v=`, so a browser that cached the previous build asks for the new one; Node: `public/`), checks **both SHA-256 hashes
+against the committed manifest before any of the code runs**, compiles the verified wasm bytes itself and hands them to the glue (this
+build does not read a `wasmBinary` option), then validates the ABI: every exported function, the version string and numeric version, the githash (and that it prefixes the pinned commit), `HighsInt` is 4 bytes, `Highs_getInfinity()` is
 `Infinity`, every entry of the typed option table exists with its declared type, and a known-answer solve returns the exact double
 `3.123456789012`. Any mismatch is a `HighsAbiError`; an unreadable file is a `HighsLoadError`. There is no fallback to the stock package or
 any other HiGHS. It was exercised in Node, and in Chromium from the Vite dev server and from a production bundle under a non-root base
@@ -112,10 +116,10 @@ path, on the main thread and in a module worker.
   extra and changed coefficient, objective entry, bound and integrality marker and name the filter that explains it. Unlike the legacy 1.8
   artifact, this build keeps a `5e-10` objective coefficient; a `5e-10` matrix coefficient is dropped under the default setting and kept
   under `small_matrix_value: 1e-12`.
-* **The LP reader is lenient.** Text before the first section keyword is ignored (a garbage file reads as an empty model, status
-  `ModelEmpty`); `Maximise` is not a keyword; `x_-1` is read as the column `x_` followed by the number `-1`. The legacy model writer emitted
-  `x_-1` 106 times in the AK-74 model, so HiGHS solved a different model than the one written. `parseLpText` (an independent strict parser)
-  rejects all of these.
+* **The LP reader guesses in one case.** `x_-1` is read as the column `x_` followed by the number `-1`, with a warning when it stands in a
+  constraint and without one in the objective. The legacy model writer emitted `x_-1` 106 times in the AK-74 model, so HiGHS solved a different
+  model than the one written. `parseLpText` (an independent strict parser) rejects it. Since 1.16 HiGHS refuses text before the first section and
+  a missing `End`, which 1.15.1 accepted silently, and `Maximise` is a keyword.
 * **Time limit.** `time_limit` runs on HiGHS's clock, which starts when the handle is created, so it includes reading the model.
 * **MIP bound.** `mip_dual_bound` is in the objective's own sense (an upper bound for a maximization); `mip_gap` is a fraction, not a percent.
 * **`mip_max_improving_sols=1`** stops with model status `SolutionLimit` (16), distinct from `Optimal` (7) and `TimeLimit` (13), and returns

@@ -65,7 +65,6 @@ test('a pool lane answers exactly what the in-thread instance answers for the sa
 
 test('typed errors cross the worker boundary as the same classes', { timeout: 60_000 }, async () => {
   const pool = await realPool(1);
-  // HiGHS's reader ignores unrecognised text before the first section, so the garbage follows a real section (as in lifecycle.test.ts).
   const error = await pool.start('Maximize\n obj: x\nSubject To\n c1: x <= 4\nGarbage here\nmore garbage', {}, {}, 0).result.then(() => null, (e: unknown) => e);
   assert.ok(error instanceof ModelReadError, `got ${String(error)}`);
   assert.match((error as Error).message, /could not read the model/);

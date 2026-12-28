@@ -50,7 +50,7 @@ test('integer and binary markers, offsets and fixed rows are read back', async (
 test('a coefficient below small_matrix_value is dropped by default and the readback comparison detects it', async () => {
   const { readback, comparison } = await check(TINY_MATRIX_LP);
   assert.equal(readback.readStatus, 'warning', 'HiGHS reports the drop as a warning status');
-  assert.ok(readback.readMessages.some(line => /less than or equal to 1e-09: ignored/.test(line)), `HiGHS says so: ${readback.readMessages.join(' | ')}`);
+  assert.ok(readback.readMessages.some(line => /below tolerance of 1e-09: ignored/.test(line)), `HiGHS says so: ${readback.readMessages.join(' | ')}`);
   assert.equal(readback.numNz, 3, 'one of the four emitted coefficients is gone');
   assert.equal(comparison.ok, false);
   assert.equal(comparison.counts['missing-coefficient'], 1);
@@ -99,7 +99,7 @@ test('a bound at or above infinite_bound is turned into infinity and the compari
 
 test('a coefficient at or above large_matrix_value fails the read with a typed error; raising the limit admits it', async () => {
   const lp = 'Maximize\n obj: x + y\nSubject To\n c1: 1e16 x + y <= 4\nEnd\n';
-  await assert.rejects(native.readbackModel(lp), (e: unknown) => e instanceof ModelReadError && /greater than 1e\+15/.test(e.message));
+  await assert.rejects(native.readbackModel(lp), (e: unknown) => e instanceof ModelReadError && /above tolerance of 1e\+15/.test(e.message));
   const { readback, comparison } = await check(lp, { large_matrix_value: 1e17 });
   assert.equal(readback.matrix.value.includes(1e16), true);
   assert.equal(comparison.ok, true, JSON.stringify(comparison.differences));
@@ -156,12 +156,17 @@ test('readback equals the independent parse for 12 seeded random mixed models (i
   }
 });
 
-test('HiGHS silently reads `Maximise` as a minimization: the sense mismatch is visible in the readback, and the strict parser refuses the text', async () => {
-  const lp = 'Maximise\n obj: x\nSubject To\n c1: x <= 4\nEnd\n';
-  const readback = await native.readbackModel(lp);
+test('a text of the opposite sense: the mismatch is visible in the readback', async () => {
+  const lp = 'Maximize\n obj: x\nSubject To\n c1: x <= 4\nEnd\n';
+  const readback = await native.readbackModel(lp.replace('Maximize', 'Minimize'));
   assert.equal(readback.sense, 'min');
-  assert.throws(() => parseLpText(lp), LpParseError);
-  assert.equal(compareReadback(parseLpText(lp.replace('Maximise', 'Maximize')), readback).counts['changed-sense'], 1);
+  assert.equal(compareReadback(parseLpText(lp), readback).counts['changed-sense'], 1);
+});
+
+test('HiGHS refuses a text it would have to guess about: words before the first section, and a missing End', async () => {
+  const lp = 'Maximize\n obj: x\nSubject To\n c1: x <= 4\nEnd\n';
+  await assert.rejects(native.readbackModel(`garbage\n${lp}`), ModelReadError);
+  await assert.rejects(native.readbackModel(lp.replace('End\n', '')), ModelReadError);
 });
 
 test('the knapsack and precision fixtures round-trip', async () => {

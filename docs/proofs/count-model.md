@@ -41,7 +41,7 @@ The proof separates two claims that are easy to conflate.
    is empty under the same assumptions. Exactness (claim 1) is what makes the optimum *reachable* by a validated witness; soundness
    (claim 2) only needs lifting.
 
-What is **not** proved, ever, is that HiGHS 1.15.1 is correct. Its correctness enters as named assumptions (section 9.2), exactly as
+What is **not** proved, ever, is that HiGHS is correct. Its correctness enters as named assumptions (section 9.2), exactly as
 owner decisions 4, 5, 5a and 5b state them.
 
 ### Notation
@@ -820,7 +820,7 @@ emptiness, `moaFloor.ts:272-279`).
 
 ### What is not proved
 
-- The correctness of HiGHS 1.15.1 (dual bounds, Infeasible verdicts, primal feasibility within tolerances). Every use is behind A1-A4.
+- The correctness of HiGHS (dual bounds, Infeasible verdicts, primal feasibility within tolerances). Every use is behind A1-A4.
 - That the strict LP reader (`parseLpText`) and `compareReadback` implement model equality, and that the readback is the model that was solved
   (`NATIVE_FRAME.assumptions[1]`).
 - That the production validator agrees with the oracle (A-VAL), and that the data transport is faithful (A-DATA).
@@ -1320,7 +1320,8 @@ and `a_rho <= n_owner(rho)` (1 for a root), with equality when the slots are req
    rejects is not cut out of anything; the node goes on without it.
 3. *It proves no emptiness.* An Infeasible verdict of the grouped text is discarded. Theorem I still rests on the relaxed-edge and integer texts alone.
    By Lemma G nothing would be lost on paper by accepting it. In floating point something is: ledger case
-   `F04-near-cap-min-ergonomics-gap-2e-20` has a build within 2e-20 of its cap, and HiGHS calls its grouped text Infeasible under two seeds.
+   `F04-near-cap-min-ergonomics-gap-2e-20` has a build within 2e-20 of its cap, and HiGHS 1.15.1 called its grouped text Infeasible under two
+   seeds.
 4. *It is accepted only when it moves the search on.* A `split` carries no bound (Proposition F1'). A settled optimum is returned when its bound closes the
    node (within `tau` of the incumbent or of the node's build) or the node can still be split (`usefulBound`). Otherwise the later texts may still prove a
    tighter bound, so they are solved. A disagreement, a withheld proof or an inconclusive solve is a fallback too.

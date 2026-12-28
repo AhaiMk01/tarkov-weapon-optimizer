@@ -436,7 +436,7 @@ test('runProduction turns a thrown exception into a crash outcome instead of pro
 
 test('the native loader identity names the pinned build: version, githash and the hash-checked artifacts (there is no stock fallback to tell apart)', async () => {
   const identity = await probeNativeLoader();
-  assert.equal(identity.highsVersion, '1.15.1');
+  assert.equal(identity.highsVersion, '1.16.1');
   assert.match(identity.githash, /^[0-9a-f]{7,40}$/);
   assert.match(identity.wasmSha256, /^[0-9a-f]{64}$/);
   assert.match(identity.jsSha256, /^[0-9a-f]{64}$/);

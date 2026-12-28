@@ -1,5 +1,5 @@
 // Stage 3 evidence, item 3 (ADR 0013 section 4B, docs/stage3/native-evidence.md): coefficients near HiGHS's matrix filters and very wide price
-// normalizations. HiGHS 1.15.1 drops matrix entries at or below `small_matrix_value` (1e-12 in production) and refuses entries at or above `large_matrix_value` (1e15).
+// normalizations. HiGHS drops matrix entries at or below `small_matrix_value` (1e-12 in production) and refuses entries at or above `large_matrix_value` (1e15).
 // An option setting alone does not make arbitrary coefficients survive, so production must DETECT filtering or withhold the proof. Each sweep below
 // runs production Precise across the thresholds and checks the dichotomy on every point: the outcome is either exact (certified, the true optimum, a bound
 // at least the true optimum) or withheld/uncertified (no certificate; a published bound is still at least the true optimum). Never certified-and-wrong.
@@ -154,7 +154,7 @@ test('item 3, at large_matrix_value: a coefficient of 1e15 is flagged on the mod
     const blueprint = preparePhysicalWeapon(params.itemLookup, WEAPON);
     const model = specializeCount(blueprint, prepareSubproblemDomain(blueprint, params.itemLookup, params), params);
     assert.equal(model.matrixFilterRisk, true, `price ${pb}: the model flags a coefficient at the large-value filter`);
-    await assert.rejects(run(params), (error: unknown) => error instanceof ModelReadError && /greater than 1e\+15/.test(error.message), `price ${pb}`);
+    await assert.rejects(run(params), (error: unknown) => error instanceof ModelReadError && /above tolerance of 1e\+15/.test(error.message), `price ${pb}`);
   }
 });
 

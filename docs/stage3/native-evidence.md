@@ -11,6 +11,9 @@ Branch `impl/stage2-correctness-cutover` at `757bc7d`, pinned HiGHS 1.15.1 (gith
 `frontend/benchmarks/snapshot.json` (SHA-256 `219443b4…`). Every path below is relative to `frontend/`. Tests that read the
 capture skip, with a reason, when it is not restored.
 
+Since 2026-12-27 the pinned build is HiGHS 1.16.1. The tests named here pass on it, and the solver defects described here do not occur on their saved models
+(`highs-1.16.1.md`). The guards stay.
+
 New files of this workstream: `tests/physical/evidence.{readback,primals,filtering,finiteDomains,limits,boundError}.test.ts`
 and the shared loader `tests/native/evidence/pinned.ts`. Everything else cited existed before.
 

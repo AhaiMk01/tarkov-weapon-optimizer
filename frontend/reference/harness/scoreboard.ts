@@ -41,15 +41,14 @@ export const OUT_OF_SCOPE_CASES: Readonly<Record<string, string>> = {
 
 /**
  * Ledger cases whose Precise answer lost its certificate at the case tolerance (1e-9) to the native integrality tolerance of 1e-7 (owner decision 5b,
- * 2026-10-06): the optimum is returned and validated, but the proved gap is about 1e-7 (one case: a dual bound below its own verified build, withheld),
- * so the response is `feasible`. Only `precise.outcomeContract` fails for them, recorded in baseline.json by hand; the ledger expectation is not edited.
+ * 2026-10-06): the optimum is returned and validated, but the proved gap was about 1e-7, so the response was `feasible`. Only
+ * `precise.outcomeContract` may fail for them; the ledger expectation is not edited. All six certify again (baseline.json), and the ratchet keeps it so.
  */
 export const OWNER_APPROVED_CERTIFICATE_LOSSES: Readonly<Record<string, string>> = {
   'F01-self-copy-cap': 'decision 5b: gap 1.0e-7',
   'F04-recoil-final-cap-sum': 'decision 5b: gap 1.0e-7',
   'F04-max-price-cap-boundary': 'decision 5b: gap 1.0e-7',
   'F04-max-weight-cap-boundary': 'decision 5b: gap 1.0e-7',
-  'F04-near-cap-min-ergonomics-gap-2e-20': 'decision 5b: dual bound 1.1e-5 below the verified optimum, withheld',
   'F08-optional-barrel-fallback': 'decision 5b: gap 1.0e-7',
   'F12-near-cap-weight-one-ulp-over-cap': 'decision 5b: gap 1.0e-7',
 };

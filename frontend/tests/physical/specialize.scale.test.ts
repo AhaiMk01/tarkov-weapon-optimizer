@@ -2,8 +2,8 @@
 // hashed artifact when missing, never regenerated): M4A1 (151,479 occurrences, the largest gun) and AK-74N (41,153) with a typical weighted request.
 //
 // The sizes and the emit time are reported as diagnostics, and the text of both models is round-tripped through parseLpText and the model
-// HiGHS actually read (that part runs by default). The solves are opt in (PHYSICAL_SCALE_SOLVE=1): on the pinned native build (HiGHS 1.15.1,
-// structured full-precision primals) the UNREDUCED model is hard at this size. In the reported run a 120 s limit ends AK-74N at its first node
+// HiGHS actually read (that part runs by default). The solves are opt in (PHYSICAL_SCALE_SOLVE=1): on the pinned native build
+// (structured full-precision primals) the UNREDUCED model is hard at this size. In the reported run (HiGHS 1.15.1) a 120 s limit ends AK-74N at its first node
 // (incumbent 546.5, dual bound 595) and a 120 s limit ends M4A1 without an incumbent; an incumbent, optimal or not, is decoded and checked
 // against the objective recomputed from the templates alone. No assertion depends on a solve time or on optimality.
 import { test } from 'node:test';
