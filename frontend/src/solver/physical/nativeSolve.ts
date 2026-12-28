@@ -108,7 +108,8 @@ const MAX_NATIVE_ABS_GAP = 1e-9;
  * a Fast TED solve at its default tolerance drops the cap, {@link fastTedNativeSolveOptions}): the final certificate adds the spatial fathoming tolerance and numeric noise on top of the native gap, so the native search has to be
  * finer than the claim it supports. The relative gap is 0, the primal and dual feasibility tolerances are the strict ones the model text was
  * written for, and the integrality tolerance is `NATIVE_INTEGRALITY_TOLERANCE` for every request (decision 5b). Small matrix entries are kept
- * ({@link NATIVE_SMALL_MATRIX_VALUE}).
+ * ({@link NATIVE_SMALL_MATRIX_VALUE}). The analytic centre, an extra step at the root node, is off: on these models it costs more time than it saves
+ * (docs/stage3/analytic-centre-off.md).
  */
 export function nativeSolveOptions(tau: number): HighsOptions {
   const gap = Math.min(MAX_NATIVE_ABS_GAP, Math.max(0, tau) / 4);
@@ -119,6 +120,7 @@ export function nativeSolveOptions(tau: number): HighsOptions {
     primal_feasibility_tolerance: NATIVE_FEASIBILITY_TOLERANCE,
     dual_feasibility_tolerance: NATIVE_FEASIBILITY_TOLERANCE,
     small_matrix_value: NATIVE_SMALL_MATRIX_VALUE,
+    mip_find_analytic_centre: false,
   };
 }
 
