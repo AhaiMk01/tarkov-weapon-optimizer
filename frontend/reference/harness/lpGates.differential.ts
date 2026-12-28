@@ -9,7 +9,7 @@
 // error on it), so the 5 cyclic ledger cases and the cyclic fuzz worlds are skipped.
 //
 // For one ledger case this builds blueprint -> domain -> `specializeLP` (the occurrence model), solves the emitted text on the PINNED native HiGHS
-// build (`src/solver/native`, HiGHS 1.15.1; the npm `highs` package these gates were first written against was retired in Phase 2.3) with the gate
+// build (`src/solver/native`; the npm `highs` package these gates were first written against was retired in Phase 2.3) with the gate
 // options below, decodes with `decodeSolution` and checks the three gates of ADR 0010 section 3 on the case's exhaustive fixture:
 //
 //   Gate C  the model is infeasible exactly when the oracle's feasible set is empty;
@@ -76,8 +76,8 @@ async function native(): Promise<NativeApi> {
 
 /**
  * Tight tolerances: the emitted text carries exact coefficients and the gates compare at 1e-9. The gates solve on the PINNED native build
- * (HiGHS 1.15.1, `src/solver/native`) with PRESOLVE OFF. Neither HiGHS is a sound reference solver with presolve on: the npm `highs` 1.8.0 the
- * gates were first written against gave wrong 'Optimal' values, false 'Infeasible' and WASM aborts, and the pinned 1.15.1 still reports a feasible
+ * (`src/solver/native`) with PRESOLVE OFF. HiGHS was no sound reference solver with presolve on: the npm `highs` 1.8.0 the
+ * gates were first written against gave wrong 'Optimal' values, false 'Infeasible' and WASM aborts, and 1.15.1 reported a feasible
  * 6-row model 'Infeasible' with ALL default options (tests/physical/solverDefects.test.ts keeps the models; in the 2 x 1,500 random cases about
  * 15 pinned-projection solves hit it). The gates validate the MODEL against the oracle, so they use the setting that adds no errors of its own;
  * LP_GATE_PRESOLVE=choose reruns them with presolve on. Production does not trust a presolved Infeasible either: every such verdict is confirmed with presolve off

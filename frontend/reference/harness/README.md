@@ -153,13 +153,14 @@ and solves every case, and the harness records the owner's scope next to it, in 
   (lpFuzz draws a back reference now and then) as out of scope when the blueprint throws (`isCyclicPartGraphError` in `toProduction.differential.ts`),
   so every seed still draws the world it drew before.
 * **Integrality tolerance 1e-7** (owner decision 5b, 2026-10-06). Precise always solves with a native integrality tolerance of 1e-7 (primal and dual
-  feasibility 1e-9). At the ledger's runtime tolerance of 1e-9 seven cases keep their exact, validated optimum but lose the certificate (`feasible`,
+  feasibility 1e-9). At the ledger's runtime tolerance of 1e-9 seven cases kept their exact, validated optimum but lost the certificate (`feasible`,
   `Required proof prerequisite unavailable`): six with a proved gap of about 1.0e-7 (`F01-self-copy-cap`, `F04-recoil-final-cap-sum`,
   `F04-max-price-cap-boundary`, `F04-max-weight-cap-boundary`, `F08-optional-barrel-fallback`, `F12-near-cap-weight-one-ulp-over-cap`) and one,
   `F04-near-cap-min-ergonomics-gap-2e-20`, whose native dual bound came out 1.1e-5 BELOW its own verified build (an integer column read 1 + 4.4e-8):
-  the bound-shortfall guard withheld it. With the integrality tolerance at 1e-9 all seven certify (measured on the same code), so the losses are this
-  decision's and nothing else's. They are listed in `OWNER_APPROVED_CERTIFICATE_LOSSES`; only `precise.outcomeContract` fails for them, set by hand in
-  `baseline.json`, and the certified-optimum test exempts exactly these cases (it still requires their build to be the exact optimum).
+  the bound-shortfall guard withheld it. With the integrality tolerance at 1e-9 all seven certified (measured on the same code), so the losses were this
+  decision's and nothing else's. All seven certify now: the six since the clamp rows changed, the seventh since HiGHS 1.16.1. The six stay listed in
+  `OWNER_APPROVED_CERTIFICATE_LOSSES`, and the ratchet fails if one loses its certificate again. The seventh is no longer exempt. Its low bound is not
+  gone from HiGHS: 1.16.1 still returns it for that model under seed 83, which production reaches only after four other seeds.
 
 The Precise column is the count model since Phase 2.10 (the occurrence model is a test-only cross-check, `tests/physical/occurrence/`), and every
 certificate-bearing verdict has a second opinion with another random seed (owner decision 5a).

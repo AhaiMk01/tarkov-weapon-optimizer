@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { SolverError, getNativeHighs } from '../../src/solver/native';
+import { SolverError } from '../../src/solver/native';
 import type { HighsOptions, ModelStatusName, NativeResult } from '../../src/solver/native';
 import { FAST_PRESOLVE, PRECISE_PRESOLVE, nativeSolveOptions, nativeTimeLimitSeconds, solveWithPresolvePolicy } from '../../src/solver/physical/nativeSolve';
 import type { SolveFn } from '../../src/solver/physical/nativeSolve';
@@ -161,29 +161,22 @@ test('the native time allowance is positive and at least a millisecond; the opti
   assert.equal(nativeSolveOptions(-1).mip_abs_gap, 0, 'a negative tolerance is read as zero');
 });
 
-// ---- the real defect, on the pinned native build ---------------------------------------------------------
+// ---- a real model of an old defect, on the pinned native build --------------------------------------------
 
 const fixture = readFileSync(fileURLToPath(new URL('./solverDefects/native_presolve_false_infeasible.lp', import.meta.url)), 'utf8');
 
-test('the kept fixture: the pinned build calls a feasible model Infeasible with presolve on; the default (presolve off) never sees it, and presolve on is caught', async () => {
+test('the model HiGHS 1.15.1 called Infeasible with presolve on is solved under both presolve settings, and the default needs no rescue', async () => {
   // x_3 or x_7 is installed (pin), so u_2 >= 1, one lot of 150 covers it, and price 5000 + 150 <= 5850: plainly feasible.
-  const raw = await getNativeHighs().solveStructured(fixture);
-  assert.equal(raw.modelStatus.name, 'Infeasible', 'the pinned HiGHS 1.15.1 presolve defect (every option at its default); if this fails the artifact changed');
-  const off = await getNativeHighs().solveStructured(fixture, { presolve: 'off' });
-  assert.equal(off.modelStatus.name, 'Optimal', 'with presolve off the model is feasible');
-
-  const byDefault = await solveWithPresolvePolicy(fixture, { options: {}, deadline: performance.now() + 60_000 });
-  assert.equal(byDefault.kind, 'solved', 'presolve off solves it on the first call');
-  assert.ok(byDefault.kind === 'solved' && !byDefault.presolveRescue);
-
-  const outcome = await solveWithPresolvePolicy(fixture, { options: {}, deadline: performance.now() + 60_000, presolve: 'choose' });
-  assert.equal(outcome.kind, 'solved', 'the false verdict is never used');
-  assert.ok(outcome.kind === 'solved' && outcome.presolveRescue, 'it was rescued by the presolve-off confirmation');
-  if (outcome.kind !== 'solved') return;
-  assert.equal(outcome.result.modelStatus.name, 'Optimal');
-  const values = new Map(outcome.result.colNames!.map((name, k) => [name, outcome.result.colValues![k]]));
-  assert.ok((values.get('x_3') ?? 0) + (values.get('x_7') ?? 0) > 0.5);
-  assert.ok((values.get('price_axis') ?? Infinity) <= 5850 + 1e-6);
+  for (const presolve of ['off', 'choose'] as const) {
+    const outcome = await solveWithPresolvePolicy(fixture, { options: {}, deadline: performance.now() + 60_000, presolve });
+    assert.equal(outcome.kind, 'solved', `presolve ${presolve}: a feasible model is never reported infeasible`);
+    if (outcome.kind !== 'solved') return;
+    if (presolve === 'off') assert.equal(outcome.presolveRescue, false);
+    assert.equal(outcome.result.modelStatus.name, 'Optimal');
+    const values = new Map(outcome.result.colNames!.map((name, k) => [name, outcome.result.colValues![k]]));
+    assert.ok((values.get('x_3') ?? 0) + (values.get('x_7') ?? 0) > 0.5);
+    assert.ok((values.get('price_axis') ?? Infinity) <= 5850 + 1e-6);
+  }
 });
 
 test('the policy flags a result of a presolved first solve; a presolve-off solve, and a rescue by one, are not presolved', async () => {

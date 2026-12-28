@@ -1,26 +1,26 @@
-// Two native defects of the pinned HiGHS 1.15.1 the Stage 3 count-model gates found (workstream 3.1, countGates.differential.ts), with minimal
-// reproductions, and the regression tests of how production now handles them (Stage 3 follow-up, owner decisions of 2026-10-12, docs/stage2-plan.md
-// decision 5a). Both are defects of the solver under production's EXACT native options (presolve off, mip_rel_gap 0, mip_abs_gap 1e-9, integrality 1e-7
-// per decision 5b, primal/dual feasibility 1e-9), not of the count model: the model text is right (its point is validated by both validators).
+// Two native defects of the HiGHS 1.15.1 build the Stage 3 count-model gates found (workstream 3.1, countGates.differential.ts), with minimal
+// reproductions. The pinned 1.16.1 build has neither (docs/stage3/highs-1.16.1.md): the texts below must be answered right, so a build that brings a
+// defect back fails here. Both occurred under production's EXACT native options (presolve off, mip_rel_gap 0, mip_abs_gap 1e-9, integrality 1e-7 per
+// decision 5b, primal/dual feasibility 1e-9) and were defects of the solver, not of the count model: the model text is right (its point is validated by
+// both validators). The guards production got for them (owner decisions of 2026-10-12, docs/stage2-plan.md decision 5a) stay.
 //
-// 1. SolveError. On some small certified count models HiGHS returns the model status `SolveError` for random_seed 0 AND 11 and `Optimal` for others
-//    (and with integrality 1e-9 or 1e-6, or with presolve on). Before the follow-up, `solveWithPresolvePolicy` turned that status into a typed
-//    `SolverError`, so `solvePrecise` and `solve()` THREW for a valid request. Found by the gates' objective directions on two ledger fixtures:
+// 1. SolveError. On some small certified count models 1.15.1 returned the model status `SolveError` for random_seed 0 AND 11 and `Optimal` for others
+//    (and with integrality 1e-9 or 1e-6, or with presolve on). Found by the gates' objective directions on two ledger fixtures:
 //      F07-stock-empty                    weights ergo 0.53, recoil 1.98, price 1091.08  (exact optimum -1091.08)
 //      F11-active-recoil-axis-weighted    weights ergo 1.07, recoil 0,    price 1753.12  (exact optimum -1753.12)
-//    and in seeded worlds: 4 of the 3,200-world campaign; the adversarial MOA world 41000215 (profile { moa: true }) throws on its OWN request, and world
-//    40000206 (profile { moa: true, bigAccuracy: true }) raised it on the third seed. Owner: "retry seeds, never throw". A SolveError (and PresolveError,
-//    PostsolveError) is now an INCONCLUSIVE opinion and the node moves on to the next seed of `PRECISE_RANDOM_SEEDS` (six seeds); a certificate still needs
-//    two agreeing qualified verdicts. The tests below run those requests end to end.
+//    and in seeded worlds, 41000215 (profile { moa: true }) and 40000206 (profile { moa: true, bigAccuracy: true }) among them.
+//    Guard: a SolveError (and PresolveError, PostsolveError) is an INCONCLUSIVE opinion and the node moves on to the next seed of
+//    `PRECISE_RANDOM_SEEDS`; a certificate still needs two agreeing qualified verdicts. Scripted solvers test the guard itself
+//    (tests/physical/solvePrecise.secondOpinion.test.ts); the tests below run the requests end to end.
 //
-// 2. A false Infeasible that the second opinion does not catch. The integer count text of lpFuzz world 30001860 (TrueErgo) on the singleton weight node
-//    [2.5, 2.5] kg is reported Infeasible under every production seed (and with integrality 1e-9), although it has a point both validators accept (the
-//    oracle build [naked, i6 x1] of weight 2.5); the relaxed-edge text of the same node finds it. Owner: "relaxation must agree". A node is now treated
-//    as infeasible only when its relaxed-edge text (same cuts) is settled Infeasible too; an integer-text Infeasible whose relaxation has a point, or no
-//    settled verdict, leaves the node unresolved (no certificate), and an integral relaxed point the validator accepts becomes the node's build. The tests
-//    below show the guard on the real node text and, with a solver that answers Infeasible for every integer text (this defect, everywhere), end to end.
-//    The guard is sound, not complete: the ROW-DELETED minimal text below keeps the false Infeasible on its relaxation too (characterized below), so a
-//    relaxation that shares the defect is not detected.
+// 2. A false Infeasible that the second opinion does not catch. 1.15.1 reported the integer count text of lpFuzz world 30001860 (TrueErgo) on the
+//    singleton weight node [2.5, 2.5] kg Infeasible under every production seed (and with integrality 1e-9), although it has a point both validators
+//    accept (the oracle build [naked, i6 x1] of weight 2.5); the relaxed-edge text of the same node found it.
+//    Guard: a node is treated as infeasible only when its relaxed-edge text (same cuts) is settled Infeasible too; an integer-text Infeasible whose
+//    relaxation has a point, or no settled verdict, leaves the node unresolved (no certificate), and an integral relaxed point the validator accepts
+//    becomes the node's build. The tests below show it with a solver that answers Infeasible for every integer text (this defect, everywhere).
+//    The guard is sound, not complete: on the ROW-DELETED minimal text below 1.15.1 called the relaxation Infeasible too, so a relaxation that shares
+//    the defect is not detected.
 //
 // Run alone: cd frontend && npx tsx --test reference/harness/countGates.nativeDefects.differential.test.ts
 import { test } from 'node:test';
@@ -32,7 +32,7 @@ import { adversarialCase } from './acyclicFastWorlds.differential';
 import { generateCase } from './lpFuzz.differential';
 import { toProduction } from './toProduction.differential';
 
-/** The minimal reproduction: the direction model of F07-stock-empty above, shrunk by row deletion while the SolveError persists (9 of 19 rows). */
+/** The minimal reproduction: the direction model of F07-stock-empty above, shrunk by row deletion while the SolveError of 1.15.1 persists (9 of 19 rows). */
 const MINIMAL_SOLVE_ERROR_LP = `Maximize
   obj: total_obj
 Subject To
@@ -90,16 +90,16 @@ const NATIVE = '../../src/solver/native/index.ts';
 const NATIVE_SOLVE = '../../src/solver/physical/nativeSolve.ts';
 const SOLVE_PRECISE = '../../src/solver/physical/solvePrecise.ts';
 
-test('native defect 1 (characterization): the minimal count model is SolveError under production options with seeds 0 and 11, Optimal otherwise', async () => {
+test('native defect 1: the minimal count model is Optimal under production options for every seed and integrality tolerance', async () => {
   const native = (await import(NATIVE)) as NativeLike;
   const { nativeSolveOptions } = (await import(NATIVE_SOLVE)) as NativeSolveLike;
   const production = { ...nativeSolveOptions(1e-9), presolve: 'off', time_limit: 60 };
   const status = async (options: Record<string, number | boolean | string>): Promise<string> => (await native.getNativeHighs().solveStructured(MINIMAL_SOLVE_ERROR_LP, options)).modelStatus.name;
-  assert.equal(await status({ ...production, random_seed: 0 }), 'SolveError');
-  assert.equal(await status({ ...production, random_seed: 11 }), 'SolveError');
-  assert.equal(await status({ ...production, random_seed: 29 }), 'Optimal');
-  assert.equal(await status({ ...production, random_seed: 0, mip_feasibility_tolerance: 1e-9 }), 'Optimal');
-  assert.equal(await status({ ...production, random_seed: 0, mip_feasibility_tolerance: 1e-6 }), 'Optimal');
+  for (const seed of [0, 11, 29]) {
+    for (const tolerance of [1e-7, 1e-9, 1e-6]) {
+      assert.equal(await status({ ...production, random_seed: seed, mip_feasibility_tolerance: tolerance }), 'Optimal', `seed ${seed}, integrality ${tolerance}`);
+    }
+  }
 });
 
 const CASES: { id: string; weights: { e: number; r: number; p: number }; optimum: number }[] = [
@@ -108,26 +108,22 @@ const CASES: { id: string; weights: { e: number; r: number; p: number }; optimum
 ];
 
 for (const c of CASES) {
-  test(`production Precise returns the certified optimum of ${c.id} with weights ${JSON.stringify(c.weights)} instead of throwing (inconclusive seeds retried)`, async () => {
+  test(`production Precise returns the certified optimum of ${c.id} with weights ${JSON.stringify(c.weights)} instead of throwing`, async () => {
     const ledgerCase = LEDGER.find(x => x.id === c.id);
     assert.ok(ledgerCase, c.id);
     const { params } = toProduction(ledgerCase.fixture, ledgerCase.request, { preciseMode: true, objectiveTolerance: 1e-9 });
     const { solvePrecise } = (await import(SOLVE_PRECISE)) as PreciseLike;
     const weighted = { ...params, ergoWeight: c.weights.e, recoilWeight: c.weights.r, priceWeight: c.weights.p };
     // At the gates' 1e-9 tolerance: the optimum, never a throw. A certificate is not promised there (decision 5b: two Optimal bounds may sit 1e-7
-    // apart, which is a disagreement at 1e-9; on F07 seeds 29 and 47 do, and the remaining seeds are inconclusive), so the answer is the optimum with
-    // either a certificate or the proof-prerequisite reason.
+    // apart, which is a disagreement at 1e-9), so the answer is the optimum with either a certificate or the proof-prerequisite reason.
     const result = await solvePrecise({ params: weighted, deadline: performance.now() + 30_000 });
     assert.equal(result.kind, 'build');
     assert.ok(Math.abs((result.best?.score ?? Number.NaN) - c.optimum) <= 1e-6);
-    assert.ok(result.summary.telemetry.inconclusiveSolves >= 1, 'the defect still occurs: at least one solve reached no verdict');
-    assert.ok(result.summary.telemetry.extraSeedSolves >= 1, 'and the node moved on to further seeds');
     assert.ok(result.certified === true || (result.outcome.status === 'feasible' && result.outcome.reason === 'Required proof prerequisite unavailable'), `${result.outcome.status} / ${result.outcome.reason}`);
     // At the default runtime tolerance (1e-5) two agreeing qualified verdicts are reached within the seed list: the certified optimum.
     const atDefault = await solvePrecise({ params: { ...weighted, objectiveTolerance: 1e-5 }, deadline: performance.now() + 30_000 });
     assert.equal(atDefault.kind, 'build');
     assert.ok(Math.abs((atDefault.best?.score ?? Number.NaN) - c.optimum) <= 1e-6);
-    assert.ok(atDefault.summary.telemetry.inconclusiveSolves >= 1);
     assert.equal(atDefault.certified, true, 'two agreeing qualified verdicts within the seed list');
     assert.equal(atDefault.outcome.status, 'optimal');
   });
@@ -135,7 +131,7 @@ for (const c of CASES) {
 
 /**
  * The minimal reproduction of defect 2: the integer count text of lpFuzz world 30001860 on the weight node [2.5, 2.5], shrunk by row deletion (17 of 45
- * rows) while "Infeasible under production options with seeds 0 and 11, Optimal with presolve on" persists.
+ * rows) while 1.15.1 still says "Infeasible under production options with seeds 0 and 11, Optimal with presolve on".
  */
 const MINIMAL_FALSE_INFEASIBLE_LP = `Maximize
   obj: total_obj
@@ -188,7 +184,7 @@ const FEASIBLE_POINT_ROWS = [
   'p_low: c1_low = 0', 'p_mid: c1_mid = 1', 'p_high: c1_high = 0',
 ];
 
-test('native defect 2 (characterization): the minimal count model has a feasible point; production options say Infeasible under every production seed', async () => {
+test('native defect 2: the minimal count model has a feasible point and is Optimal under production options for every seed', async () => {
   const native = (await import(NATIVE)) as NativeLike;
   const { nativeSolveOptions } = (await import(NATIVE_SOLVE)) as NativeSolveLike;
   const production = { ...nativeSolveOptions(1e-9), presolve: 'off', time_limit: 60 };
@@ -197,7 +193,7 @@ test('native defect 2 (characterization): the minimal count model has a feasible
   const pinned = `${MINIMAL_FALSE_INFEASIBLE_LP.slice(0, at)}\n${FEASIBLE_POINT_ROWS.map(r => `  ${r}`).join('\n')}${MINIMAL_FALSE_INFEASIBLE_LP.slice(at)}`;
   assert.equal(await status(pinned, { ...production, random_seed: 0 }), 'Optimal', 'the point satisfies every row');
   assert.equal(await status(MINIMAL_FALSE_INFEASIBLE_LP, { ...production, presolve: 'choose' }), 'Optimal');
-  for (const seed of [0, 11, 29]) assert.equal(await status(MINIMAL_FALSE_INFEASIBLE_LP, { ...production, random_seed: seed }), 'Infeasible', `seed ${seed}`);
+  for (const seed of [0, 11, 29]) assert.equal(await status(MINIMAL_FALSE_INFEASIBLE_LP, { ...production, random_seed: seed }), 'Optimal', `seed ${seed}`);
 });
 
 /** The model text of fuzz world 30001860's TrueErgo request on the singleton weight node [2.5, 2.5] kg, as production's `specializeCount` writes it. */
@@ -216,7 +212,7 @@ const integerEdges = (lp: string): boolean => {
   return at >= 0 && /\se_\d+_\d+\b/.test(lp.slice(at));
 };
 
-test('native defect 2 (characterization of the limit of the guard): on the ROW-DELETED minimal text the relaxed-edge text is falsely Infeasible too', async () => {
+test('native defect 2: the relaxed-edge text of the ROW-DELETED minimal model is Optimal for every seed too', async () => {
   const native = (await import(NATIVE)) as NativeLike;
   const { nativeSolveOptions } = (await import(NATIVE_SOLVE)) as NativeSolveLike;
   const production = { ...nativeSolveOptions(1e-9), presolve: 'off', time_limit: 60 };
@@ -237,8 +233,8 @@ test('native defect 2 (characterization of the limit of the guard): on the ROW-D
   }
   const relaxed = out.join('\n').replace('\nGeneral\n', `\n${binaryEdges.map(e => `  0 <= ${e} <= 1`).join('\n')}\nGeneral\n`);
   assert.equal(integerEdges(relaxed), false);
-  for (const seed of [0, 11, 29]) assert.equal((await native.getNativeHighs().solveStructured(relaxed, { ...production, random_seed: seed })).modelStatus.name, 'Infeasible', `seed ${seed}`);
-  assert.equal((await native.getNativeHighs().solveStructured(relaxed, { ...production, presolve: 'choose' })).modelStatus.name, 'Optimal', 'yet it is feasible');
+  for (const seed of [0, 11, 29]) assert.equal((await native.getNativeHighs().solveStructured(relaxed, { ...production, random_seed: seed })).modelStatus.name, 'Optimal', `seed ${seed}`);
+  assert.equal((await native.getNativeHighs().solveStructured(relaxed, { ...production, presolve: 'choose' })).modelStatus.name, 'Optimal');
 });
 
 /** The pinned solve, except that every INTEGER count text is answered Infeasible (defect 2 everywhere); `tamperRelaxed` may also rewrite relaxed answers. */

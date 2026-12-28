@@ -116,6 +116,8 @@ test('the glue is an ES module (not the CommonJS highs-js wrapper) and the wasm 
     '1e38c12d46fb759c9c332ee13703d70be8d4b2e2beb13796372e9ac4b63da355', // node_modules/highs/build/highs.wasm (stock npm package)
     '30ee42a1e6d090aa61f656cfaedd073c3d03c83fa975815ea4e647f293ab4903', // legacy highs.js as committed (LF)
     '48edecd6f80286614e9ae89e310a32c5febd25f41acd51964f5082e26336c1b1', // the same file after a Windows autocrlf checkout
+    '52e09bb470bd7eb388df891d1910477b32c24ba5820aceb9df5bade5ef7c6a7e', // highs.js of the HiGHS 1.15.1 build (shipped until v3.6.7)
+    'e035d2aa6b6426511c4231604a79fc87bf0eeb1675eddf12580e639daecaa2ed', // highs.wasm of the HiGHS 1.15.1 build
   ]);
   for (const name of ['highs.js', 'highs.wasm']) assert.ok(!superseded.has(sha256(at('public', name))), `${name} is a superseded artifact`);
 });

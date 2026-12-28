@@ -19,11 +19,6 @@ const LONG = process.env.COUNT_GATES_LONG === '1';
 const SEED = Number(process.env.COUNT_GATES_SEED ?? 0);
 const size = (small: number, long: number): number => (LONG ? long : small);
 
-// Keep the sub-tolerance near-cap exception. Recovered precision cells must not regress.
-const ALLOWED_PRECISION_CELLS: readonly string[] = [
-  'F04-near-cap-min-ergonomics-gap-2e-20 gateBObjective',
-];
-
 /**
  * Native defects the gates found and production now handles (Stage 3 follow-up, owner 2026-10-12; countGates.nativeDefects.differential.test.ts keeps the
  * minimal reproductions): a SolveError is an inconclusive solve and the next seed is tried, and a false Infeasible of a node's integer text is neutralized
@@ -63,8 +58,7 @@ test('ledger: Gates A, B and C on production Precise (certified count model) for
   assert.deepEqual(skipped.map(r => r.id).sort(), Object.keys(OUT_OF_SCOPE_CASES).sort(), 'exactly the out-of-scope (cyclic) cases are skipped');
   assert.ok(skipped.every(r => r.scopeDetail === CYCLIC_OUT_OF_SCOPE), 'they are skipped as out of scope, nothing else');
   assert.equal(tally.gated, LEDGER.length - skipped.length);
-  const newPrecisionCells = tally.precision.map(p => `${p.id} ${p.gate}`).filter(cell => !ALLOWED_PRECISION_CELLS.includes(cell));
-  assert.deepEqual(newPrecisionCells, [], 'precision cells (decision 5b) must stay within the existing allowlist');
+  assert.deepEqual(tally.precision.map(p => `${p.id} ${p.gate}`), [], 'no ledger cell needs the precision allowance (decision 5b)');
 });
 
 test('seeded worlds (lpFuzz, TED and Tchebycheff included): Gates A, B and C on production Precise; cyclic worlds are out of scope', { timeout: 240 * 60_000 }, async t => {

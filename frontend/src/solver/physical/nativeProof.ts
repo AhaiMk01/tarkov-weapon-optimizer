@@ -13,7 +13,7 @@
  *      bound at most the need, `<=` rows: parsed upper bound at least it), compared exactly, so the allowance that counts is the one HiGHS
  *      holds, not the nominal one the writer meant;
  *   3. the native tolerances in force are the declared ones (`effectiveOptions`), HiGHS did not adjust the model while reading it, and the
- *      solve ran with presolve OFF (HiGHS 1.15.1 with presolve ON reports a suboptimal point as `Optimal` and a feasible model as `Infeasible`:
+ *      solve ran with presolve OFF (HiGHS 1.15.1 with presolve ON reported a suboptimal point as `Optimal` and a feasible model as `Infeasible`:
  *      see nativeSolve.ts, so no claim, bound included, is accepted from a presolved solve);
  *   4. no matrix entry HiGHS holds is at or below its default filter (`HIGHS_SMALL_MATRIX_VALUE`). The threshold in force is lower
  *      (`NATIVE_SMALL_MATRIX_VALUE`), so HiGHS keeps such an entry, and has published a bound below the true optimum with one;
@@ -47,7 +47,7 @@ export const NATIVE_FRAME = {
     'The parsed model equals the model that was solved: the readback is taken from the same handle, after the read and before the run.',
     'Row feasibility tolerances do not enter an upper bound: a bound is a dual quantity, and a primal point that uses the tolerance is re-validated exactly and cut out when it fails (fastCut.ts).',
     'The integrality tolerance (1e-7, owner decision 5b) moves a dual bound by at most about (the objective sensitivity of an integer column) x 1e-7, in EITHER direction: a point within it of integral is accepted as integral. Raised bounds only cost certificates; a lowered one (observed once, ledger case F04-near-cap-min-ergonomics-gap-2e-20: 1.1e-5 below the exact optimum) is caught only when a verified build of the same node beats it by more than `BOUND_SANITY_RELATIVE` (the bound is then withheld). A lowered bound that no verified build exposes is not detected. Every accepted point is re-validated exactly.',
-    'One solve of HiGHS 1.15.1 is not trusted alone with a certificate: every certificate-bearing verdict is confirmed by a second solve with another random seed and a third on a disagreement (owner decision 5a, solvePrecise.ts); a solve that reaches no verdict (SolveError) is skipped for the next seed. The certificate assumes that two agreeing solves are not wrong the same way.',
+    'One solve of HiGHS is not trusted alone with a certificate: every certificate-bearing verdict is confirmed by a second solve with another random seed and a third on a disagreement (owner decision 5a, solvePrecise.ts); a solve that reaches no verdict (SolveError) is skipped for the next seed. The certificate assumes that two agreeing solves are not wrong the same way.',
     'An Infeasible verdict of the integer count text is used only when the relaxed-edge text of the same node is settled Infeasible too (owner, 2026-10-12): HiGHS 1.15.1 reported a feasible integer text Infeasible under every seed. A certified infeasibility therefore assumes that the relaxation, settled by two agreeing seeds, is not falsely Infeasible; the row-deleted reproduction shows a relaxation can share the false verdict, which nothing here detects.',
   ],
 } as const;
@@ -151,7 +151,7 @@ export function assessNativeResult(input: AssessInput, result: NativeResult): Na
   if (!thresholdsInForce) reasons.push('the matrix thresholds in force are not the declared ones');
   const presolve = (result.effectiveOptions as NativeResult['effectiveOptions'] | undefined)?.presolve;
   const presolveOff = presolve === 'off';
-  if (!presolveOff) reasons.push(`the solve ran with presolve ${typeof presolve === 'string' ? presolve : 'in an unreported state'}: HiGHS 1.15.1 with presolve on can report a suboptimal point as Optimal, so a presolved solve is a witness at most`);
+  if (!presolveOff) reasons.push(`the solve ran with presolve ${typeof presolve === 'string' ? presolve : 'in an unreported state'}: HiGHS with presolve on has reported a suboptimal point as Optimal, so a presolved solve is a witness at most`);
 
   return { qualified: reasons.length === 0, reasons, readback, allowances, tolerancesInForce: tolerancesInForce && thresholdsInForce, presolveOff };
 }

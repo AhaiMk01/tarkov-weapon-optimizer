@@ -16,7 +16,7 @@
  *     the tolerance of the incumbent (the incumbent being the best exactly scored build any node has produced);
  *   - the bound of a node is the native dual bound of the APPROXIMATE model (plain double rows, no proof frame): it orders and fathoms the search and
  *     decides when to split, it never becomes a physical upper bound. It is also only used when the solve ran with presolve off, the one setting whose
- *     dual bound HiGHS 1.15.1 can be trusted for (`nativeSolve.ts`);
+ *     dual bound HiGHS can be trusted for (`nativeSolve.ts`);
  *   - the count model carries total weight exactly (weight = receiver + sum of n_t x weight_t) and, on the acyclic part graph every gun has, decodes every point
  *     to a physical build of the same installed multiset, so the weight of the decoded build is the weight of the model point
  *     and the node's penalty line charges it what the line says (docs/research/acyclic-fast-exactness.md section 9).

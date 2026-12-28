@@ -24,11 +24,11 @@ EMSDK_TAG="6.0.11"
 EMSDK_COMMIT="dd8e25632640cfc1fb570c7fa4cc374e8a5e5a72"
 EMSCRIPTEN_VERSION="6.0.11"
 
-# HiGHS v1.15.1: the newest tagged release of ERGO-Code/HiGHS at the time of the pin (v1.15.0 -> v1.15.1 are patch
-# releases of the 1.15 line; master is not a release). Its githash is reported at runtime as the first 12 hex digits.
+# HiGHS v1.16.1: the newest tagged release of ERGO-Code/HiGHS at the time of the pin (2026-12-27; master is not a release).
+# Its githash is reported at runtime as the first 12 hex digits.
 HIGHS_REPO="https://github.com/ERGO-Code/HiGHS.git"
-HIGHS_TAG="v1.15.1"
-HIGHS_COMMIT="04024d701f79feb8e2f18bc3df0dffc04ef05088"
+HIGHS_TAG="v1.16.1"
+HIGHS_COMMIT="ae2dc9ee986af5687dc9c0bf2759f3d5e8b558da"
 HIGHS_GITHASH_ABBREV=12
 
 # The C API functions the wrapper uses (and nothing else). _malloc/_free are the only non-HiGHS exports: the wrapper
@@ -55,7 +55,10 @@ EXPORTED_RUNTIME_METHODS=(FS wasmMemory UTF8ToString stringToUTF8 lengthBytesUTF
 # around allocation; with exceptions disabled both would abort the module instead of returning an error status. The legacy
 # (try/catch opcode) flavour is pinned explicitly: it runs in every browser that runs wasm exceptions at all (Safari 15.2+),
 # while the exnref flavour needs Safari 18.4+ / Chrome 137+ / Firefox 131+.
+# EMSCRIPTEN_SYSTEM_PROCESSOR: Emscripten calls the target `x86` unless told otherwise, and HiGHS 1.16.1 then adds -msse2
+# -mfpmath=sse (its guard against x87 arithmetic), which em++ refuses without -msimd128. Wasm doubles are IEEE already.
 HIGHS_CMAKE_ARGS=(
+  -DEMSCRIPTEN_SYSTEM_PROCESSOR=wasm32
   -DCMAKE_BUILD_TYPE=Release
   -DBUILD_SHARED_LIBS=OFF
   -DBUILD_CXX_EXE=OFF

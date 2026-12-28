@@ -57,6 +57,11 @@ Single builds at the default weights, the 23 guns above 3,000 candidate edges, s
 
 Differences of this size are within the noise of the machine. The builds are the same.
 
+## HiGHS 1.16.1
+
+The build pinned since 2026-12-27 gives the right answer on the saved failing texts, eight seeds each, with the default `small_matrix_value` too
+(`highs-1.16.1.md`). The option and the gate stay.
+
 ## What this says about the proof
 
 Assumption A3 (`count-model.md` section 9.2) is that two agreeing solves are not wrong the same way. HiGHS broke it here on real requests. The option removes every case

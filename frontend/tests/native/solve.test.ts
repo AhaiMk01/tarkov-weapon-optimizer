@@ -2,7 +2,7 @@
 // bound / gap / node count, the solution-limit stop, the time-limit stop, logging and the typed options.
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { HighsOptionError, ModelReadError, NativeHighs } from '../../src/solver/native';
+import { COMMITTED_HIGHS_BUILD, HighsOptionError, ModelReadError, NativeHighs } from '../../src/solver/native';
 import {
   HIGHS_JS_README_LP, INFEASIBLE_LP, PRECISION_LP, PRECISION_X, PRECISION_Y, UNBOUNDED_LP, knapsackLp,
 } from './fixtures';
@@ -36,7 +36,7 @@ test('model status and primal status are reported with their HiGHS codes and nam
   assert.deepEqual(optimal.modelStatus, { code: 7, name: 'Optimal' });
   assert.deepEqual(optimal.primalSolutionStatus, { code: 2, name: 'Feasible' });
   assert.deepEqual(optimal.runStatus, { code: 0, name: 'Ok' });
-  assert.equal(optimal.highsVersion, '1.15.1');
+  assert.equal(optimal.highsVersion, COMMITTED_HIGHS_BUILD.highs.version);
 });
 
 test('infeasible: status 8, no primal solution, and every missing field says why', async () => {

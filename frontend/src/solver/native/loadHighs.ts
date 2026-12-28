@@ -113,10 +113,12 @@ async function fetchBytes(url: string): Promise<Uint8Array> {
   return new Uint8Array(await response.arrayBuffer());
 }
 
-async function readArtifactsBrowser(config: LoadHighsConfig): Promise<{ js: Uint8Array; wasm: Uint8Array }> {
+/** The hash is in the URL because the files keep their names: hosts let browsers cache them (the Docker image for a year), and a stale copy fails the check. */
+async function readArtifactsBrowser(config: LoadHighsConfig, expected: HighsBuildIdentity): Promise<{ js: Uint8Array; wasm: Uint8Array }> {
   const base = config.location ?? defaultBaseUrl;
   const dir = base.endsWith('/') ? base : `${base}/`;
-  const [js, wasm] = await Promise.all([fetchBytes(`${dir}highs.js`), config.wasmBytes ?? fetchBytes(`${dir}highs.wasm`)]);
+  const url = (name: 'highs.js' | 'highs.wasm'): string => `${dir}${name}?v=${expected.artifacts[name].sha256.slice(0, 16)}`;
+  const [js, wasm] = await Promise.all([fetchBytes(url('highs.js')), config.wasmBytes ?? fetchBytes(url('highs.wasm'))]);
   return { js, wasm };
 }
 
@@ -253,7 +255,7 @@ export async function loadHighs(config: LoadHighsConfig = {}): Promise<HighsRunt
     ({ js, wasm } = artifacts);
     nodeFileUrl = artifacts.jsUrl;
   } else {
-    ({ js, wasm } = await readArtifactsBrowser(config));
+    ({ js, wasm } = await readArtifactsBrowser(config, expected));
   }
 
   const [jsSha256, wasmSha256] = await Promise.all([sha256Hex(js), sha256Hex(wasm)]);

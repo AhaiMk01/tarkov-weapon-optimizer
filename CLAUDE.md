@@ -76,7 +76,7 @@ UI Component → api/client.ts → Web Worker (solver.worker.ts) → solver.ts �
 
 **API Client (`api/client.ts`):** All `getInfo`, `optimize`, `explore`, etc. communicate via `postMessage` to the Web Worker — not HTTP. Signatures stay stable so UI code does not depend on transport.
 
-**HiGHS WASM assets:** a pinned, reproducible HiGHS 1.15.1 build (`frontend/vendor/highs/README.md`); `public/highs.js` and `highs.wasm` are served from the site origin (`setHighsBaseUrl`) and SHA-checked by `src/solver/native/loadHighs.ts` against the committed manifest. There is no stock fallback.
+**HiGHS WASM assets:** a pinned, reproducible HiGHS 1.16.1 build (`frontend/vendor/highs/README.md`); `public/highs.js` and `highs.wasm` are served from the site origin (`setHighsBaseUrl`) and SHA-checked by `src/solver/native/loadHighs.ts` against the committed manifest. There is no stock fallback.
 
 **UI Stack:**
 - React 19 + TypeScript + Vite

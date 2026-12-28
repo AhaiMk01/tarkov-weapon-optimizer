@@ -38,9 +38,9 @@ import { GATE_OPTIONS, objectiveDirections, parseProjectionKey, seedOf, solveTex
 // ---------------------------------------------------------------------------------------------
 
 /**
- * HiGHS 1.15.1 with presolve OFF (the pinned native build the production Fast path uses) reported a FEASIBLE cut-enumeration model of the
+ * HiGHS 1.15.1 with presolve OFF (pinned until 2026-12-27) reported a FEASIBLE cut-enumeration model of the
  * research gates "Infeasible" (seed 1032 of the adversarial family; the same model plus a pin on a point it should contain is Optimal). A false
- * Infeasible is the known defect mode of this build (tests/physical/solverDefects/), so the gates never take an Infeasible from one setting:
+ * Infeasible is a known defect mode of HiGHS (tests/physical/solverDefects/), so the gates never take an Infeasible from one setting:
  * it is cross-checked under other settings and ANY feasible answer wins (a feasible point is decoded and validated by the oracle's validator,
  * so a false feasible cannot slip through).
  */

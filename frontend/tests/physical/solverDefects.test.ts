@@ -1,7 +1,7 @@
-// Small models on which HiGHS misbehaved, kept as a regression corpus for the pinned native build (ADR 0013 section 4B, Phase 2.3, HiGHS 1.15.1)
+// Small models on which HiGHS misbehaved, kept as a regression corpus for the pinned native build (ADR 0013 section 4B, Phase 2.3)
 // and as the evidence behind a choice of this phase: a weight node is written as rows, never as a tightened column bound. Four were found on the
-// RETIRED npm `highs` 1.8.0 WASM (wrong answers and aborts); a fifth, native_presolve_false_infeasible.lp, is a 6-row model the PINNED 1.15.1
-// still reports 'Infeasible' with presolve on although it is plainly feasible.
+// RETIRED npm `highs` 1.8.0 WASM (wrong answers and aborts); the others on HiGHS 1.15.1, the build
+// pinned until 2026-12-27. HiGHS 1.16.1 solves all of them (docs/stage3/highs-1.16.1.md).
 //
 // Each model has a truth that does not depend on any presolve:
 //   presolve_wrong_optimal.lp   emitted for random case seed 20261190 (reference/harness/lpFuzz.differential.ts). The oracle's exact maximum of
@@ -77,14 +77,14 @@ test('the model npm highs aborted on: the pinned build solves it to -6659.939357
   }
 });
 
-test('the PINNED build (HiGHS 1.15.1) still reports a feasible 6-row model Infeasible with presolve on; presolve off solves it', async t => {
+test('the 6-row model HiGHS 1.15.1 called Infeasible with presolve on is solved with presolve off, and with every option at its default', async () => {
   // x_3 or x_7 is installed (pin), so u_2 >= 1, one lot of 150 covers it, and price 5000 + 150 <= 5850: plainly feasible.
   const lp = model('native_presolve_false_infeasible.lp');
   const off = await native(lp, { presolve: 'off' });
   assert.equal(off.status, 'Optimal');
   assert.ok(off.values.x_3 + off.values.x_7 > 0.5 && off.values.price_axis <= 5850 + 1e-6);
   const on = (await getNativeHighs().solveStructured(lp)).modelStatus.name; // every option at its default: no tolerance of ours is involved
-  t.diagnostic(`all-default options, presolve on: ${on}${on === 'Infeasible' ? ' (wrong: the model is feasible)' : ''}`);
+  assert.equal(on, 'Optimal');
 });
 
 test('the Fast template model of random world 123 (fast_presolve_wrong_optimal.lp): presolve OFF finds the true optimum 335.35 and proves it; presolve ON may call a suboptimal point Optimal', async t => {
@@ -101,7 +101,7 @@ test('the Fast template model of random world 123 (fast_presolve_wrong_optimal.l
   t.diagnostic(`presolve on: ${on.modelStatus.name} ${on.objectiveValue}, dual bound ${on.mipDualBound}${wrong ? ' (wrong: the maximum is 335.35)' : ''}`);
 });
 
-test('uneven objective weights (dropped_cut_coefficient_wrong_optimal.lp): the production options find the cheaper of two builds with the same recoil, under every seed; at the default small_matrix_value HiGHS 1.15.1 calls the dearer one Optimal', async t => {
+test('uneven objective weights (dropped_cut_coefficient_wrong_optimal.lp): the production options find the cheaper of two builds with the same recoil, under every seed; at the default small_matrix_value HiGHS 1.15.1 called the dearer one Optimal', async t => {
   // Reduced from the AK-74M recoil request with Prevent Overswing (weights 1e-4 / 100 / 1e-2). Without n_103 (the overswing row excludes it) the best recoil modifier is
   // -0.02: n_2 with n_53 costs 25344 + 20880 = 46224, n_2 with n_52 costs 25344 + 31296 = 56640. So the maximum is 100 x 20 - 1e-5 x 46224 = 1999.53776.
   const lp = model('dropped_cut_coefficient_wrong_optimal.lp');
@@ -116,7 +116,7 @@ test('uneven objective weights (dropped_cut_coefficient_wrong_optimal.lp): the p
   t.diagnostic(`small_matrix_value 1e-9: ${old.modelStatus.name} ${old.objectiveValue}, dual bound ${old.mipDualBound}`);
 });
 
-test('the COUNT model node [1.5, 3] of TED world 2105 (count_presolve_off_wrong_optimal.lp): at the production integrality tolerance of 1e-7 (owner decision 5b) presolve off with the default seed returns the true optimum 100 with a dual bound of at least 100; at 1e-9 HiGHS 1.15.1 may report Optimal 93.6 with a dual bound of 93.6', async t => {
+test('the COUNT model node [1.5, 3] of TED world 2105 (count_presolve_off_wrong_optimal.lp): at the production integrality tolerance of 1e-7 (owner decision 5b) presolve off with the default seed returns the true optimum 100 with a dual bound of at least 100; at 1e-9 HiGHS 1.15.1 reported Optimal 93.6 with a dual bound of 93.6', async t => {
   // Seeded world `randomTedWorld(2105)`, weight node [1.5, 3], request weights 1 / 0 / 0, TrueErgo, equipment modifier +0.2. Three templates (t1: 22 ergonomics and two
   // slots, t3: 9, t2: 5). The physical build {t1, t1, t3, t3} (2.75 kg, raw ergonomics 87, x 1.2 = 104.4, clamped 100, no weight penalty below 3 kg) scores 100, and the
   // occurrence model of the same request returns it (tests/physical/countVsOccurrence.test.ts). The truth below does not depend on the defect: the model pinned to that
