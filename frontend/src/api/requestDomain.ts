@@ -9,13 +9,15 @@
  * Precise). `owned_items` is deliberately absent: there is no stash input in this phase, and an omitted list means zero stock (ADR 0008).
  *
  * `allow_repeated_parts` (the Advanced menu, Fast only) is NOT part of the domain: it is a model option of the Optimize and Explore requests
- * (`OptimizeExtras`, `ExploreExtras`), so toggling it never re-asks the floor, which is always Precise and ignores it.
+ * (`OptimizeExtras`, `ExploreExtras`), so toggling it never re-asks the floor, which is always Precise and ignores it. The time limit of the same menu
+ * is not part of it either: the floor keeps its own 30 s.
  *
- * Pure: type-only imports, no DOM, no worker.
+ * Pure: no DOM, no worker.
  */
 
 import type { ExploreRequest, GunsmithTask, MOAFloorRequest, OptimizeRequest } from './client';
 import type { PrecisionRequest, TraderLevels } from '../solver/types';
+import { DEFAULT_OPTIMIZE_TIME_LIMIT_MS } from '../solver/workerProtocol';
 
 /** The control state that defines the domain of a request. */
 export interface RequestDomainState {
@@ -77,6 +79,10 @@ export const floorRequestOf = (s: RequestDomainState): MOAFloorRequest => domain
 /** Identity of a floor request: equal keys mean the same question (the key drives when the floor is asked again). */
 export const floorRequestKey = (request: MOAFloorRequest, gameMode: string, lang: string): string => JSON.stringify([request, gameMode, lang]);
 
+/** The time limit as the request carries it. The default is not sent, so a player who never touched the setting sends the request as it always was. */
+const timeLimitOf = (sec: number | undefined): Pick<OptimizeRequest, 'time_limit_ms'> =>
+  (sec === undefined || sec * 1000 === DEFAULT_OPTIMIZE_TIME_LIMIT_MS ? {} : { time_limit_ms: sec * 1000 });
+
 export interface OptimizeExtras {
   ergoWeight: number;
   recoilWeight: number;
@@ -87,6 +93,8 @@ export interface OptimizeExtras {
   precision: PrecisionRequest;
   /** Fast only: allow several copies of one part (default false: one copy of each part). Precise ignores it. */
   allowRepeatedParts?: boolean;
+  /** How long the search may run, in seconds (default 60). */
+  timeLimitSec?: number;
 }
 
 /**
@@ -117,6 +125,7 @@ export function optimizeRequestOf(s: RequestDomainState, x: OptimizeExtras): Opt
     max_moa: x.maxMoa ?? undefined,
     precise_mode: x.precision,
     allow_repeated_parts: x.allowRepeatedParts || undefined,
+    ...timeLimitOf(x.timeLimitSec),
   };
 }
 
@@ -127,6 +136,8 @@ export interface ExploreExtras {
   precision: PrecisionRequest;
   /** Fast only: allow several copies of one part (default false: one copy of each part). Precise ignores it. */
   allowRepeatedParts?: boolean;
+  /** How long the search may run, in seconds (default 60). */
+  timeLimitSec?: number;
   /** A budget on the swept axis (set only when the axis is the one being limited): applied as `max_price`, `min_ergonomics` or `max_recoil_v`. */
   axisLimit: number | null;
 }
@@ -146,6 +157,7 @@ export function exploreRequestOf(s: RequestDomainState, x: ExploreExtras): Explo
     max_moa: x.maxMoa ?? undefined,
     precise_mode: x.precision,
     allow_repeated_parts: x.allowRepeatedParts || undefined,
+    ...timeLimitOf(x.timeLimitSec),
   };
 }
 
@@ -163,7 +175,7 @@ const GUNSMITH_WEIGHTS: Record<GunsmithGoal, Pick<OptimizeExtras, 'ergoWeight' |
  * Optimize tab (budget, filters, TrueErgo), which are not the task's. `allowRepeatedParts` is carried so every request of the app reads the one
  * setting; Precise ignores it.
  */
-export function gunsmithRequestOf(s: RequestDomainState, task: GunsmithTask, allowRepeatedParts: boolean, goal: GunsmithGoal = 'cheapest'): OptimizeRequest {
+export function gunsmithRequestOf(s: RequestDomainState, task: GunsmithTask, allowRepeatedParts: boolean, goal: GunsmithGoal = 'cheapest', timeLimitSec?: number): OptimizeRequest {
   return {
     weapon_id: task.weapon_id,
     ...objectiveOf({ ...GUNSMITH_WEIGHTS[goal], useTchebycheff: false }),
@@ -178,5 +190,6 @@ export function gunsmithRequestOf(s: RequestDomainState, task: GunsmithTask, all
     ...acquisitionRequestOf(s),
     precise_mode: true,
     allow_repeated_parts: allowRepeatedParts || undefined,
+    ...timeLimitOf(timeLimitSec),
   };
 }

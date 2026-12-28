@@ -27,7 +27,9 @@
     "title": "Avansat",
     "solver_precision": "Precizia solverului",
     "allow_repeated_parts": "Permite piese repetate",
-    "allow_repeated_parts_tooltip": "În modul Rapid, build-urile folosesc cel mult un exemplar din fiecare piesă, dacă opțiunea nu este activă. Precis permite întotdeauna piese repetate. Permiterea repetărilor poate găsi build-uri puțin mai bune la setări extreme și este puțin mai lentă."
+    "allow_repeated_parts_tooltip": "În modul Rapid, build-urile folosesc cel mult un exemplar din fiecare piesă, dacă opțiunea nu este activă. Precis permite întotdeauna piese repetate. Permiterea repetărilor poate găsi build-uri puțin mai bune la setări extreme și este puțin mai lentă.",
+    "time_limit": "Limita de timp",
+    "time_limit_tooltip": "Cât poate dura o căutare. Când expiră timpul, primești cel mai bun build găsit până atunci, dacă există unul. Mărește limita pentru arme mari și Analiză, micșoreaz-o pentru un răspuns rapid. În Analiză, fiecare armă primește acest timp. Se aplică și la Armurier."
   },
   "tabs": {
     "explore": "Analiză",
@@ -455,7 +457,7 @@
     "timeLimitReached": "Limita de timp a fost atinsă.",
     "nodeLimitReached": "Limita de noduri a fost atinsă.",
     "nativeSolutionLimitReached": "A fost atinsă limita de soluții a solverului.",
-    "advice_timeLimitReached": "Rulează din nou, relaxează o constrângere sau folosește modul Rapid pentru armele mari.",
+    "advice_timeLimitReached": "Mărește limita de timp din meniul Avansat, relaxează o constrângere sau folosește modul Rapid pentru armele mari.",
     "advice_nodeLimitReached": "Relaxează o constrângere sau folosește modul Rapid; era nevoie de o căutare mai amplă.",
     "advice_nativeSolutionLimitReached": "Rulează din nou pentru o căutare mai completă."
   },

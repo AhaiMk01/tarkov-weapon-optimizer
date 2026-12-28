@@ -27,7 +27,9 @@
     "title": "Avancé",
     "solver_precision": "Précision du solveur",
     "allow_repeated_parts": "Autoriser les pièces répétées",
-    "allow_repeated_parts_tooltip": "En mode Rapide, les builds utilisent au plus un exemplaire de chaque pièce, sauf si cette option est activée. Le mode Précis autorise toujours les pièces répétées. Les autoriser peut trouver des builds légèrement meilleurs avec des réglages extrêmes, mais c’est un peu plus lent."
+    "allow_repeated_parts_tooltip": "En mode Rapide, les builds utilisent au plus un exemplaire de chaque pièce, sauf si cette option est activée. Le mode Précis autorise toujours les pièces répétées. Les autoriser peut trouver des builds légèrement meilleurs avec des réglages extrêmes, mais c’est un peu plus lent.",
+    "time_limit": "Limite de temps",
+    "time_limit_tooltip": "Durée maximale d’une recherche. Une fois le temps écoulé, vous obtenez le meilleur build trouvé jusque-là, s’il y en a un. Augmentez-la pour les grandes armes et Explorer, réduisez-la pour une réponse rapide. Dans Explorer, chaque arme dispose de ce temps. S’applique aussi à Armurier."
   },
   "tabs": {
     "explore": "Explorer",
@@ -455,7 +457,7 @@
     "timeLimitReached": "Limite de temps atteinte.",
     "nodeLimitReached": "Limite de nœuds atteinte.",
     "nativeSolutionLimitReached": "La limite de solutions du solveur a été atteinte.",
-    "advice_timeLimitReached": "Relancez, assouplissez une contrainte ou utilisez le mode Rapide pour les grandes armes.",
+    "advice_timeLimitReached": "Augmentez la limite de temps dans Avancé, assouplissez une contrainte ou utilisez le mode Rapide pour les grandes armes.",
     "advice_nodeLimitReached": "Assouplissez une contrainte ou utilisez le mode Rapide ; une recherche plus vaste était nécessaire.",
     "advice_nativeSolutionLimitReached": "Relancez pour une recherche plus complète."
   },

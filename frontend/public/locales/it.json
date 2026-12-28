@@ -27,7 +27,9 @@
     "title": "Avanzate",
     "solver_precision": "Precisione del solutore",
     "allow_repeated_parts": "Consenti parti ripetute",
-    "allow_repeated_parts_tooltip": "In modalità Veloce, le build usano al massimo un esemplare di ogni parte, a meno che questa opzione non sia attiva. Preciso consente sempre parti ripetute. Consentire le ripetizioni può trovare build leggermente migliori con impostazioni estreme ed è un po' più lento."
+    "allow_repeated_parts_tooltip": "In modalità Veloce, le build usano al massimo un esemplare di ogni parte, a meno che questa opzione non sia attiva. Preciso consente sempre parti ripetute. Consentire le ripetizioni può trovare build leggermente migliori con impostazioni estreme ed è un po' più lento.",
+    "time_limit": "Limite di tempo",
+    "time_limit_tooltip": "Quanto può durare una ricerca. Allo scadere del tempo ottieni la build migliore trovata fino a quel momento, se ce n'è una. Aumentalo per le armi grandi e per Esplora, riducilo per una risposta rapida. In Esplora ogni arma ha questo tempo. Vale anche per Armaiolo."
   },
   "tabs": {
     "explore": "Esplora",
@@ -455,7 +457,7 @@
     "timeLimitReached": "Limite di tempo raggiunto.",
     "nodeLimitReached": "Limite di nodi raggiunto.",
     "nativeSolutionLimitReached": "È stato raggiunto il limite di soluzioni del solver.",
-    "advice_timeLimitReached": "Riesegui, allenta un vincolo o usa la modalità Rapido per le armi grandi.",
+    "advice_timeLimitReached": "Aumenta il limite di tempo in Avanzate, allenta un vincolo o usa la modalità Veloce per le armi grandi.",
     "advice_nodeLimitReached": "Allenta un vincolo o usa la modalità Rapido; serviva una ricerca più ampia.",
     "advice_nativeSolutionLimitReached": "Riesegui per una ricerca più completa."
   },

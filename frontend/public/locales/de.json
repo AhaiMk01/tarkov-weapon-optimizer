@@ -27,7 +27,9 @@
     "title": "Erweitert",
     "solver_precision": "Lösungsgenauigkeit",
     "allow_repeated_parts": "Wiederholte Teile erlauben",
-    "allow_repeated_parts_tooltip": "Im Modus Schnell verwenden Builds jedes Teil höchstens einmal, außer diese Option ist an. Präzise erlaubt wiederholte Teile immer. Mit Wiederholungen findet man bei extremen Einstellungen manchmal etwas bessere Builds, die Suche dauert aber etwas länger."
+    "allow_repeated_parts_tooltip": "Im Modus Schnell verwenden Builds jedes Teil höchstens einmal, außer diese Option ist an. Präzise erlaubt wiederholte Teile immer. Mit Wiederholungen findet man bei extremen Einstellungen manchmal etwas bessere Builds, die Suche dauert aber etwas länger.",
+    "time_limit": "Zeitlimit",
+    "time_limit_tooltip": "Wie lange eine Suche laufen darf. Danach bekommst du den besten bis dahin gefundenen Build, falls es einen gibt. Erhöhe das Limit für große Waffen und Erkunden, senke es für eine schnelle Antwort. Bei Erkunden bekommt jede Waffe so viel Zeit. Gilt auch für Gunsmith."
   },
   "tabs": {
     "explore": "Erkunden",
@@ -455,7 +457,7 @@
     "timeLimitReached": "Zeitlimit erreicht.",
     "nodeLimitReached": "Knotenlimit erreicht.",
     "nativeSolutionLimitReached": "Das Lösungslimit des Solvers wurde erreicht.",
-    "advice_timeLimitReached": "Erneut ausführen, eine Einschränkung lockern oder bei großen Waffen den Schnellmodus nutzen.",
+    "advice_timeLimitReached": "Das Zeitlimit unter „Erweitert“ erhöhen, eine Einschränkung lockern oder bei großen Waffen den Schnellmodus nutzen.",
     "advice_nodeLimitReached": "Eine Einschränkung lockern oder den Schnellmodus nutzen; es wäre eine größere Suche nötig gewesen.",
     "advice_nativeSolutionLimitReached": "Erneut ausführen für eine gründlichere Suche."
   },

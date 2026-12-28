@@ -8,19 +8,31 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import type { ExploreResponse, OptimizeResponse } from '../../src/api/client';
 import {
-  ADVANCED_DEFAULTS, ALLOW_REPEATED_PARTS_STORAGE_KEY, isAdvancedDefault, readAllowRepeatedParts, repeatedPartsApply,
+  ADVANCED_DEFAULTS, ALLOW_REPEATED_PARTS_STORAGE_KEY, isAdvancedDefault, readAllowRepeatedParts, readTimeLimitSec, repeatedPartsApply, TIME_LIMIT_CHOICES_SEC,
+  TIME_LIMIT_STORAGE_KEY,
 } from '../../src/components/common/advancedDefaults';
 import { resultViewOf } from '../../src/components/common/resultView';
 import { runSingleCopy } from '../../src/components/explore/exploreView';
 import type { ExploreWeaponRun } from '../../src/components/explore/exploreView';
 
-test('the menu defaults: Auto, repeated parts off, Sweet Spot off', () => {
-  assert.deepEqual(ADVANCED_DEFAULTS, { solverPrecision: 'auto', allowRepeatedParts: false, useTchebycheff: false });
-  assert.equal(isAdvancedDefault({ solverPrecision: 'auto', allowRepeatedParts: false, useTchebycheff: false }), true);
-  assert.equal(isAdvancedDefault({ solverPrecision: 'auto', allowRepeatedParts: false }), true, 'a panel without Sweet Spot (Explore) has nothing to differ');
-  assert.equal(isAdvancedDefault({ solverPrecision: 'fast', allowRepeatedParts: false }), false);
-  assert.equal(isAdvancedDefault({ solverPrecision: 'auto', allowRepeatedParts: true }), false);
-  assert.equal(isAdvancedDefault({ solverPrecision: 'auto', allowRepeatedParts: false, useTchebycheff: true }), false);
+test('the menu defaults: Auto, repeated parts off, 60 seconds, Sweet Spot off', () => {
+  const atDefaults = { solverPrecision: 'auto', allowRepeatedParts: false, timeLimitSec: 60 } as const;
+  assert.deepEqual(ADVANCED_DEFAULTS, { ...atDefaults, useTchebycheff: false });
+  assert.equal(isAdvancedDefault({ ...atDefaults, useTchebycheff: false }), true);
+  assert.equal(isAdvancedDefault(atDefaults), true, 'a panel without Sweet Spot (Explore) has nothing to differ');
+  assert.equal(isAdvancedDefault({ ...atDefaults, solverPrecision: 'fast' }), false);
+  assert.equal(isAdvancedDefault({ ...atDefaults, allowRepeatedParts: true }), false);
+  assert.equal(isAdvancedDefault({ ...atDefaults, timeLimitSec: 300 }), false);
+  assert.equal(isAdvancedDefault({ ...atDefaults, useTchebycheff: true }), false);
+});
+
+test('the stored time limit: each offered choice survives a reload, everything else is the 60 second default', () => {
+  assert.equal(TIME_LIMIT_STORAGE_KEY, 'timeLimitSec');
+  assert.deepEqual(TIME_LIMIT_CHOICES_SEC, [15, 30, 60, 120, 300]);
+  for (const sec of TIME_LIMIT_CHOICES_SEC) assert.equal(readTimeLimitSec(String(sec)), sec);
+  for (const stored of [null, undefined, '', ' ', '0', '-15', '14', '45', '301', '999999', '1e9', 'Infinity', 'NaN', 'null', '15s', '015', '30.0', '{"a":1}']) {
+    assert.equal(readTimeLimitSec(stored), 60, String(stored));
+  }
 });
 
 test('the stored repeated-parts choice: only the exact string true turns it on, everything else is the default (off)', () => {
@@ -83,6 +95,7 @@ const lookup = (tree: Tree, dotted: string): unknown => dotted.split('.').reduce
 
 const MENU_KEYS = [
   'advanced.title', 'advanced.solver_precision', 'advanced.allow_repeated_parts', 'advanced.allow_repeated_parts_tooltip',
+  'advanced.time_limit', 'advanced.time_limit_tooltip',
   'results.one_copy_per_part', 'results.one_copy_per_part_tooltip', 'sidebar.auto', 'sidebar.fast', 'sidebar.precise', 'sidebar.solver_precision_tooltip',
   'optimize.tchebycheff', 'optimize.tchebycheff_tooltip', 'ui.on', 'ui.off', 'ui.reset',
 ];
@@ -91,6 +104,14 @@ test('every string the Advanced menu and the one-copy note ask for exists in all
   for (const lang of LANGUAGES) {
     const tree = locale(lang);
     for (const key of MENU_KEYS) assert.ok(typeof lookup(tree, key) === 'string' && (lookup(tree, key) as string).trim() !== '', `${lang} ${key}`);
+  }
+});
+
+test('a search that ran out of time points to the setting by the names the menu shows, in every language', () => {
+  for (const lang of LANGUAGES) {
+    const tree = locale(lang);
+    const advice = (lookup(tree, 'reasons.advice_timeLimitReached') as string).toLowerCase();
+    for (const key of ['advanced.title', 'advanced.time_limit']) assert.ok(advice.includes((lookup(tree, key) as string).toLowerCase()), `${lang} ${key}: ${advice}`);
   }
 });
 

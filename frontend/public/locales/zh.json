@@ -27,7 +27,9 @@
     "title": "高级",
     "solver_precision": "求解精度",
     "allow_repeated_parts": "允许重复配件",
-    "allow_repeated_parts_tooltip": "快速模式下，除非开启此项，否则每种配件最多只用一件。精确模式始终允许重复配件。允许重复在极端设置下可能找到略好的配装，但会稍慢。"
+    "allow_repeated_parts_tooltip": "快速模式下，除非开启此项，否则每种配件最多只用一件。精确模式始终允许重复配件。允许重复在极端设置下可能找到略好的配装，但会稍慢。",
+    "time_limit": "时间上限",
+    "time_limit_tooltip": "单次搜索最多运行多久。时间到了会给出目前找到的最好配装（如果有）。大型武器和属性权衡可以调高，想快点出结果就调低。在属性权衡中，每把武器单独计时。枪匠任务也使用此设置。"
   },
   "tabs": {
     "explore": "属性权衡",
@@ -455,7 +457,7 @@
     "timeLimitReached": "已达到时间限制。",
     "nodeLimitReached": "已达到节点数限制。",
     "nativeSolutionLimitReached": "已达到求解器的解数量上限。",
-    "advice_timeLimitReached": "可以重新运行、放宽某项限制，或对大型武器使用快速模式。",
+    "advice_timeLimitReached": "可以在「高级」中调高时间上限、放宽某项限制，或对大型武器使用快速模式。",
     "advice_nodeLimitReached": "请放宽某项限制或使用快速模式；这个问题需要更大的搜索量。",
     "advice_nativeSolutionLimitReached": "可以重新运行，让搜索更充分。"
   },

@@ -12,7 +12,7 @@ import { ResponsiveLayout } from './layouts/ResponsiveLayout'
 import { shoppingListLines } from './components/common/shoppingList'
 import { useRequestController } from './components/common/useRequestController'
 import { authorityOf, qualifierKey } from './components/common/resultView'
-import { ALLOW_REPEATED_PARTS_STORAGE_KEY, readAllowRepeatedParts } from './components/common/advancedDefaults'
+import { ALLOW_REPEATED_PARTS_STORAGE_KEY, readAllowRepeatedParts, readTimeLimitSec, TIME_LIMIT_STORAGE_KEY } from './components/common/advancedDefaults'
 import { moaSliderRange } from './components/common/floorView'
 import type { ExploreTradeoff } from './runs/runState'
 import { createRunLifecycle } from './runs/runLifecycle'
@@ -286,6 +286,8 @@ function AppContent({
   })
   /** Advanced menu, Fast only: allow several copies of one part (default off: one copy of each part). Precise ignores it. */
   const [allowRepeatedParts, setAllowRepeatedParts] = useState<boolean>(() => readAllowRepeatedParts(localStorage.getItem(ALLOW_REPEATED_PARTS_STORAGE_KEY)))
+  /** Advanced menu: how long one Optimize, Explore (per weapon) or Gunsmith search may run. */
+  const [timeLimitSec, setTimeLimitSec] = useState(() => readTimeLimitSec(localStorage.getItem(TIME_LIMIT_STORAGE_KEY)))
   const [traderLevels, setTraderLevels] = useState(initialLevelConfig.traderLevels)
   const [activeTab, setActiveTab] = useState<string>('optimize')
   const [viewMode, setViewMode] = useState<'detailed' | 'compact' | 'table'>(() => {
@@ -362,6 +364,7 @@ function AppContent({
   useEffect(() => { localStorage.setItem('manifestTreeView', String(treeView)) }, [treeView])
   useEffect(() => { localStorage.setItem('solverPrecision', solverPrecision) }, [solverPrecision])
   useEffect(() => { localStorage.setItem(ALLOW_REPEATED_PARTS_STORAGE_KEY, String(allowRepeatedParts)) }, [allowRepeatedParts])
+  useEffect(() => { localStorage.setItem(TIME_LIMIT_STORAGE_KEY, String(timeLimitSec)) }, [timeLimitSec])
   useEffect(() => { localStorage.setItem('gunsmithGoal', gunsmithGoal) }, [gunsmithGoal])
   useEffect(() => { localStorage.setItem('useExactMOAFloor', String(useExactMOAFloor)) }, [useExactMOAFloor])
   useEffect(() => { localStorage.setItem('useTrueErgo', String(useTrueErgo)); localStorage.removeItem('useEvoErgo') }, [useTrueErgo])
@@ -613,6 +616,7 @@ function AppContent({
       maxMoa: useMOA ? effectiveMaxMOA : null,
       precision: solverPrecision,
       allowRepeatedParts,
+      timeLimitSec,
     }), gameMode, () => i18n.language || 'en')
   }
 
@@ -652,6 +656,7 @@ function AppContent({
         maxMoa: useMOA ? effectiveMaxMOA : null,
         precision: solverPrecision,
         allowRepeatedParts,
+        timeLimitSec,
         axisLimit: useExploreBudget ? exploreBudgetValue : null,
       }),
       gameMode,
@@ -661,7 +666,7 @@ function AppContent({
 
   const handleGunsmithOptimize = () => {
     if (!selectedTask) return
-    void runs.run('gunsmith', () => gunsmithRequestOf(domainState, selectedTask, allowRepeatedParts, gunsmithGoal), gameMode, () => i18n.language || 'en')
+    void runs.run('gunsmith', () => gunsmithRequestOf(domainState, selectedTask, allowRepeatedParts, gunsmithGoal, timeLimitSec), gameMode, () => i18n.language || 'en')
   }
 
   // Required and banned are one tri-state per part, so each toggle also clears
@@ -791,6 +796,8 @@ function AppContent({
     onSolverPrecisionChange: setSolverPrecision,
     allowRepeatedParts,
     onAllowRepeatedPartsChange: setAllowRepeatedParts,
+    timeLimitSec,
+    onTimeLimitSecChange: setTimeLimitSec,
   }
 
   const tabItems = [

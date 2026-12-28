@@ -27,7 +27,9 @@
     "title": "Pokročilé",
     "solver_precision": "Presnosť riešiča",
     "allow_repeated_parts": "Povoliť opakované diely",
-    "allow_repeated_parts_tooltip": "V režime Rýchle použije zostava každý diel najviac raz, ak túto voľbu nezapnete. Presné opakované diely povoľuje vždy. Povolenie opakovania môže pri extrémnom nastavení nájsť o niečo lepšie zostavy a je o niečo pomalšie."
+    "allow_repeated_parts_tooltip": "V režime Rýchle použije zostava každý diel najviac raz, ak túto voľbu nezapnete. Presné opakované diely povoľuje vždy. Povolenie opakovania môže pri extrémnom nastavení nájsť o niečo lepšie zostavy a je o niečo pomalšie.",
+    "time_limit": "Časový limit",
+    "time_limit_tooltip": "Ako dlho smie bežať jedno hľadanie. Po uplynutí času dostanete najlepšiu doteraz nájdenú zostavu, ak nejaká je. Pre veľké zbrane a Analýzu limit zvýšte, pre rýchlu odpoveď ho znížte. V Analýze má každá zbraň vlastný čas. Platí aj pre Gunsmith."
   },
   "tabs": {
     "explore": "Analýza",
@@ -455,7 +457,7 @@
     "timeLimitReached": "Dosiahnutý časový limit.",
     "nodeLimitReached": "Dosiahnutý limit uzlov.",
     "nativeSolutionLimitReached": "Dosiahnutý limit riešení riešiča.",
-    "advice_timeLimitReached": "Spustite znova, uvoľnite obmedzenie alebo pri veľkých zbraniach použite režim Rýchle.",
+    "advice_timeLimitReached": "Zvýšte časový limit v ponuke Pokročilé, uvoľnite obmedzenie alebo pri veľkých zbraniach použite režim Rýchle.",
     "advice_nodeLimitReached": "Uvoľnite obmedzenie alebo použite režim Rýchle; bolo potrebné väčšie hľadanie.",
     "advice_nativeSolutionLimitReached": "Spustite znova pre dôkladnejšie hľadanie."
   },

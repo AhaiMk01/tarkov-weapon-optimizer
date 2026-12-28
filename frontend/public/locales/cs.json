@@ -27,7 +27,9 @@
     "title": "Pokročilé",
     "solver_precision": "Přesnost řešiče",
     "allow_repeated_parts": "Povolit opakované díly",
-    "allow_repeated_parts_tooltip": "V režimu Rychlé použije sestava každý díl nejvýše jednou, pokud tuto volbu nezapnete. Přesné opakované díly povoluje vždy. Povolení opakování může při extrémním nastavení najít o něco lepší sestavy a je o něco pomalejší."
+    "allow_repeated_parts_tooltip": "V režimu Rychlé použije sestava každý díl nejvýše jednou, pokud tuto volbu nezapnete. Přesné opakované díly povoluje vždy. Povolení opakování může při extrémním nastavení najít o něco lepší sestavy a je o něco pomalejší.",
+    "time_limit": "Časový limit",
+    "time_limit_tooltip": "Jak dlouho smí běžet jedno hledání. Po uplynutí času dostanete nejlepší dosud nalezenou sestavu, pokud nějaká je. Pro velké zbraně a Analýzu limit zvyšte, pro rychlou odpověď ho snižte. V Analýze má každá zbraň vlastní čas. Platí i pro Gunsmith."
   },
   "tabs": {
     "explore": "Analýza",
@@ -455,7 +457,7 @@
     "timeLimitReached": "Dosažen časový limit.",
     "nodeLimitReached": "Dosažen limit uzlů.",
     "nativeSolutionLimitReached": "Dosažen limit řešení řešiče.",
-    "advice_timeLimitReached": "Spusťte znovu, uvolněte omezení nebo u velkých zbraní použijte režim Rychlé.",
+    "advice_timeLimitReached": "Zvyšte časový limit v nabídce Pokročilé, uvolněte omezení nebo u velkých zbraní použijte režim Rychlé.",
     "advice_nodeLimitReached": "Uvolněte omezení nebo použijte režim Rychlé; bylo potřeba větší hledání.",
     "advice_nativeSolutionLimitReached": "Spusťte znovu pro důkladnější hledání."
   },

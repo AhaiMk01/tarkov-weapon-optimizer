@@ -27,7 +27,9 @@
     "title": "Speciális",
     "solver_precision": "Megoldó pontossága",
     "allow_repeated_parts": "Ismételt alkatrészek engedélyezése",
-    "allow_repeated_parts_tooltip": "Gyors módban egy buildben minden alkatrészből legfeljebb egy kerül, hacsak ez nincs bekapcsolva. A Pontos mód mindig engedi az ismételt alkatrészeket. Az ismétlés szélsőséges beállításoknál kicsit jobb buildet találhat, de kissé lassabb."
+    "allow_repeated_parts_tooltip": "Gyors módban egy buildben minden alkatrészből legfeljebb egy kerül, hacsak ez nincs bekapcsolva. A Pontos mód mindig engedi az ismételt alkatrészeket. Az ismétlés szélsőséges beállításoknál kicsit jobb buildet találhat, de kissé lassabb.",
+    "time_limit": "Időkorlát",
+    "time_limit_tooltip": "Meddig futhat egy keresés. Ha lejár az idő, az addig talált legjobb buildet kapod, ha van ilyen. Nagy fegyverekhez és az Elemzéshez növeld, gyors válaszhoz csökkentsd. Az Elemzésben minden fegyver ennyi időt kap. A Fegyverkovácsra is érvényes."
   },
   "tabs": {
     "explore": "Elemzés",
@@ -455,7 +457,7 @@
     "timeLimitReached": "Elérte az időkorlátot.",
     "nodeLimitReached": "Elérte a csomópontkorlátot.",
     "nativeSolutionLimitReached": "Elérte a megoldó megoldáskorlátját.",
-    "advice_timeLimitReached": "Futtasd újra, lazíts egy korlátozáson, vagy nagy fegyvereknél használd a Gyors módot.",
+    "advice_timeLimitReached": "Növeld az időkorlátot a Speciális menüben, lazíts egy korlátozáson, vagy nagy fegyvereknél használd a Gyors módot.",
     "advice_nodeLimitReached": "Lazíts egy korlátozáson, vagy használd a Gyors módot; nagyobb keresésre lett volna szükség.",
     "advice_nativeSolutionLimitReached": "Futtasd újra egy alaposabb kereséshez."
   },

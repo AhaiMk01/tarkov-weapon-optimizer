@@ -27,7 +27,9 @@
     "title": "Gelişmiş",
     "solver_precision": "Çözücü hassasiyeti",
     "allow_repeated_parts": "Tekrarlanan parçalara izin ver",
-    "allow_repeated_parts_tooltip": "Hızlı modda, bu açık olmadıkça build'ler her parçadan en fazla bir tane kullanır. Hassas mod tekrarlanan parçalara her zaman izin verir. Tekrara izin vermek uç ayarlarda biraz daha iyi build'ler bulabilir ve biraz daha yavaştır."
+    "allow_repeated_parts_tooltip": "Hızlı modda, bu açık olmadıkça build'ler her parçadan en fazla bir tane kullanır. Hassas mod tekrarlanan parçalara her zaman izin verir. Tekrara izin vermek uç ayarlarda biraz daha iyi build'ler bulabilir ve biraz daha yavaştır.",
+    "time_limit": "Süre sınırı",
+    "time_limit_tooltip": "Bir aramanın ne kadar sürebileceği. Süre dolunca, varsa o ana kadar bulunan en iyi build gösterilir. Büyük silahlar ve Analiz için artırın, hızlı bir yanıt için azaltın. Analiz'de her silaha bu kadar süre verilir. Silah Ustası için de geçerlidir."
   },
   "tabs": {
     "explore": "Analiz",
@@ -455,7 +457,7 @@
     "timeLimitReached": "Süre sınırına ulaşıldı.",
     "nodeLimitReached": "Düğüm sınırına ulaşıldı.",
     "nativeSolutionLimitReached": "Çözücünün çözüm sınırına ulaşıldı.",
-    "advice_timeLimitReached": "Tekrar çalıştırın, bir kısıtlamayı gevşetin veya büyük silahlar için Hızlı modu kullanın.",
+    "advice_timeLimitReached": "Gelişmiş menüsünden süre sınırını artırın, bir kısıtlamayı gevşetin veya büyük silahlar için Hızlı modu kullanın.",
     "advice_nodeLimitReached": "Bir kısıtlamayı gevşetin veya Hızlı modu kullanın; daha büyük bir arama gerekiyordu.",
     "advice_nativeSolutionLimitReached": "Daha kapsamlı bir arama için tekrar çalıştırın."
   },

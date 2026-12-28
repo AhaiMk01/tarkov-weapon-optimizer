@@ -3,6 +3,7 @@ import { WeightAdjuster } from '../common/WeightAdjuster'
 import { ModFilter } from '../common/ModFilter'
 import { LevelConfig } from '../common/LevelConfig'
 import { AdvancedOptions } from '../common/AdvancedOptions'
+import type { TimeLimitSec } from '../common/advancedDefaults'
 import type { Gun, ModInfo, ModCompatibility, ModCategoryOption, PrecisionRequest } from '../../api/client'
 import type { TraderLevels } from '../../solver/types'
 import type { FloorState } from '../../runs/runState'
@@ -24,6 +25,8 @@ interface OptimizePanelProps {
   onSolverPrecisionChange: (v: PrecisionRequest) => void
   allowRepeatedParts: boolean
   onAllowRepeatedPartsChange: (v: boolean) => void
+  timeLimitSec: TimeLimitSec
+  onTimeLimitSecChange: (v: TimeLimitSec) => void
   useBudget: boolean
   onUseBudgetChange: (v: boolean) => void
   maxPrice: number
@@ -159,6 +162,8 @@ export function OptimizePanel(props: OptimizePanelProps) {
         onSolverPrecisionChange={props.onSolverPrecisionChange}
         allowRepeatedParts={props.allowRepeatedParts}
         onAllowRepeatedPartsChange={props.onAllowRepeatedPartsChange}
+        timeLimitSec={props.timeLimitSec}
+        onTimeLimitSecChange={props.onTimeLimitSecChange}
         useTchebycheff={props.useTchebycheff}
         onUseTchebycheffChange={props.onUseTchebycheffChange}
       />
