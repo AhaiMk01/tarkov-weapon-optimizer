@@ -19,20 +19,23 @@ function assertSame(got: Record<string, unknown>, expected: Record<string, unkno
 }
 
 /**
- * The golden runtime entries with the two deliberate changes made to the Explore steps since the capture. The golden file itself stays as captured.
+ * The golden runtime entries with the three deliberate changes made to the Explore targets since the capture. The golden file itself stays as captured.
  * 1. A step's constraint is its grid value loosened by 1e-9, so a build that equals the grid value up to rounding is not rejected.
  * 2. A grid value that equals the end of the range (recoil 90 here) up to rounding is not a step: the endpoint already solved it.
+ * 3. The axis a curve ignores has weight 1e-8 on every target, endpoints included, instead of 1e-4, so it only decides ties (docs/stage3/explore-endpoint-weights.md).
  */
 function withSweepChanges(runtime: PinGolden['runtime']): PinGolden['runtime'] {
   const SLACK = 1e-9;
   const isEnd = (recoil: number): boolean => Math.abs(recoil - 90) < SLACK;
+  const IGNORED_WEIGHT: Record<string, object> = { price: { priceWeight: 1e-8 }, recoil: { recoilWeight: 1e-8 }, ergo: { ergoWeight: 1e-8 } };
   return Object.fromEntries(Object.entries(runtime).map(([name, entries]) => {
     const [, axis] = / \| explore steps (\w+) /.exec(name) ?? [];
     if (axis) {
       const [endpoints, steps] = [entries.slice(0, 2), entries.slice(2) as { minErgonomics: number; maxRecoilV: number }[]];
-      return [name, [...endpoints, ...(axis === 'ergo'
+      const targets = [...endpoints, ...(axis === 'ergo'
         ? steps.filter(s => !isEnd(s.maxRecoilV)).map(s => ({ ...s, maxRecoilV: s.maxRecoilV + SLACK }))
-        : steps.map(s => ({ ...s, minErgonomics: s.minErgonomics - SLACK })))]];
+        : steps.map(s => ({ ...s, minErgonomics: s.minErgonomics - SLACK })))];
+      return [name, targets.map(t => ({ ...(t as object), ...IGNORED_WEIGHT[axis] }))];
     }
     if (name.includes(' | explore schedule ergo ')) {
       const [run] = entries as { sweep_schedule: { target_index: number; target_value: number }[]; outcomes: string }[];

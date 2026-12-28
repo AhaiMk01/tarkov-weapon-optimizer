@@ -89,7 +89,7 @@ import { PhysicalModelError } from './errors';
 import { appendCuts, type DecisionColumn, type IntegerNoGood } from './fastCut';
 import { LpWriter, mergeTerms, type RowSense } from './lpText';
 import { countName, edgeName, groupedSlotsOf, type GroupedSlots } from './groupedSlots';
-import { iAdd, iScale, nextUp, sumEnclosure, type Interval } from './numeric';
+import { iAdd, iScale, nextDown, nextUp, sumEnclosure, type Interval } from './numeric';
 import {
   EMPTY_MODEL_PROOF, chooseAxisScale, differenceEnclosure, gearEnclosure, gearFactor, moaFallbackRow, moaReplacementRow, paddedRhs, planObjective, ratEnclosure, rowProof,
   tchebycheffCoefficients,
@@ -1295,11 +1295,30 @@ class FastSpecializer {
       coefficients.push({ column, value, formula });
       return iScale(value, axis);
     };
+    /**
+     * The column that carries an axis in the objective rows: the axis itself, or `axis / 2^k` when HiGHS cannot resolve its smallest coefficient. The
+     * coefficient on the scaled column is `c 2^k`, so the score and its tolerance stay in the original frame.
+     */
+    const readThrough = (axis: 'ergo_axis' | 'rec_axis' | 'price_axis', scaled: string, values: number[], range: Interval): { column: string; scale: number; range: Interval } => {
+      const smallest = Math.min(...values.map(Math.abs).filter(v => v > 0));
+      const scale = smallest <= HIGHS_SMALL_MATRIX_VALUE ? chooseAxisScale(axis, values).factor : 1;
+      if (scale === 1) return { column: axis, scale, range };
+      // Round an endpoint outward if the division underflows.
+      const lo = range.lo / scale, hi = range.hi / scale;
+      const outward = { lo: lo * scale > range.lo ? nextDown(lo) : lo, hi: hi * scale < range.hi ? nextUp(hi) : hi };
+      this.declareAux(scaled, outward.lo, outward.hi);
+      this.emit(`${scaled}_def`, [[axis, 1], [scaled, -scale]], '=', 0, `scaled ${axis}`);
+      return { column: scaled, scale, range: outward };
+    };
     if (!req.tchebycheff) {
-      // score = (e / 10) fE - r fR - (p / 1000) fP
-      objective = add('ergo_axis', e / ERGO_SCALE, 'e / ERGO_SCALE', ranges.ergoAxis);
-      objective = iAdd(objective, add('rec_axis', -r, '-r', ranges.recAxis));
-      objective = iAdd(objective, add('price_axis', -(p / RECOIL_SCALE), '-p / SCALE', ranges.priceAxis));
+      // score = (e / 10) fE - r fR - (p / 1000) fP. Explore gives the axis its curve ignores a weight of 1e-8.
+      const price = -(p / RECOIL_SCALE);
+      const ergoAxis = readThrough('ergo_axis', 'ergo_n', [e / ERGO_SCALE], ranges.ergoAxis);
+      const recAxis = readThrough('rec_axis', 'rec_n', [-r], ranges.recAxis);
+      const priceAxis = readThrough('price_axis', 'price_n', [price], ranges.priceAxis);
+      objective = add(ergoAxis.column, (e / ERGO_SCALE) * ergoAxis.scale, 'e / ERGO_SCALE', ergoAxis.range);
+      objective = iAdd(objective, add(recAxis.column, -r * recAxis.scale, '-r', recAxis.range));
+      objective = iAdd(objective, add(priceAxis.column, price * priceAxis.scale, '-p / SCALE', priceAxis.range));
     } else {
       const { zE, nadE, zR, nadR, zP, nadP } = req.tchebycheff;
       const sum = e + r + p || 1;
@@ -1309,17 +1328,7 @@ class FastSpecializer {
       // A filtered price term makes the native upper bound optimistic even at an exact weight.
       // Express both price coefficients in the same scaled units, keeping the score and its tolerance in the original frame.
       const augmentedPrice = AUGMENTATION * cp;
-      const scale = augmentedPrice > 0 && augmentedPrice <= HIGHS_SMALL_MATRIX_VALUE
-        ? chooseAxisScale('price_axis', [augmentedPrice, cp]).factor : 1;
-      const priceColumn = scale === 1 ? 'price_axis' : 'price_n';
-      let priceRange = ranges.priceAxis;
-      if (scale !== 1) {
-        // Spend is nonnegative. Round the upper endpoint outward if division underflows.
-        const hi = priceRange.hi / scale;
-        priceRange = { lo: 0, hi: hi * scale < priceRange.hi ? nextUp(hi) : hi };
-        this.declareAux(priceColumn, priceRange.lo, priceRange.hi);
-        this.emit('price_n_def', [['price_axis', 1], [priceColumn, -scale]], '=', 0, 'scaled price');
-      }
+      const { column: priceColumn, scale, range: priceRange } = readThrough('price_axis', 'price_n', [augmentedPrice, cp], ranges.priceAxis);
       const active: ('e' | 'r' | 'p')[] = [];
       if (e > 0) active.push('e');
       if (r > 0) active.push('r');
