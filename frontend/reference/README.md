@@ -63,7 +63,7 @@ independence guard do not need them; `source/` and `bridge/` do. Restore the pin
 1. **Restore the archived bytes** into `frontend/reference/source/raw/`. The files must match the manifest
    exactly; `pins.ts` verifies length and SHA-256 before it reads anything. This is the way to reproduce the
    recorded evidence. The current capture is archived locally (independent disk, not offsite) as
-   `E:/tarkov-planning-evidence/raw-jsonapi-regular-20261004-manifest-79953f6cd30f.tar.gz`
+   `raw-jsonapi-regular-20261004-manifest-79953f6cd30f.tar.gz`
    (SHA-256 `3fbb82c517ea0fa69a77874887894d7790ba4e7348215afd18a1bd9b5e50495d`); extract it with
    `tar -C frontend/reference/source/raw -xzf <archive>`.
 2. **Re-pin** with `npx tsx reference/source/pin_raw_sources.ts --force`. This fetches the live API again, so the
