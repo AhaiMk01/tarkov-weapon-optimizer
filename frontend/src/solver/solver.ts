@@ -25,7 +25,8 @@
  */
 
 import type { OptimizeResponse, OptimizationMetadata, FinalStats } from '../api/client';
-import type { SolveParams, IdealPoint, ModelQualification, MoaQualification, PhysicalCertificate, PrecisionRequest, PrecisionResolved, SolveStatus } from './types';
+import { certificationOf } from './types';
+import type { FrontierFallback, SolveParams, IdealPoint, ModelQualification, MoaQualification, PhysicalCertificate, PrecisionRequest, PrecisionResolved, SolveStatus } from './types';
 export type { SolveParams, IdealPoint } from './types';
 import type { ObjectiveAxes } from './trueErgo';
 import { canonicalizeTraderLevels } from './domainFields';
@@ -35,6 +36,9 @@ import { withDeadline } from './requestGuard';
 import { fixedGuard, guardStop } from './runtimeGuard';
 import type { RuntimeGuard } from './runtimeGuard';
 import { setHighsBaseUrl } from './native';
+import { ratToNumber } from './physical/exact';
+import { FrontierAttempt, FrontierUnavailable } from './physical/frontier/attempt';
+import type { ClosureAnswer } from './physical/frontier/attempt';
 import { axesOfStats } from './physical/objective';
 import { inspectOwnedItems } from './physical/ownedItems';
 import { classifyOptimize, isMoaDependent, observationsOfReason } from './physical/outcome';
@@ -228,7 +232,8 @@ async function solveEndpoint(base: SolveParams, weights: readonly [number, numbe
 }
 
 function solveEndpointOnce(base: SolveParams, weights: readonly [number, number, number]): Promise<Detailed> {
-  return solveDetailed({ ...base, ergoWeight: weights[0], recoilWeight: weights[1], priceWeight: weights[2] }, { payoffEndpoint: true });
+  // The endpoints stay on the MILP: another tie rule there would move the table, and with it the Sweet Spot builds.
+  return solveDetailed({ ...base, ergoWeight: weights[0], recoilWeight: weights[1], priceWeight: weights[2], exactSolver: { kind: 'milp' } }, { payoffEndpoint: true });
 }
 
 /** A guard that also stops when `abort()` says so: a later endpoint is stopped once an earlier one has failed (its answer is never read). */
@@ -356,7 +361,7 @@ const unknownOptimization = (tolerance: number, nodes: number, termination: Opti
 });
 
 /** The Precise search's own bounds as they travel (`null` for an unknown or unproved value) with the classifier's termination. */
-const preciseOptimization = (summary: PreciseSummary, outcome: OptimizeOutcome): OptimizationMetadata => ({
+const preciseOptimization = (summary: PreciseSummary, outcome: OptimizeOutcome, fallback: FrontierFallback | undefined): OptimizationMetadata => ({
   lower_bound: summary.bounds.lower,
   upper_bound: summary.bounds.upper,
   absolute_gap: summary.bounds.gap,
@@ -364,6 +369,7 @@ const preciseOptimization = (summary: PreciseSummary, outcome: OptimizeOutcome):
   nodes: summary.nodes,
   termination: outcome.termination,
   ...(summary.transfer === undefined ? {} : { transfer: summary.transfer }),
+  ...(fallback === undefined ? {} : { frontier_fallback: fallback }),
 });
 
 /**
@@ -383,7 +389,7 @@ const outcomeFields = (assembly: Assembly, outcome: OptimizeOutcome) => ({
   precision_resolved: outcome.precision_resolved,
   model_qualification: outcome.model_qualification,
   moa_qualification: outcome.moa_qualification,
-  physical_certificate: outcome.physical_certificate,
+  ...certificationOf(outcome),
   ...(outcome.reason === undefined ? {} : { reason: outcome.reason }),
   ...(assembly.singleCopy === true ? { single_copy: true as const } : {}),
 });
@@ -441,12 +447,42 @@ function buildResponse(
 // Precise
 // ---------------------------------------------------------------------------------------------
 
+/** The frontier DP when it may answer, otherwise the MILP. A step of a curve only runs the solver its curve chose (ADR 0014, decision 2). */
 async function solveExact(params: SolveParams, guard: RuntimeGuard, assembly: Assembly): Promise<Detailed> {
+  const { exactSolver, tedSweep } = params;
+  if (exactSolver instanceof FrontierAttempt) return closureResponse(params, assembly, await exactSolver.solve(params));
+  if (exactSolver?.kind === 'milp') return solveMilp(params, guard, assembly, exactSolver.fallback);
+  if (tedSweep !== undefined) return solveMilp(params, guard, assembly, undefined);
+  const attempt = new FrontierAttempt(guard);
+  let fallback: FrontierFallback;
+  try {
+    return closureResponse(params, assembly, await attempt.solve(params));
+  } catch (error) {
+    if (!(error instanceof FrontierUnavailable)) throw error;
+    fallback = error.fallback;
+  } finally {
+    attempt.release();
+  }
+  return solveMilp(params, guard, assembly, fallback);
+}
+
+function closureResponse(params: SolveParams, assembly: Assembly, answer: ClosureAnswer): Detailed {
+  const facts = { mode: 'precise', authority: 'frontier_dp_closure', moaDependent: isMoaDependent(params), searchFinished: true } as const;
+  const proved = { tolerance: 0, nodes: 0, termination: 'optimal' } as const;
+  if (answer.kind === 'empty') {
+    return noBuildResponse(assembly, classifyOptimize({ ...facts, end: 'empty', witness: false }), { ...proved, lower_bound: null, upper_bound: null, absolute_gap: null });
+  }
+  const score = ratToNumber(answer.score);
+  const outcome = classifyOptimize({ ...facts, end: 'optimum', witness: true });
+  return buildResponse(params, assembly, answer.build, answer.stats, score, outcome, { ...proved, lower_bound: score, upper_bound: score, absolute_gap: 0 });
+}
+
+async function solveMilp(params: SolveParams, guard: RuntimeGuard, assembly: Assembly, fallback: FrontierFallback | undefined): Promise<Detailed> {
   const result = await (params.tedSweep instanceof TedFloorSweep ? params.tedSweep.solve({ params, guard }) : solvePrecise({ params, guard }));
   const { outcome, summary } = result;
-  if (result.kind !== 'build') return noBuildResponse(assembly, outcome, preciseOptimization(summary, outcome));
+  if (result.kind !== 'build') return noBuildResponse(assembly, outcome, preciseOptimization(summary, outcome, fallback));
   const { best } = result;
-  return buildResponse(params, assembly, best.build, best.stats, best.score, outcome, preciseOptimization(summary, outcome));
+  return buildResponse(params, assembly, best.build, best.stats, best.score, outcome, preciseOptimization(summary, outcome, fallback));
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -127,7 +127,7 @@ test('a Precise build is a witness whatever ended the native search: optimal, so
   // The label is the native status of the solve that produced the witness (F2, owner 2026-10-12), never inferred from the query's reason.
   assert.equal(build.best.nativeStatus, 'Optimal');
   const stopped = (nativeStatus: string, reason: string, termination: 'limit' | 'optimal') => floorQueryResultOf(request, params, null, {
-    ...build, best: { ...build.best, nativeStatus }, certified: false, outcome: { ...build.outcome, status: 'feasible', physical_certificate: 'feasible', termination, reason },
+    ...build, best: { ...build.best, nativeStatus }, certified: false, outcome: { ...build.outcome, status: 'feasible', physical_certificate: 'feasible', proof_authority: undefined, termination, reason },
   });
   const limited = stopped('SolutionLimit', PUBLIC_REASONS.nativeSolutionLimitReached, 'limit');
   assert.equal(limited.kind === 'witness' && limited.witness.nativeStop, 'solution_limit');
@@ -161,7 +161,7 @@ test('emptiness is qualified only for a completed Precise search: the seed needs
   assert.equal((floorQueryResultOf(request, trialParams, 0.1, unfinished) as { qualified: boolean }).qualified, false);
   const fast = { ...trial, outcome: { ...trial.outcome, precision_resolved: 'fast' as const, model_qualification: 'approximate' as const, reason: PUBLIC_REASONS.fastProvisionalMoaModelInfeasible } };
   assert.equal((floorQueryResultOf(request, trialParams, 0.1, fast) as { qualified: boolean }).qualified, false);
-  const uncertified = { ...seed, outcome: { ...seed.outcome, status: 'incomplete' as const, physical_certificate: 'none' as const } };
+  const uncertified = { ...seed, outcome: { ...seed.outcome, status: 'incomplete' as const, physical_certificate: 'none' as const, proof_authority: undefined } };
   assert.equal((floorQueryResultOf(request, seedParams, null, uncertified) as { qualified: boolean }).qualified, false);
 });
 

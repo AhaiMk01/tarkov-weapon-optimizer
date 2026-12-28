@@ -281,6 +281,15 @@ test('a tie-break never costs the weighted stat, and price comes before the othe
   await assertChosen({ ergo: 5, recoil: -0.1, price: 20_000 }, { ergo: 5, recoil: -0.3, price: 40_000 }, [100, 0, 0]);
 });
 
+test('a tie-break weight is the double nearest to its decimal, for every slider position: the exact solver refuses longer ones', () => {
+  for (let k = 1; k <= 100; k++) {
+    const at = (ergoWeight: number, recoilWeight: number, priceWeight: number) =>
+      optimizeRequestOf(DEFAULT, { ergoWeight, recoilWeight, priceWeight, useTchebycheff: false, maxMoa: null, precision: 'precise' });
+    const price = at(k, k, 0), stats = at(0, 0, k);
+    assert.deepEqual([price.price_weight, stats.ergo_weight, stats.recoil_weight], [Number(`${k}e-4`), Number(`${k}e-6`), Number(`${k}e-6`)]);
+  }
+});
+
 test('all weights at 0 is the equal split the interface shows for it', async () => {
   await assertChosen({ ergo: 5, recoil: -0.1, price: 90_000 }, { ergo: 5, recoil: -0.1, price: 1_400_000 }, [0, 0, 0]);
   await assertChosen({ ergo: 20, recoil: -0.2, price: 90_000 }, { price: 90_000 }, [0, 0, 0]);

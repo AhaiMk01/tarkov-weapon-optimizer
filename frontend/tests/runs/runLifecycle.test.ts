@@ -10,6 +10,8 @@ import { createRunLifecycle, FLOOR_DEBOUNCE_MS } from '../../src/runs/runLifecyc
 import type { ExplorePlan, RunController, RunLifecycle, Toast } from '../../src/runs/runLifecycle';
 import { PUBLIC_REASONS } from '../../src/solver/physical/reasons';
 import { CancellationError, SolverError } from '../../src/solver/runtimeErrors';
+import { certified } from '../support/certified';
+import type { Draft } from '../support/certified';
 
 // ---------------------------------------------------------------------------------------------------------------------------
 // Fakes
@@ -109,7 +111,7 @@ function harness() {
 
 const OPT: OptimizationMetadata = { lower_bound: 1, upper_bound: 1, absolute_gap: 0, tolerance: 1e-5, nodes: 1, termination: 'optimal' };
 
-const optimum = (over: Partial<OptimizeResponse> = {}): OptimizeResponse => ({
+const optimum = (over: Partial<Draft<OptimizeResponse>> = {}): OptimizeResponse => certified({
   status: 'optimal', precision_request: 'precise', precision_resolved: 'precise', model_qualification: 'exact', moa_qualification: null,
   physical_certificate: 'certified_optimal', selected_items: [], selected_item_ids: [], slot_pairs: [], objective_value: 1, optimization: OPT,
   final_stats: { ergonomics: 50, recoil_vertical: 100, recoil_horizontal: 50, total_price: 5000, total_weight: 3, true_ergo_delta: 50, moa: 2 }, solve_time_ms: 5, ...over,
@@ -654,6 +656,12 @@ test('a request with no build keeps the previous build and is diagnosed; the ans
   h.diagnoseApi.calls[0].resolve(MOA_ANSWER);
   await flush();
   assert.deepEqual(h.runs.getState().diagnosis, { ...MOA_ANSWER, running: false });
+});
+
+test('an emptiness proved without the solver (`frontier_dp_closure`) is diagnosed like any other', async () => {
+  const h = harness();
+  await answered(h, cappedRequest(0.89), noBuild({ proof_authority: 'frontier_dp_closure' }));
+  assert.deepEqual(h.diagnoseApi.calls.map(c => c.request), [cappedRequest(0.89)]);
 });
 
 test('an answer that is not about the limits (out of time, a Gunsmith task) is not diagnosed', async () => {

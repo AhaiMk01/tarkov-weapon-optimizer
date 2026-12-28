@@ -237,6 +237,28 @@ export type SolveStatus = 'optimal' | 'feasible' | 'incomplete' | 'infeasible' |
 export type PhysicalCertificate = 'certified_optimal' | 'approximate_optimal' | 'feasible' | 'certified_infeasible' | 'none';
 
 /**
+ * What a certificate rests on (ADR 0014, decision 1). `native_two_seed`: HiGHS solved the model with two seeds, so no build beats this one by more than the
+ * tolerance. `frontier_dp_closure`: every partial build was generated and dropped only for one at least as good, so no build scores higher at all.
+ */
+export type ProofAuthority = 'native_two_seed' | 'frontier_dp_closure';
+
+/** A certificate with its authority: a certified answer without one does not compile. */
+export type Certification =
+  | { physical_certificate: 'certified_optimal' | 'certified_infeasible'; proof_authority: ProofAuthority }
+  | { physical_certificate: 'approximate_optimal' | 'feasible' | 'none'; proof_authority?: undefined };
+
+/** The certification of a larger record, on its own. */
+export const certificationOf = (c: Certification): Certification =>
+  (c.proof_authority === undefined ? { physical_certificate: c.physical_certificate } : { physical_certificate: c.physical_certificate, proof_authority: c.proof_authority });
+
+/** Why the Precise MILP answered a request the frontier DP was asked first (ADR 0014, decision 3). Telemetry, never shown to the player. */
+export interface FrontierFallback {
+  /** `refused`: a request gate or the lossless packing. `stopped`: a limit. `rejected`: the validator disagreed. `fault`: anything unexpected. */
+  readonly cause: 'refused' | 'stopped' | 'rejected' | 'fault';
+  readonly detail: string;
+}
+
+/**
  * One installed occurrence attached to a physical slot `(parentInstanceId, slotId)` of its parent (ADR 0013 section 5): the unit of
  * `OptimizeResponse.slot_pairs`. Instance ids are path-derived (`weapon_0/slot:item/slot:item...`), unique per installed copy.
  */
@@ -283,6 +305,9 @@ export interface FloorTransfer {
 /** The memory of one TED-axis sweep, as the request carries it. Only `solver.ts` looks inside: the class is `TedFloorSweep` (`physical/tedSweep.ts`). */
 export interface TedSweepHandle { readonly kind: 'ted-floor-sweep' }
 
+/** The frontier DP attempt behind one Explore curve. Only `solver.ts` looks inside: the class is `FrontierAttempt` (`physical/frontier/attempt.ts`). */
+export interface FrontierCurveHandle { readonly kind: 'frontier-curve' }
+
 /**
  * One solve. The request domain (the weapon, the hard constraints, the filters, the model flags and the acquisition settings) is `DomainParams`,
  * listed once in `domainFields.ts`; what is below is the rest of a solve: the loaded data, the objective, the model options and the clock.
@@ -297,6 +322,11 @@ export interface SolveParams extends Pick<DomainParams, 'weaponId'>, Partial<Omi
   minTed?: number | null;
   /** The sweep over TED floors this solve is one step of; it answers from its earlier solves when they prove the answer. Precise only. */
   tedSweep?: TedSweepHandle;
+  /**
+   * Which exact solver answers this Precise solve (ADR 0014). Unset: the frontier DP when it may, otherwise the MILP. Every step of one Explore curve carries the
+   * same choice, so a curve never mixes the two.
+   */
+  exactSolver?: FrontierCurveHandle | { readonly kind: 'milp'; readonly fallback?: FrontierFallback };
   ergoWeight?: number;
   recoilWeight?: number;
   priceWeight?: number;

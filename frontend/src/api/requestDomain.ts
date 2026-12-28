@@ -100,9 +100,12 @@ export interface OptimizeExtras {
 /**
  * What a weight of 0 is sent as, as a share of the largest weight. Builds often tie on the weighted stats, and with an exact 0 the solver returns any of
  * them: MP5 with only recoil weighted cost 1.4 million roubles, at the same recoil as a build for 105,000. Price decides a tie first, then the other stats.
+ *
+ * Divisors, because a division rounds once: 3 / 1e4 is the double 0.0003, but 3 * 1e-4 is 0.00030000000000000003, whose extra digits do not fit the exact
+ * coordinates of the frontier DP (ADR 0014, gate 2).
  */
-const PRICE_TIE_BREAK = 1e-4;
-const STAT_TIE_BREAK = 1e-6;
+const PRICE_TIE_DIVISOR = 1e4;
+const STAT_TIE_DIVISOR = 1e6;
 
 /** The weights to solve with. Sweet Spot keeps them as set: its ties arise in its payoff table, which has weights of its own (`PAYOFF_WEIGHTS`, solver.ts). All at 0 is the equal split the interface shows. */
 function objectiveOf({ ergoWeight, recoilWeight, priceWeight, useTchebycheff }: Pick<OptimizeExtras, 'ergoWeight' | 'recoilWeight' | 'priceWeight' | 'useTchebycheff'>): Pick<OptimizeRequest, 'ergo_weight' | 'recoil_weight' | 'price_weight'> {
@@ -110,9 +113,9 @@ function objectiveOf({ ergoWeight, recoilWeight, priceWeight, useTchebycheff }: 
   const largest = Math.max(ergoWeight, recoilWeight, priceWeight);
   if (largest === 0) return { ergo_weight: 1, recoil_weight: 1, price_weight: 1 };
   return {
-    ergo_weight: ergoWeight || STAT_TIE_BREAK * largest,
-    recoil_weight: recoilWeight || STAT_TIE_BREAK * largest,
-    price_weight: priceWeight || PRICE_TIE_BREAK * largest,
+    ergo_weight: ergoWeight || largest / STAT_TIE_DIVISOR,
+    recoil_weight: recoilWeight || largest / STAT_TIE_DIVISOR,
+    price_weight: priceWeight || largest / PRICE_TIE_DIVISOR,
   };
 }
 

@@ -18,7 +18,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LEDGER } from '../ledger/index';
-import { gradeCase, probeNativeLoader, type GradedCase } from './compare.differential';
+import { gradeCase, probeNativeLoader, runProduction, type GradedCase } from './compare.differential';
 import { compareToBaseline, formatSummary, OUT_OF_SCOPE_CASES, OWNER_APPROVED_CERTIFICATE_LOSSES, parseBaseline, serializeBaseline, summarize, toBaseline } from './scoreboard';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -79,6 +79,13 @@ test('ratchet: every newly passing dimension is recorded in baseline.json', () =
     [],
     'IMPROVEMENT or drift: baseline.json is out of date. Update it in the same commit: UPDATE_HARNESS_BASELINE=1 npx tsx --test reference/harness/ledger.differential.test.ts',
   );
+});
+
+test('the Precise MILP alone still passes every dimension of the baseline: production asks the frontier DP first (ADR 0014), and falls back on it', async () => {
+  if (!current) assert.fail('no baseline');
+  const milp: GradedCase[] = [];
+  for (const c of LEDGER) milp.push(await gradeCase(c, { runner: params => runProduction({ ...params, exactSolver: { kind: 'milp' } }) }));
+  assert.deepEqual(compareToBaseline(current, milp).regressions, []);
 });
 
 test('every ledger case the oracle has an optimum for is certified `optimal` on Precise at its case tolerance, except the owner-approved scope', () => {

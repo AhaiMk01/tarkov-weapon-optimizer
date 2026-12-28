@@ -170,7 +170,7 @@ export async function solveOccurrence(context: OccurrenceContext): Promise<Occur
   const domain = prepareSubproblemDomain(blueprint, lookup, params);
   if (domain.empty) {
     const detail = domain.contradictions.map(c => `root required slot ${c.rawSlotId} has no active candidate`).join('; ');
-    const outcome = classifyOptimize({ mode: 'precise', moaDependent, end: 'empty', witness: false, searchFinished: true });
+    const outcome = classifyOptimize({ mode: 'precise', moaDependent, end: 'empty', authority: 'native_two_seed', witness: false, searchFinished: true });
     return { kind: 'empty', source: 'domain', detail, outcome, summary: summary({ nodes: 0, upperBound: -Infinity, completed: true }) };
   }
 
@@ -339,12 +339,12 @@ export async function solveOccurrence(context: OccurrenceContext): Promise<Occur
 
   const facts = { mode: 'precise', moaDependent, witness: search.incumbent !== null, searchFinished: search.finished, observed: observationsOfReason(search.stopReason) } as const;
   if (search.incumbent !== null) {
-    const outcome = classifyOptimize({ ...facts, end: search.certified ? 'optimum' : 'unproved' });
+    const outcome = classifyOptimize({ ...facts, ...(search.certified ? { end: 'optimum', authority: 'native_two_seed' } : { end: 'unproved' }) });
     return { kind: 'build', best: search.incumbent.payload, certified: search.certified, ...(outcome.reason === undefined ? {} : { reason: outcome.reason }), outcome, summary: finished };
   }
   if (search.empty) {
     const source = telemetry.nativeSolves > 0 ? 'native' : 'request';
-    return { kind: 'empty', source, detail: 'every spatial node is infeasible', outcome: classifyOptimize({ ...facts, end: 'empty' }), summary: finished };
+    return { kind: 'empty', source, detail: 'every spatial node is infeasible', outcome: classifyOptimize({ ...facts, end: 'empty', authority: 'native_two_seed' }), summary: finished };
   }
   const outcome = classifyOptimize({ ...facts, end: 'unproved' });
   return { kind: 'incomplete', reason: outcome.reason as string, outcome, summary: finished };

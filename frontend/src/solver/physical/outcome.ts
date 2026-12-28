@@ -35,7 +35,7 @@
  * hit), and the search is unfinished. No public reason is invented for it; the owner may add one later.
  */
 
-import type { ModelQualification, MoaQualification, PhysicalCertificate, PrecisionResolved, SolveStatus } from '../types';
+import type { Certification, ModelQualification, MoaQualification, PrecisionResolved, ProofAuthority, SolveStatus } from '../types';
 import { INTERVAL_RESOLUTION_REASON, PUBLIC_REASONS } from './reasons';
 
 export type ResolvedMode = 'fast' | 'precise';
@@ -65,12 +65,11 @@ export type SearchEnd =
   /** Anything else: interrupted, withheld, rejected or unstarted. */
   | 'unproved';
 
-export interface OptimizeFacts {
+interface SearchFacts {
   /** The model that ran. */
   mode: ResolvedMode;
   /** The request carries a MOA cap, so the result depends on the provisional MOA model. */
   moaDependent: boolean;
-  end: SearchEnd;
   /** An independently verified build exists (a prior or the current witness). */
   witness: boolean;
   /** The executed model search finished (search completion only, never proof authority). */
@@ -78,16 +77,21 @@ export interface OptimizeFacts {
   observed?: StopObservations;
 }
 
-export interface OptimizeOutcome {
+/** `authority`: what the search's proof rests on; `null` for the approximate model, which proves nothing about the physical problem. */
+export type OptimizeFacts = SearchFacts & (
+  | { end: Extract<SearchEnd, 'optimum' | 'empty'>; authority: ProofAuthority | null }
+  | { end: Extract<SearchEnd, 'unproved'> }
+);
+
+export type OptimizeOutcome = Certification & {
   status: SolveStatus;
-  physical_certificate: PhysicalCertificate;
   precision_resolved: PrecisionResolved;
   model_qualification: ModelQualification;
   moa_qualification: MoaQualification;
   termination: 'optimal' | 'limit';
   /** One of the closed set of public reasons; absent when none is required. */
   reason?: string;
-}
+};
 
 const moaQualificationOf = (moaDependent: boolean): MoaQualification => (moaDependent ? 'provisional_model' : null);
 
@@ -132,22 +136,24 @@ function emptinessReason(mode: ResolvedMode, moaDependent: boolean): string {
 
 /** Classify one executed search. Pure, total over consistent facts; inconsistent facts (a programming error) throw. */
 export function classifyOptimize(facts: OptimizeFacts): OptimizeOutcome {
-  const { mode, moaDependent, end, witness, searchFinished } = facts;
-  if (end === 'optimum' && !(witness && searchFinished)) throw new Error('classifyOptimize: an optimum needs a verified witness and a finished search');
-  if (end === 'empty' && (witness || !searchFinished)) throw new Error('classifyOptimize: an emptiness needs a finished search and no witness');
+  const { mode, moaDependent, witness, searchFinished } = facts;
+  if (facts.end === 'optimum' && !(witness && searchFinished)) throw new Error('classifyOptimize: an optimum needs a verified witness and a finished search');
+  if (facts.end === 'empty' && (witness || !searchFinished)) throw new Error('classifyOptimize: an emptiness needs a finished search and no witness');
+  if (facts.end !== 'unproved' && (facts.authority === null) !== (mode === 'fast')) throw new Error('classifyOptimize: exactly the Precise results name a proof authority');
   const base = {
     precision_resolved: mode,
     model_qualification: mode === 'precise' ? 'exact' : 'approximate',
     moa_qualification: moaQualificationOf(moaDependent),
   } as const;
 
-  if (end === 'optimum') {
-    // Only a Precise optimum that does not lean on the provisional MOA model is a physical certificate.
-    const certified = mode === 'precise' && !moaDependent;
-    return { ...base, status: 'optimal', physical_certificate: certified ? 'certified_optimal' : 'approximate_optimal', termination: 'optimal' };
+  // Only a Precise result that does not lean on the provisional MOA model is a physical certificate.
+  const authority = facts.end === 'unproved' || moaDependent ? null : facts.authority;
+  if (facts.end === 'optimum') {
+    const certification: Certification = authority === null ? { physical_certificate: 'approximate_optimal' } : { physical_certificate: 'certified_optimal', proof_authority: authority };
+    return { ...base, status: 'optimal', ...certification, termination: 'optimal' };
   }
-  if (end === 'empty') {
-    if (mode === 'precise' && !moaDependent) return { ...base, status: 'infeasible', physical_certificate: 'certified_infeasible', termination: 'optimal' };
+  if (facts.end === 'empty') {
+    if (authority !== null) return { ...base, status: 'infeasible', physical_certificate: 'certified_infeasible', proof_authority: authority, termination: 'optimal' };
     return { ...base, status: 'incomplete', physical_certificate: 'none', termination: 'optimal', reason: emptinessReason(mode, moaDependent) };
   }
   return {

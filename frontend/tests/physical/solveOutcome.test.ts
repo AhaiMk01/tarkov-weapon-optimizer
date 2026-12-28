@@ -47,7 +47,7 @@ test('Precise: a certified optimum, with and without a MOA cap, and the same req
   const plain = await solvePrecise({ params: paramsOf(small()), deadline: FAR() });
   assert.equal(plain.kind, 'build');
   assert.deepEqual(plain.outcome, {
-    status: 'optimal', physical_certificate: 'certified_optimal', precision_resolved: 'precise', model_qualification: 'exact', moa_qualification: null, termination: 'optimal',
+    status: 'optimal', physical_certificate: 'certified_optimal', proof_authority: 'native_two_seed', precision_resolved: 'precise', model_qualification: 'exact', moa_qualification: null, termination: 'optimal',
   });
   const moa = await solvePrecise({ params: paramsOf(small(), { maxMOA: 100 }), deadline: FAR() });
   assert.equal(moa.kind, 'build');

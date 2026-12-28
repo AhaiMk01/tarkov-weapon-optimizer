@@ -8,6 +8,7 @@ import type { ExploreResponse, MOAFloorResponse, OptimizeResponse } from '../../
 import type { LoadedState } from '../../src/solver/dataService';
 import { getNativeHighs, MODEL_STATUS_NAMES } from '../../src/solver/native';
 import type { HighsOptions, NativeResult, SolveExtras } from '../../src/solver/native';
+import { solveRequest } from '../../src/solver/solver';
 import type { ItemLookup } from '../../src/solver/types';
 import { createWorkerRuntime } from '../../src/solver/workerRuntime';
 import type { WorkerDeps, WorkerRuntime } from '../../src/solver/workerRuntime';
@@ -110,6 +111,7 @@ export interface Rig {
   snapshots(id: number): unknown[];
 }
 
+/** Every request runs on the MILP: the causes of the matrix are stops of its stages. The frontier DP's own are in frontierCurve.test.ts. */
 export function rig(lookup: ItemLookup, overrides: Partial<WorkerDeps> = {}): Rig {
   const posted: WorkerOutMessage[] = [];
   const clock = { t: T0 };
@@ -119,6 +121,7 @@ export function rig(lookup: ItemLookup, overrides: Partial<WorkerDeps> = {}): Ri
   const runtime = createWorkerRuntime({
     post: m => { posted.push(m); },
     now: () => clock.t,
+    solve: params => solveRequest({ ...params, exactSolver: { kind: 'milp' } }),
     loadData: async () => {
       loads++;
       const fn = hook;

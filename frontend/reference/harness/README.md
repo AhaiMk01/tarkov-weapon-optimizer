@@ -14,6 +14,10 @@ runs production's `solve()` end to end (HiGHS, in Node), maps the returned build
 | `ledger.differential.test.ts` | Runs every ledger case and enforces the ratchet against `baseline.json` |
 | `toProduction.differential.test.ts`, `compare.differential.test.ts`, `scoreboard.test.ts` | Tests of the three modules above (production is only touched by a few end-to-end smoke cases) |
 | `payoffReport.differential.test.ts` | The payoff table a Tchebycheff result reports (INTERPRETATIONS 17): the oracle must find it admissible (`checkIdealPoint`) and the returned build optimal under that same table |
+| `frontierDp.differential.ts`, `.test.ts` | The frontier DP (ADR 0014) against the exhaustive oracle, with no tolerance: score, TED, emptiness and the published parts, on the ledger and on seeded worlds, with floors on, beside and between reachable TED values |
+| `frontierClosure.differential.ts` | The independent closure check: rebuilds conflicts and open slots from the raw item data and confirms that every combination is kept or beaten |
+| `frontierFaults.differential.ts`, `.test.ts` | Faults planted in the frontier DP; each must be caught |
+| `frontierGuns.differential.ts`, `.test.ts` | Five guns of the pinned capture: score parity with the Precise MILP, tight memory limits, a sampled closure check. Skips without `benchmarks/snapshot.json` |
 | `baseline.json` | The committed scoreboard: one line per case |
 
 `*.differential.ts` files may import production code and nothing outside them may import them (see
@@ -100,6 +104,8 @@ cd frontend
 npx tsx --test reference/harness/ledger.differential.test.ts                          # check
 UPDATE_HARNESS_BASELINE=1 npx tsx --test reference/harness/ledger.differential.test.ts # rewrite baseline.json
 ```
+
+The Precise column asks the frontier DP first, so a second test grades every case with the MILP forced against the same baseline.
 
 The update refuses to write while there are regressions, so it cannot launder one. The test prints a summary (pass counts
 per family and dimension, the dominant failure reasons, the production outcomes, the unsupported features) as `ℹ` lines.

@@ -133,7 +133,7 @@ function answerFrom(facts: DomainFacts, params: SolveParams, objective: string, 
     const provedAt = textOf(facts.empty.floor);
     return {
       kind: 'empty', source: 'request', detail: `no build reaches the lower TED floor ${provedAt}`,
-      outcome: classifyOptimize({ mode: 'precise', moaDependent, end: 'empty', witness: false, searchFinished: true }),
+      outcome: classifyOptimize({ mode: 'precise', authority: 'native_two_seed', moaDependent, end: 'empty', witness: false, searchFinished: true }),
       summary: summary({ kind: 'infeasible-below', floor: textOf(floor), provedAt, upperBound: null }, { lowerBound: null, upperBound: -Infinity, gap: null, bounds: { lower: null, upper: null, gap: null } }),
     };
   }
@@ -149,7 +149,7 @@ function answerFrom(facts: DomainFacts, params: SolveParams, objective: string, 
   const kind = textOf(witness.floor) === textOf(bound.floor) ? 'coverage' : 'plateau';
   return {
     kind: 'build', best: build, certified: true,
-    outcome: classifyOptimize({ mode: 'precise', moaDependent, end: 'optimum', witness: true, searchFinished: true }),
+    outcome: classifyOptimize({ mode: 'precise', authority: 'native_two_seed', moaDependent, end: 'optimum', witness: true, searchFinished: true }),
     summary: summary(
       { kind, floor: textOf(floor), provedAt: textOf(bound.floor), upperBound: ratString(bound.upper), witnessFrom: textOf(witness.floor) },
       { lowerBound: build.scoreLower, upperBound, gap, bounds: { lower: build.scoreLower, upper: upperBound, gap } },

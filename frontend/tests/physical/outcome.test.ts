@@ -6,9 +6,18 @@ import {
   classifyOptimize, invalidOwnedItemsOutcome, isMoaDependent, observationsOfReason, stopReason,
 } from '../../src/solver/physical/outcome';
 import type { OptimizeFacts, OptimizeOutcome, ResolvedMode, SearchEnd, StopObservations } from '../../src/solver/physical/outcome';
+import type { ProofAuthority } from '../../src/solver/types';
 import { INTERVAL_RESOLUTION_REASON, PUBLIC_REASON_SET, PUBLIC_REASONS, reasonOfNativeLimit } from '../../src/solver/physical/reasons';
 
-const facts = (partial: Partial<OptimizeFacts> & Pick<OptimizeFacts, 'end'>): OptimizeFacts => ({
+type FactsDraft = Omit<OptimizeFacts, 'authority'> & { authority?: ProofAuthority | null };
+
+/** The facts with the authority their mode names, unless the draft says otherwise. */
+const withAuthority = (draft: FactsDraft): OptimizeFacts => {
+  const { end, authority = draft.mode === 'fast' ? null : 'native_two_seed', ...rest } = draft;
+  return end === 'unproved' ? { ...rest, end } : { ...rest, end, authority };
+};
+
+const facts = (partial: Partial<FactsDraft> & Pick<FactsDraft, 'end'>): OptimizeFacts => withAuthority({
   mode: 'precise', moaDependent: false, witness: partial.end === 'optimum', searchFinished: partial.end !== 'unproved', ...partial,
 });
 
@@ -20,7 +29,7 @@ const R = PUBLIC_REASONS;
 
 test('row 1: a qualified Precise MOA-independent optimum is optimal / certified_optimal, exact, MOA null, terminated optimal, no reason', () => {
   assert.deepEqual(classifyOptimize(facts({ end: 'optimum' })), {
-    status: 'optimal', physical_certificate: 'certified_optimal', precision_resolved: 'precise', model_qualification: 'exact', moa_qualification: null, termination: 'optimal',
+    status: 'optimal', physical_certificate: 'certified_optimal', proof_authority: 'native_two_seed', precision_resolved: 'precise', model_qualification: 'exact', moa_qualification: null, termination: 'optimal',
   });
 });
 
@@ -44,7 +53,7 @@ test('row 3: a qualified Precise MOA-dependent optimum is optimal / approximate_
 
 test('row 4: proved Precise MOA-independent emptiness is infeasible / certified_infeasible, exact, MOA null, terminated optimal, no reason', () => {
   assert.deepEqual(classifyOptimize(facts({ end: 'empty' })), {
-    status: 'infeasible', physical_certificate: 'certified_infeasible', precision_resolved: 'precise', model_qualification: 'exact', moa_qualification: null, termination: 'optimal',
+    status: 'infeasible', physical_certificate: 'certified_infeasible', proof_authority: 'native_two_seed', precision_resolved: 'precise', model_qualification: 'exact', moa_qualification: null, termination: 'optimal',
   });
 });
 
@@ -229,10 +238,12 @@ test('native limit statuses: the time limit and the solution limit are the two p
 // ---------------------------------------------------------------------------------------------------------------------------
 
 test('inconsistent facts are a programming error, not an outcome', () => {
-  assert.throws(() => classifyOptimize({ mode: 'precise', moaDependent: false, end: 'optimum', witness: false, searchFinished: true }), /optimum needs a verified witness/);
-  assert.throws(() => classifyOptimize({ mode: 'precise', moaDependent: false, end: 'optimum', witness: true, searchFinished: false }), /finished search/);
-  assert.throws(() => classifyOptimize({ mode: 'fast', moaDependent: false, end: 'empty', witness: true, searchFinished: true }), /no witness/);
-  assert.throws(() => classifyOptimize({ mode: 'fast', moaDependent: false, end: 'empty', witness: false, searchFinished: false }), /finished search/);
+  assert.throws(() => classifyOptimize(facts({ end: 'optimum', witness: false })), /optimum needs a verified witness/);
+  assert.throws(() => classifyOptimize(facts({ end: 'optimum', searchFinished: false })), /finished search/);
+  assert.throws(() => classifyOptimize(facts({ mode: 'fast', end: 'empty', witness: true })), /no witness/);
+  assert.throws(() => classifyOptimize(facts({ mode: 'fast', end: 'empty', searchFinished: false })), /finished search/);
+  assert.throws(() => classifyOptimize(facts({ end: 'optimum', authority: null })), /proof authority/);
+  assert.throws(() => classifyOptimize(facts({ mode: 'fast', end: 'optimum', authority: 'frontier_dp_closure' })), /proof authority/);
 });
 
 const FLAGS: (keyof StopObservations)[] = ['cancelled', 'deadline', 'nodeLimit', 'nativeSolutionLimit', 'validationFailed', 'proofPrerequisiteUnavailable'];
@@ -248,7 +259,8 @@ function* everyFacts(): Generator<OptimizeFacts> {
             for (let mask = 0; mask < 1 << FLAGS.length; mask++) {
               const observed: StopObservations = {};
               FLAGS.forEach((flag, i) => { if (mask & (1 << i)) observed[flag] = true; });
-              yield { mode, moaDependent, end, witness, searchFinished, observed };
+              const authorities: (ProofAuthority | null)[] = mode === 'precise' && end !== 'unproved' ? ['native_two_seed', 'frontier_dp_closure'] : [null];
+              for (const authority of authorities) yield withAuthority({ mode, moaDependent, end, witness, searchFinished, observed, authority });
             }
           }
         }
@@ -273,6 +285,8 @@ test('every combination of facts: the closed reason set, the status/certificate 
     // physical authority: certified_* only from Precise and MOA-independent; infeasible only from a Precise MOA-independent proof
     if (o.physical_certificate === 'certified_optimal' || o.physical_certificate === 'certified_infeasible') assert.ok(f.mode === 'precise' && !f.moaDependent, label);
     assert.equal(o.status === 'infeasible', o.physical_certificate === 'certified_infeasible', label);
+    // a certificate names the authority the search gave it, and nothing else names one
+    assert.equal(o.proof_authority, o.physical_certificate.startsWith('certified_') && f.end !== 'unproved' ? f.authority : undefined, label);
     // status and certificate pairing
     const pairs: Record<string, string[]> = {
       optimal: ['certified_optimal', 'approximate_optimal'], feasible: ['feasible'], incomplete: ['none'], infeasible: ['certified_infeasible'],
@@ -289,5 +303,5 @@ test('every combination of facts: the closed reason set, the status/certificate 
       assert.deepEqual(o, quiet, `${label}: observed flags changed a completed proof`);
     }
   }
-  assert.equal(combinations, 2 * 2 * 64 * (1 + 1 + 4), 'both modes, both MOA settings, 64 observation sets, and the 1 + 1 + 4 consistent (end, witness, finished) triples');
+  assert.equal(combinations, 2 * 64 * ((1 + 1 + 4) + (2 + 2 + 4)), 'both MOA settings, 64 observation sets, and the 1 + 1 + 4 consistent (end, witness, finished) triples, the two Precise proofs once per authority');
 });

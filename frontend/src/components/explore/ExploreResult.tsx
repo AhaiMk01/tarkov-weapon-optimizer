@@ -10,6 +10,7 @@ import { partitionManifest, presetUsage } from '../common/manifest'
 import { EftforgeButton } from '../common/EftforgeButton'
 import { ApproximateTag, AuthorityTag, CancelButton, DetailsPanel, QualifierTags, ReasonText } from '../common/ResultStatus'
 import { qualifiersOf, reasonViewOf } from '../common/resultView'
+import { certificationOf } from '../../solver/types'
 import type { ExplorePoint, ExploreResponse, OptimizeResponse } from '../../api/client'
 import { paletteColorAt, seriesPalette } from './palette'
 import { CoverageDetails, ExploreStatusAlert } from './ExploreStatus'
@@ -48,7 +49,7 @@ function pointAsBuild(point: ExplorePoint): OptimizeResponse {
     precision_resolved: point.precision_resolved,
     model_qualification: point.model_qualification,
     moa_qualification: point.moa_qualification,
-    physical_certificate: point.physical_certificate,
+    ...certificationOf(point),
     selected_items: point.selected_items,
     selected_item_ids: point.selected_item_ids,
     selected_preset: point.selected_preset,

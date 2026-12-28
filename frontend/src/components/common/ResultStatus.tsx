@@ -80,6 +80,7 @@ export function ReasonText({ reason }: { reason: ReasonView | null }) {
 export function BoundsLine({ bounds }: { bounds: BoundsView }) {
   const { t } = useTranslation()
   if (!bounds.anyKnown) return null
+  if (bounds.exact) return <Text type="secondary">{t('results.optimization_score_exact', { score: bounds.lower })}</Text>
   const unknown = t('results.bound_unknown')
   return (
     <Text type="secondary">
@@ -125,7 +126,7 @@ export function AuthorityTag({ result, style }: { result: AuthorityInput; style?
   const { t } = useTranslation()
   const authority = authorityOf(result)
   return (
-    <Tooltip title={t(`${authority.titleKey}_detail`)}>
+    <Tooltip title={t(authority.detailKey)}>
       <Tag color={TONE_TAG_COLOR[authority.tone]} style={{ margin: 0, ...style }}>{t(`${authority.titleKey}_short`)}</Tag>
     </Tooltip>
   )
@@ -140,7 +141,7 @@ export function ApproximateTag({ result, style }: { result: AuthorityInput; styl
   const authority = authorityOf(result)
   if (authority.level === 'certified_optimal') return null
   return (
-    <Tooltip title={t(`${authority.titleKey}_detail`)}>
+    <Tooltip title={t(authority.detailKey)}>
       <Tag style={{ margin: 0, ...style }}>{t('results.authority_approximate_optimal_short')}</Tag>
     </Tooltip>
   )
@@ -184,7 +185,7 @@ export function ResultDetails({ view }: { view: ResultView }) {
         <QualifierTags qualifiers={authority.qualifiers} />
         {view.singleCopy && <OneCopyTag />}
       </Space>
-      <Text type="secondary">{t(`${authority.titleKey}_detail`)}</Text>
+      <Text type="secondary">{t(authority.detailKey)}</Text>
       <ReasonText reason={shownReason(view.reason, authority.hasBuild)} />
       <BoundsLine bounds={view.bounds} />
     </div>

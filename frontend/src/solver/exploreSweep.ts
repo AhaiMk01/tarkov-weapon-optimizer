@@ -25,10 +25,12 @@
  */
 
 import type { ExplorePoint, ExploreResponse, ExploreSnapshot, ExploreStepOutcome, OptimizationMetadata, OptimizeResponse } from '../api/client';
+import { FrontierUnavailable } from './physical/frontier/attempt';
 import { PUBLIC_REASONS } from './physical/reasons';
 import { resolveTolerance } from './physical/solvePrecise';
 import { guardStop } from './runtimeGuard';
 import type { RuntimeGuard } from './runtimeGuard';
+import { certificationOf } from './types';
 import type { MoaQualification, PrecisionRequest, PrecisionResolved, SolveParams } from './types';
 
 // ---------------------------------------------------------------------------------------------
@@ -120,7 +122,7 @@ export function isVerifiedWitness(r: OptimizeResponse): boolean {
 
 /** I: certified emptiness of the whole request, from a Precise MOA-independent proof. */
 export function isCertifiedInfeasible(r: OptimizeResponse): boolean {
-  return r.status === 'infeasible' && r.physical_certificate === 'certified_infeasible'
+  return r.status === 'infeasible' && r.physical_certificate === 'certified_infeasible' && r.proof_authority !== undefined
     && r.precision_resolved === 'precise' && r.model_qualification === 'exact' && r.moa_qualification === null;
 }
 
@@ -180,7 +182,7 @@ function rowOfResponse(index: number, outcome: StepOutcome, r: OptimizeResponse,
     outcome,
     point_index: null,
     status: r.status,
-    physical_certificate: r.physical_certificate,
+    ...certificationOf(r),
     precision_resolved: r.precision_resolved,
     model_qualification: r.model_qualification,
     moa_qualification: r.moa_qualification,
@@ -231,7 +233,7 @@ export function explorePointOf(result: OptimizeResponse, nakedRecoilV: number, t
     selected_preset: result.selected_preset,
     slot_pairs: result.slot_pairs,
     status: result.status,
-    physical_certificate: result.physical_certificate,
+    ...certificationOf(result),
     precision_request: result.precision_request,
     precision_resolved: result.precision_resolved,
     model_qualification: result.model_qualification,
@@ -377,7 +379,8 @@ function buildResponse(
 
 /**
  * Run the sweep. An empty or malformed schedule is `invalid` with no points and no solve. Otherwise every scheduled target is recorded exactly once;
- * see the file header for the classification and `classifyCurve` for the status. Typed errors of a target are rows (E), not failures of the sweep.
+ * see the file header for the classification and `classifyCurve` for the status. Typed errors of a target are rows (E), not failures of the sweep; only
+ * {@link FrontierUnavailable} ends it, because no target of a curve may come from another solver than the rest.
  * `onStep` (optional) is told the verified partial result after every launched target (see {@link ExploreStepObserver}).
  */
 export async function runExplore(
@@ -413,11 +416,14 @@ export async function runExplore(
         row = rowOfResponse(target.target_index, outcome, response, response.reason);
       }
     } catch (error) {
+      const stop = guardStop(guard);
+      // The other solver has to answer the whole curve again, not this target. A stop of the request itself leaves it no time: the finished points stay.
+      if (error instanceof FrontierUnavailable && stop === null) throw error;
       response = null;
-      if (guard.cancelled()) {
+      if (stop === 'cancelled' || error instanceof FrontierUnavailable) {
         // A cancel surfaced as a failure of the step: the target is unresolved because of the cancel, not a runtime error.
         outcome = 'U';
-        row = rowWithoutResponse(target.target_index, 'U', request, PUBLIC_REASONS.cancelledByUser);
+        row = rowWithoutResponse(target.target_index, 'U', request, stop === 'cancelled' ? PUBLIC_REASONS.cancelledByUser : PUBLIC_REASONS.timeLimitReached);
       } else {
         outcome = 'E';
         // A typed failure's own message is the only record of the cause. It is a diagnostic outside the closed set of public reasons, accepted

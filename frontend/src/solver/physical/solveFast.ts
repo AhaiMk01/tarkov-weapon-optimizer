@@ -243,7 +243,7 @@ export async function solveFast(context: FastContext): Promise<FastResult> {
   const moaDependent = isMoaDependent(params);
   /** A completed model search with no point: a Fast emptiness is never a physical proof (the classifier fences it). */
   const empty = (source: 'domain' | 'request' | 'native', detail: string): FastResult => ({
-    kind: 'empty', source, detail, outcome: classifyOptimize({ mode: 'fast', moaDependent, end: 'empty', witness: false, searchFinished: true }), summary,
+    kind: 'empty', source, detail, outcome: classifyOptimize({ mode: 'fast', authority: null, moaDependent, end: 'empty', witness: false, searchFinished: true }), summary,
   });
 
   // Stage guard: nothing is prepared for a request that was already cancelled or out of time.
@@ -499,7 +499,7 @@ export async function solveFast(context: FastContext): Promise<FastResult> {
     // `completed`: every node was settled (exact and solved to the native gap, proved empty, or bounded within the tolerance of this very incumbent).
     // A model HiGHS may have read differently, or solved with a wide coefficient, finishes as a verified build without the optimum qualification.
     const optimal = search.completed && !summary.numericRisk;
-    const outcome = classifyOptimize(optimal ? { ...facts, end: 'optimum' }
+    const outcome = classifyOptimize(optimal ? { ...facts, end: 'optimum', authority: null }
       : { ...facts, end: 'unproved', observed: search.completed ? { proofPrerequisiteUnavailable: true } : facts.observed });
     return { kind: 'build', best: search.incumbent.payload, optimal, ...(outcome.reason === undefined ? {} : { reason: outcome.reason }), outcome, summary };
   }

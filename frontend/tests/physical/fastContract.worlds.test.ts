@@ -108,14 +108,14 @@ test('the checker reports every tampering of a valid Fast response', async () =>
   assert.ok(params !== null && r !== null, 'a seeded world with a build');
   assert.deepEqual(checkFastContract(params, r).violations, [], 'the untouched response honours the contract');
   const tampered: [string, OptimizeResponse][] = [
-    ['certified optimum', { ...r, physical_certificate: 'certified_optimal' }],
-    ['infeasibility claim', { ...r, status: 'infeasible', physical_certificate: 'certified_infeasible', slot_pairs: [], selected_items: [], selected_item_ids: [], objective_value: null }],
+    ['certified optimum', { ...r, physical_certificate: 'certified_optimal', proof_authority: 'native_two_seed' }],
+    ['infeasibility claim', { ...r, status: 'infeasible', physical_certificate: 'certified_infeasible', proof_authority: 'native_two_seed', slot_pairs: [], selected_items: [], selected_item_ids: [], objective_value: null }],
     ['exact qualification', { ...r, model_qualification: 'exact' }],
     ['physical upper bound', { ...r, optimization: { ...r.optimization, upper_bound: 1, absolute_gap: 0 } }],
     ['unrooted placement', { ...r, slot_pairs: r.slot_pairs.map((p, i) => (i === 0 ? { ...p, parentInstanceId: 'nowhere' } : p)) }],
     ['missing single_copy', { ...r, single_copy: undefined }],
     ['repeated part under single copy', { ...r, slot_pairs: [...r.slot_pairs, r.slot_pairs[0]], selected_item_ids: [...r.selected_item_ids, r.slot_pairs[0].itemId] }],
-    ['reason outside the closed set', { ...r, status: 'feasible', physical_certificate: 'feasible', reason: 'Timed out' }],
+    ['reason outside the closed set', { ...r, status: 'feasible', physical_certificate: 'feasible', proof_authority: undefined, reason: 'Timed out' }],
   ];
   for (const [name, response] of tampered) assert.ok(checkFastContract(params, response).violations.length > 0, name);
 });

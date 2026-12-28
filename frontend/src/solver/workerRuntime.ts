@@ -40,7 +40,9 @@ import { runMoaFloor as searchMoaFloor } from './moaFloor.ts';
 import type { MoaFloorDeps } from './moaFloor.ts';
 import { exploreEnvelope, floorEnvelope, optimizeEnvelope } from './operationEnvelopes.ts';
 import type { PreModelStop } from './operationEnvelopes.ts';
-import { buildSweepSchedule, exploreRunRequest } from './paretoExplorer.ts';
+import { buildSweepSchedule, exploreRunRequest, sweepKinds } from './paretoExplorer.ts';
+import { FrontierAttempt, FrontierUnavailable } from './physical/frontier/attempt.ts';
+import { refusalOf } from './physical/frontier/eligibility.ts';
 import { inspectOwnedItems } from './physical/ownedItems.ts';
 import { resolveFastTolerance } from './physical/solveFast.ts';
 import { DEFAULT_MAX_SPATIAL_NODES, resolvePreciseTolerance } from './physical/solvePrecise.ts';
@@ -54,7 +56,7 @@ import { guardStop, yieldMacrotask as realYieldMacrotask } from './runtimeGuard.
 import type { RuntimeGuard } from './runtimeGuard.ts';
 import { PRECISE_PAYOFF_TOLERANCE, SOLVER_CAPABILITIES, solveRequest } from './solver.ts';
 import type { SolveReport } from './solver.ts';
-import type { CompatibilityMap, InfeasibleDiagnosis, ItemLookup, ModStats, PrecisionRequest, SolveParams } from './types.ts';
+import type { CompatibilityMap, FrontierFallback, InfeasibleDiagnosis, ItemLookup, ModStats, PrecisionRequest, SolveParams } from './types.ts';
 import {
   DEFAULT_EXPLORE_TIME_LIMIT_MS, DEFAULT_FLOOR_TIME_LIMIT_MS, DEFAULT_OPTIMIZE_TIME_LIMIT_MS, DIAGNOSIS_TIME_LIMIT_MS, resolveTimeLimit,
 } from './workerProtocol.ts';
@@ -579,10 +581,30 @@ export function createWorkerRuntime(deps: WorkerDeps): WorkerRuntime {
  * Explore: the request, a fresh single-use schedule and the total V/I/U/E classification of `runExplore` (ADR 0013 section 6). After every launched
  * target the verified partial result (an `ExploreSnapshot`) is published, so a hard termination keeps the points found so far (section 4D) and the
  * client can show live progress.
+ *
+ * One curve, one solver (ADR 0014, decision 2): the frontier DP answers every target, or the MILP answers all of them again. A snapshot is the whole partial
+ * curve, so the first one of the second run replaces what the first run showed.
  */
-function driveExplore(input: ExploreRunInput): Promise<ExploreResponse> {
-  const request = exploreRunRequest(input.baseParams, input.request.ignore, input.request.steps);
-  return sweepExplore(request, buildSweepSchedule(request), input.guard, input.optimize, snapshot => input.publishSnapshot(snapshot));
+async function driveExplore({ baseParams, request: { ignore, steps }, guard, optimize, publishSnapshot }: ExploreRunInput): Promise<ExploreResponse> {
+  /** A schedule keeps a cursor, so each solver gets its own. */
+  const sweep = (exactSolver: SolveParams['exactSolver']): Promise<ExploreResponse> => {
+    const request = exploreRunRequest({ ...baseParams, exactSolver }, ignore, steps);
+    return sweepExplore(request, buildSweepSchedule(request), guard, optimize, snapshot => publishSnapshot(snapshot));
+  };
+  if (baseParams.preciseMode !== true) return sweep(undefined);
+  const refusal = sweepKinds(exploreRunRequest(baseParams, ignore, steps)).map(refusalOf).find(why => why !== null);
+  if (refusal !== undefined) return sweep({ kind: 'milp', fallback: { cause: 'refused', detail: refusal } });
+  const attempt = new FrontierAttempt(guard);
+  let fallback: FrontierFallback;
+  try {
+    return await sweep(attempt);
+  } catch (error) {
+    if (!(error instanceof FrontierUnavailable)) throw error;
+    fallback = error.fallback;
+  } finally {
+    attempt.release();
+  }
+  return sweep({ kind: 'milp', fallback });
 }
 
 /**

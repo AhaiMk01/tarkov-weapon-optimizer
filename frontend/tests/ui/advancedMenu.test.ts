@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import type { ExploreResponse, OptimizeResponse } from '../../src/api/client';
+import type { ExploreResponse } from '../../src/api/client';
 import {
   ADVANCED_DEFAULTS, ALLOW_REPEATED_PARTS_STORAGE_KEY, isAdvancedDefault, readAllowRepeatedParts, readTimeLimitSec, repeatedPartsApply, TIME_LIMIT_CHOICES_SEC,
   TIME_LIMIT_STORAGE_KEY,
@@ -52,7 +52,7 @@ test('Allow repeated parts acts on Fast and Auto; with Precise (which always all
 // ---------------------------------------------------------------------------------------------------------------------------
 
 const optimization = { lower_bound: null, upper_bound: null, absolute_gap: null, tolerance: 1e-5, nodes: 0, termination: 'optimal' } as const;
-const fastResult = (over: Partial<OptimizeResponse> = {}) => ({
+const fastResult = (over: { single_copy?: true } = {}) => ({
   status: 'optimal' as const, physical_certificate: 'approximate_optimal' as const, model_qualification: 'approximate' as const, moa_qualification: null,
   precision_resolved: 'fast' as const, optimization, ...over,
 });
@@ -64,7 +64,7 @@ test('the result view carries the one-copy note only for a Fast result that says
   assert.equal(note.singleCopy, true);
   assert.deepEqual({ ...note, singleCopy: false }, plain, 'nothing else about the result changes (headline, tone, meta, authority, bounds)');
   // A Precise result never carries the note, even if a stray field says so.
-  const precise = resultViewOf({ ...fastResult({ single_copy: true }), physical_certificate: 'certified_optimal', model_qualification: 'exact', precision_resolved: 'precise' });
+  const precise = resultViewOf({ ...fastResult({ single_copy: true }), physical_certificate: 'certified_optimal', proof_authority: 'native_two_seed', model_qualification: 'exact', precision_resolved: 'precise' });
   assert.equal(precise.singleCopy, false);
 });
 
