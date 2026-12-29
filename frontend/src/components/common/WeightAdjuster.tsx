@@ -1,10 +1,11 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useId, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Collapse, Button, Slider, InputNumber, Space, Typography, Segmented, Spin } from 'antd'
+import { Collapse, Button, ConfigProvider, Slider, InputNumber, Space, Switch, Typography, Segmented, Spin, theme } from 'antd'
 import { ReloadOutlined } from '@ant-design/icons'
 import { TernaryPlot } from '../TernaryPlot'
 import { CancelButton } from './ResultStatus'
 import { ResetButton } from './ResetButton'
+import { FocusTooltip } from './FocusTooltip'
 import { HelpTip } from './HelpTip'
 import { PanelLabel } from './PanelLabel'
 import { floorLineOf } from './floorView'
@@ -12,6 +13,8 @@ import { groupedNumber } from './groupedNumber'
 import { defaultMinMag, labelledCapacities } from './magCapacity'
 import type { FloorView } from './floorView'
 import { shownReason } from './resultView'
+import { BALANCED, matchesPreset, WEIGHT_PRESETS, weightShares } from './weightPresets'
+import type { Weights } from '../ternaryKeys'
 import type { FloorState } from '../../runs/runState'
 
 const { Text } = Typography
@@ -106,6 +109,95 @@ function MoaFloorStatus({ computing, view, error, onCancel, cancelling, onRetry 
   )
 }
 
+const AXES: readonly { key: keyof Weights; label: string }[] = [
+  { key: 'ergo', label: 'sidebar.ergonomics' },
+  { key: 'recoil', label: 'item.recoil' },
+  { key: 'price', label: 'sidebar.price' },
+]
+
+function WeightPanel({ weights, onChange, useTrueErgo, onUseTrueErgoChange }: {
+  weights: Weights
+  onChange: (weights: Weights) => void
+  useTrueErgo: boolean
+  onUseTrueErgoChange: (v: boolean) => void
+}) {
+  const { t } = useTranslation()
+  const { token } = theme.useToken()
+  const trueErgoId = useId()
+  const [slidersMode, setSlidersMode] = useState(() => localStorage.getItem('weightUiSliders') === 'true')
+  useEffect(() => { localStorage.setItem('weightUiSliders', String(slidersMode)) }, [slidersMode])
+  const shares = weightShares(weights)
+  const hairline = `1px solid ${token.colorBorderSecondary}`
+  const neutralControls = {
+    Button: { defaultBg: token.colorFillQuaternary, defaultBorderColor: token.colorBorderSecondary, defaultShadow: 'none', contentFontSizeSM: 12, paddingInlineSM: 2 },
+    Segmented: { itemSelectedBg: token.colorBgElevated, itemSelectedColor: token.colorText, fontSize: 12 },
+  }
+
+  return (
+    <ConfigProvider theme={{ components: neutralControls }}>
+      <div className="weight-panel" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div role="group" aria-label={t('optimize.header')} className="weight-presets">
+          {WEIGHT_PRESETS.map(preset => {
+            const active = matchesPreset(weights, preset.weights)
+            const split = weightShares(preset.weights)
+            return (
+              <FocusTooltip key={preset.label} title={AXES.map(axis => <div key={axis.key}>{t(axis.label)} {split[axis.key]}%</div>)}>
+                <Button
+                  size="small"
+                  autoInsertSpace={false}
+                  aria-pressed={active}
+                  onClick={() => onChange(preset.weights)}
+                  style={{
+                    gridColumn: preset.columns && `span ${preset.columns}`,
+                    ...(active && { background: token.colorPrimaryBg, borderColor: token.colorPrimary, color: token.colorPrimary, fontWeight: 600 }),
+                  }}
+                >
+                  <span className="weight-preset-label" data-label={t(preset.label)}>{t(preset.label)}</span>
+                </Button>
+              </FocusTooltip>
+            )
+          })}
+        </div>
+        <div style={{ background: token.colorFillQuaternary, border: hairline, borderRadius: 8 }}>
+          <div style={{ ...toggleRowStyle, gap: 8, padding: '6px 6px 6px 12px', borderBottom: hairline }}>
+            <Text type="secondary" style={labelStyle}>{t('optimize.weight_ui_label')}</Text>
+            <Segmented
+              size="small"
+              aria-label={t('optimize.weight_ui_label')}
+              value={slidersMode ? 'sliders' : 'triangle'}
+              onChange={v => setSlidersMode(v === 'sliders')}
+              options={[
+                { label: t('optimize.weight_ui_triangle'), value: 'triangle' },
+                { label: t('optimize.weight_ui_sliders'), value: 'sliders' },
+              ]}
+            />
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 12 }}>
+            {slidersMode ? AXES.map(axis => (
+              <div key={axis.key}>
+                <div style={{ ...toggleRowStyle, ...labelStyle, fontVariantNumeric: 'tabular-nums' }}>
+                  <Text type="secondary" style={labelStyle}>{t(axis.label)}</Text>
+                  <span style={{ color: token.colorTextSecondary }}>
+                    {weights[axis.key]} <span style={{ color: token.colorText, fontWeight: 600 }}>({shares[axis.key]}%)</span>
+                  </span>
+                </div>
+                <Slider ariaLabelForHandle={t(axis.label)} style={{ margin: '4px 6px 0' }} value={weights[axis.key]} onChange={v => onChange({ ...weights, [axis.key]: v })} min={0} max={100} />
+              </div>
+            )) : <TernaryPlot weights={weights} onChange={onChange} />}
+          </div>
+        </div>
+        <div style={{ ...toggleRowStyle, gap: 8, paddingTop: 12, borderTop: hairline }}>
+          <Space size={4}>
+            <label htmlFor={trueErgoId} style={{ ...labelStyle, color: token.colorText, cursor: 'pointer' }}>{t('optimize.true_ergo')}</label>
+            <HelpTip title={t('optimize.true_ergo_tooltip')} />
+          </Space>
+          <Switch id={trueErgoId} size="small" checked={useTrueErgo} onChange={onUseTrueErgoChange} />
+        </div>
+      </div>
+    </ConfigProvider>
+  )
+}
+
 export function WeightAdjuster({
   ergoWeight,
   recoilWeight,
@@ -143,17 +235,8 @@ export function WeightAdjuster({
   // InputNumber rewrites a half-typed value whenever its formatter is a new function.
   const budget = useMemo(() => groupedNumber(i18n.language), [i18n.language])
   const labelledMags = labelledCapacities(availableMagCapacities, minMagCapacity)
-  const [slidersMode, setSlidersMode] = useState(() => localStorage.getItem('weightUiSliders') === 'true')
-  useEffect(() => { localStorage.setItem('weightUiSliders', String(slidersMode)) }, [slidersMode])
 
-  const handleErgoChange = (value: number) => onWeightChange(value, recoilWeight, priceWeight)
-  const handleRecoilChange = (value: number) => onWeightChange(ergoWeight, value, priceWeight)
-  const handlePriceChange = (value: number) => onWeightChange(ergoWeight, recoilWeight, value)
-
-  const total = ergoWeight + recoilWeight + priceWeight
-  const pctErgo = total > 0 ? Math.round(ergoWeight / total * 100) : 33
-  const pctRecoil = total > 0 ? Math.round(recoilWeight / total * 100) : 34
-  const pctPrice = total > 0 ? 100 - pctErgo - pctRecoil : 33
+  const changeWeights = ({ ergo, recoil, price }: Weights) => onWeightChange(ergo, recoil, price)
 
   // MOA slider range — moaRange.min is already ceilinged to 2 decimals in App.tsx so the
   // slider's leftmost position is always feasible; avoid re-flooring here.
@@ -171,58 +254,14 @@ export function WeightAdjuster({
         {
           key: 'weight',
           label: <PanelLabel title={t('optimize.header')} />,
-          extra: <ResetButton onReset={() => onWeightChange(33, 34, 33)} />,
+          extra: <ResetButton onReset={() => changeWeights(BALANCED)} />,
           children: (
-            <Space orientation="vertical" style={{ width: '100%' }}>
-              <Space size="small" wrap>
-                <Button size="small" onClick={() => onWeightChange(0, 100, 0)}>{t('optimize.preset_recoil')}</Button>
-                <Button size="small" onClick={() => onWeightChange(100, 0, 0)}>{t('optimize.preset_ergo')}</Button>
-                <Button size="small" onClick={() => onWeightChange(33, 34, 33)}>{t('optimize.preset_balanced')}</Button>
-                <Button size="small" onClick={() => onWeightChange(0, 0, 100)}>{t('optimize.preset_price')}</Button>
-                <Button size="small" onClick={() => onWeightChange(48, 48, 2)}>{t('optimize.preset_performance')}</Button>
-                <Button size="small" onClick={() => onWeightChange(20, 70, 10)}>{t('optimize.preset_recoil_focus')}</Button>
-                <Button size="small" onClick={() => onWeightChange(70, 20, 10)}>{t('optimize.preset_ergo_focus')}</Button>
-              </Space>
-              <div style={toggleRowStyle}>
-                <Space size={4}>
-                  <Text type="secondary" style={labelStyle}>{t('optimize.true_ergo')}</Text>
-                  <HelpTip title={t('optimize.true_ergo_tooltip')} />
-                </Space>
-                <Segmented size="small" aria-label={t('optimize.true_ergo')} value={useTrueErgo ? 'on' : 'off'} onChange={(v) => onUseTrueErgoChange(v === 'on')} options={[{ label: t('ui.on'), value: 'on' }, { label: t('ui.off'), value: 'off' }]} />
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-                <Text type="secondary" style={labelStyle}>{t('optimize.weight_ui_label')}</Text>
-                <Segmented
-                  size="small"
-                  aria-label={t('optimize.weight_ui_label')}
-                  value={slidersMode ? 'sliders' : 'triangle'}
-                  onChange={v => setSlidersMode(v === 'sliders')}
-                  options={[
-                    { label: t('optimize.weight_ui_sliders'), value: 'sliders' },
-                    { label: t('optimize.weight_ui_triangle'), value: 'triangle' }
-                  ]}
-                />
-              </div>
-              {!slidersMode && (
-                <TernaryPlot ergoWeight={ergoWeight} recoilWeight={recoilWeight} priceWeight={priceWeight} onChange={onWeightChange} />
-              )}
-              {slidersMode && (
-                <>
-                  <div>
-                    <Text type="secondary" style={labelStyle}>{t('sidebar.ergonomics')}: {ergoWeight} ({pctErgo}%)</Text>
-                    <Slider ariaLabelForHandle={t('sidebar.ergonomics')} value={ergoWeight} onChange={handleErgoChange} min={0} max={100} />
-                  </div>
-                  <div>
-                    <Text type="secondary" style={labelStyle}>{t('optimize.preset_recoil')}: {recoilWeight} ({pctRecoil}%)</Text>
-                    <Slider ariaLabelForHandle={t('optimize.preset_recoil')} value={recoilWeight} onChange={handleRecoilChange} min={0} max={100} />
-                  </div>
-                  <div>
-                    <Text type="secondary" style={labelStyle}>{t('sidebar.price')}: {priceWeight} ({pctPrice}%)</Text>
-                    <Slider ariaLabelForHandle={t('sidebar.price')} value={priceWeight} onChange={handlePriceChange} min={0} max={100} />
-                  </div>
-                </>
-              )}
-            </Space>
+            <WeightPanel
+              weights={{ ergo: ergoWeight, recoil: recoilWeight, price: priceWeight }}
+              onChange={changeWeights}
+              useTrueErgo={useTrueErgo}
+              onUseTrueErgoChange={onUseTrueErgoChange}
+            />
           ),
         },
       ]} />
