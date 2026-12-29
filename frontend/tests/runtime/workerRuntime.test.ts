@@ -434,29 +434,43 @@ test('metadata operations take no stash and no deadline, even long after any req
   assert.equal(h.calls.solve.length, 0);
 });
 
-test('getInfo names the fastest fire mode of each weapon, for every fireModes list tarkov.dev has', async () => {
-  const live: [name: string, fireModes: unknown, expected: string][] = [
-    ['M4A1', ['single', 'fullauto'], 'fullauto'],
-    ['MP5', ['single', 'burst', 'fullauto'], 'fullauto'],
-    ['AK-12', ['single', 'fullauto', 'burst'], 'fullauto'],
-    ['PKM', ['fullauto'], 'fullauto'],
-    ['M16A2', ['single', 'burst'], 'burst'],
-    ['M700', ['single'], 'single'],
-    ['M3 Super 90', ['single', 'semiauto'], 'single'],
-    ['MP-43-1C', ['single', 'doublet'], 'single'],
-    ['RSh-12', ['single', 'doubleaction'], 'single'],
-    ['no list', undefined, 'single'],
-    ['not a list', 'fullauto', 'single'],
-    ['null', null, 'single'],
-    ['uppercase', ['Single', 'FullAuto'], 'fullauto'],
-    ['uppercase burst', ['SINGLE', 'BURST'], 'burst'],
+test('getInfo lists the fire modes of each weapon, fastest first, for every fireModes list tarkov.dev has', async () => {
+  const live: [name: string, fireModes: unknown, expected: string[]][] = [
+    ['M4A1', ['single', 'fullauto'], ['fullauto', 'single']],
+    ['MP5', ['single', 'burst', 'fullauto'], ['fullauto', 'burst', 'single']],
+    ['AK-12', ['single', 'fullauto', 'burst'], ['fullauto', 'burst', 'single']],
+    ['PKM', ['fullauto'], ['fullauto']],
+    ['M16A2', ['single', 'burst'], ['burst', 'single']],
+    ['M700', ['single'], ['single']],
+    ['M3 Super 90', ['single', 'semiauto'], ['single']],
+    ['MP-43-1C', ['single', 'doublet'], ['single']],
+    ['RSh-12', ['single', 'doubleaction'], ['single']],
+    ['no list', undefined, ['single']],
+    ['not a list', 'fullauto', ['single']],
+    ['null', null, ['single']],
+    ['uppercase', ['Single', 'FullAuto'], ['fullauto', 'single']],
+    ['uppercase burst', ['SINGLE', 'BURST'], ['burst', 'single']],
   ];
   const h = harness();
   h.setState({ ...makeState(1), guns: live.map(([name, fireModes]) => ({ id: name, name, properties: { caliber: 'Caliber762x51', fireModes } })) });
   h.receive(simple('getInfo', 1));
   await h.idle();
-  const { guns } = h.resultOf(1) as { guns: { name: string; fire_mode: string }[] };
-  assert.deepEqual(Object.fromEntries(guns.map(g => [g.name, g.fire_mode])), Object.fromEntries(live.map(([name, , expected]) => [name, expected])));
+  const { guns } = h.resultOf(1) as { guns: { name: string; fire_modes: string[] }[] };
+  assert.deepEqual(Object.fromEntries(guns.map(g => [g.name, g.fire_modes])), Object.fromEntries(live.map(([name, , expected]) => [name, expected])));
+});
+
+test('getInfo gives each weapon the square icon of its assembled default preset, then its own, then the wide picture', async () => {
+  const guns = [
+    { id: 'preset', name: 'preset', iconLink: 'receiver-icon', properties: { defaultPreset: { iconLink: 'preset-icon', image512pxLink: 'preset-512' } } },
+    { id: 'own', name: 'own', iconLink: 'own-icon', image512pxLink: 'own-512', properties: {} },
+    { id: 'wide', name: 'wide', image512pxLink: 'wide-512', properties: {} },
+  ];
+  const h = harness();
+  h.setState({ ...makeState(1), guns });
+  h.receive(simple('getInfo', 1));
+  await h.idle();
+  const result = h.resultOf(1) as { guns: { name: string; icon: string }[] };
+  assert.deepEqual(Object.fromEntries(result.guns.map(g => [g.name, g.icon])), { preset: 'preset-icon', own: 'own-icon', wide: 'wide-512' });
 });
 
 test('getInfo closes up the spaced-out class names of tarkov.dev and leaves the others alone', async () => {

@@ -36,7 +36,7 @@ import { diagnoseInfeasible } from './diagnoseInfeasible.ts';
 import { domainOf } from './domainFields.ts';
 import { EndpointCache } from './endpointCache.ts';
 import { runExplore as sweepExplore } from './exploreSweep.ts';
-import { fireModeOf } from './fireMode.ts';
+import { fireModesOf } from './fireMode.ts';
 import { runMoaFloor as searchMoaFloor } from './moaFloor.ts';
 import type { MoaFloorDeps } from './moaFloor.ts';
 import { exploreEnvelope, floorEnvelope, optimizeEnvelope } from './operationEnvelopes.ts';
@@ -399,10 +399,11 @@ export function createWorkerRuntime(deps: WorkerDeps): WorkerRuntime {
             id: gun.id,
             name: gun.name,
             image,
+            icon: defaultPreset.iconLink ?? gun.iconLink ?? image,
             // tarkov.dev spells two classes "L M G" and "S A W", in every language.
             category: (gun.bsgCategory?.name ?? 'Unknown').replace(/\b(\w) (?=\w\b)/g, '$1'),
             caliber: (props.caliber ?? '').replace('Caliber', '').trim(),
-            fire_mode: fireModeOf(props.fireModes),
+            fire_modes: fireModesOf(props.fireModes),
             base_moa: (props.centerOfImpact ?? 0) * MOA_K,
           };
         }).sort((a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name));

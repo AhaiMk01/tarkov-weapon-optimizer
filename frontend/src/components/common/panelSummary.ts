@@ -14,12 +14,9 @@ export interface MarketState {
 export const DEFAULT_PLAYER_LEVEL = 60
 
 export function marketSummary(state: MarketState, t: TFunction): string[] {
-  const levels = Object.values(state.traderLevels)
-  const open = levels.filter(level => level !== TRADER_DISABLED)
-  const [low, high] = [Math.min(...open), Math.max(...open)]
+  const tradersOff = Object.values(state.traderLevels).filter(level => level === TRADER_DISABLED).length
   return [
-    ...(open.length > 0 ? [t('ui.ll_level', { level: low === high ? low : `${low}–${high}` })] : []),
-    ...(open.length < levels.length ? [t('summary.traders_off', { count: levels.length - open.length })] : []),
+    ...(tradersOff > 0 ? [t('summary.traders_off', { count: tradersOff })] : []),
     t(state.fleaAvailable ? 'summary.flea_on' : 'summary.flea_off'),
     ...(state.barterAvailable ? [t('summary.barter_on')] : []),
     ...(state.playerLevel !== DEFAULT_PLAYER_LEVEL ? [`${t('sidebar.player_level')}: ${state.playerLevel}`] : []),

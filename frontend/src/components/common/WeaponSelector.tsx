@@ -88,12 +88,13 @@ function SelectedRow({ gun, onOpen }: { gun: Gun; onOpen: () => void }) {
 /** One picked weapon in Explore: short enough that a whole caliber fits in a few rows. The full name is in the tooltip. */
 function SelectedChip({ gun, onOpen, onRemove }: { gun: Gun; onOpen: () => void; onRemove: () => void }) {
   const { t } = useTranslation()
-  const details = [gun.name, caliberLabel(gun.caliber), t(`fire_mode.${gun.fire_mode}`)].filter(Boolean).join(' · ')
+  const fireModes = gun.fire_modes.map(mode => t(`fire_mode.${mode}`)).join(' / ')
+  const details = [gun.name, caliberLabel(gun.caliber), fireModes].filter(Boolean).join(' · ')
   return (
     <FocusTooltip title={details}>
       <div className="wg-chip">
         <button type="button" className="wg-chip-pick" aria-label={gun.name} onClick={onOpen} />
-        {gun.image && <img src={gun.image} alt="" />}
+        {gun.icon && <img src={gun.icon} alt="" />}
         <span className="wg-chip-name" aria-hidden>{weaponShortLabel(gun.name)}</span>
         <button type="button" className="wg-chip-remove" aria-label={`${gun.name} ✕`} onClick={onRemove}>
           <CloseOutlined />

@@ -26,9 +26,10 @@ export interface Gun {
   id: string;
   name: string;
   image?: string;
+  icon?: string;
   category: string;
   caliber: string;
-  fire_mode: FireMode;
+  fire_modes: FireMode[];
   base_moa?: number;
 }
 
