@@ -7,6 +7,7 @@
  */
 
 import type { ExploreRequest, MOAFloorRequest, OptimizeRequest } from '../api/client';
+import type { DiagnosisLimits } from './types';
 
 /** Default budgets of the operations that run a search (milliseconds). */
 export const DEFAULT_OPTIMIZE_TIME_LIMIT_MS = 60_000;
@@ -29,6 +30,8 @@ export interface WorkerPayload {
   weaponId?: string;
   /** getWeaponMods: also return the conflict/slot graph. */
   withCompat?: boolean;
+  /** diagnose: the limits it may loosen (default all). */
+  limits?: DiagnosisLimits;
   /** Epoch-millisecond deadline of the request, stamped by the client at entry. Absent for metadata operations. */
   deadline?: number;
 }

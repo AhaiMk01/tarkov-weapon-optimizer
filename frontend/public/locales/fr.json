@@ -49,7 +49,9 @@
     "required_items": "Objets requis",
     "implicit_required_items": "Mods de support (inclus automatiquement avec les pièces requises)",
     "required_categories": "Catégories requises",
-    "ready_description": "Sélectionnez une tâche d'armurier pour générer une configuration"
+    "ready_description": "Sélectionnez une tâche d'armurier pour générer une configuration",
+    "cannot_buy": "Vous ne pouvez pas encore acheter les pièces pour cette tâche.",
+    "no_build": "Aucun build ne valide cette tâche avec vos réglages actuels de marché et de marchands."
   },
   "explore": {
     "tradeoff_strategy": "Stratégie de compromis",
@@ -95,7 +97,8 @@
     "points_authority": "Points : {{proved}} optimaux prouvés, {{approximate}} approximatifs, {{feasible}} réalisables",
     "notice_partial": "Certains points n’ont pas pu être calculés à temps.",
     "notice_infeasible": "Aucun build ne respecte ces contraintes.",
-    "status": "Statut"
+    "status": "Statut",
+    "settings_changed": "Réglages modifiés — relancez l’analyse pour mettre à jour"
   },
   "optimize": {
     "header": "Ajustement des poids",
@@ -174,7 +177,8 @@
     "best_build": "Meilleur build",
     "build_found": "Build trouvé",
     "details": "Détails",
-    "previous_build": "Build précédent, fait avec vos réglages d’avant"
+    "previous_build": "Build précédent, fait avec vos réglages d’avant",
+    "settings_changed": "Réglages modifiés — ré-optimisez pour mettre à jour"
   },
   "notice": {
     "feasible_time": "Arrêt à la limite de temps — un meilleur build existe peut-être.",
@@ -202,7 +206,6 @@
     "gunsmith_failed": "Optimisation armurier échouée",
     "copied": "Copié",
     "copy_failed": "Échec de la copie",
-    "load_failed": "Échec du chargement des données",
     "explore_empty": "Aucun point de frontière avec ces contraintes",
     "refresh_done": "Cache vidé, rechargement…",
     "refresh_failed": "Impossible de vider le cache",
@@ -333,7 +336,9 @@
   },
   "error": {
     "title": "Une erreur s'est produite",
-    "retry": "Réessayer"
+    "retry": "Réessayer",
+    "load_title": "Impossible de charger les données du jeu",
+    "load_hint": "Vérifiez votre connexion, puis réessayez."
   },
   "item": {
     "ergo": "Ergo",

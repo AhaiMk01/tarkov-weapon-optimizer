@@ -1,5 +1,5 @@
 import type {
-  Certification, FloorTransfer, FrontierFallback, GunsmithTaskRecord, IdealPoint, InfeasibleDiagnosis, MOAFloorRequest, ModelQualification, MoaQualification, OptimizeRequest, Placement, PrecisionRequest, PrecisionResolved,
+  Certification, DiagnosisLimits, FloorTransfer, FrontierFallback, GunsmithTaskRecord, IdealPoint, InfeasibleDiagnosis, MOAFloorRequest, ModelQualification, MoaQualification, OptimizeRequest, Placement, PrecisionRequest, PrecisionResolved,
   PresetComponent, SolveStatus, WitnessScope,
 } from '../solver/types';
 import {
@@ -10,7 +10,7 @@ import type { RequestOptions, WorkerLike } from './workerChannel';
 // The shared transport contract (ADR 0013 section 5). Its leaf types are defined once in solver/types.ts (DOM-free, so the solver and the
 // reference harness can read them) and re-exported here with the request/response records that use them.
 export type {
-  Certification, FloorTransfer, FrontierFallback, IdealPoint, InfeasibleDiagnosis, MOAFloorRequest, ModelQualification, MoaQualification, OptimizeRequest, Placement, PhysicalCertificate, PrecisionRequest, PrecisionResolved,
+  Certification, DiagnosisLimits, FloorTransfer, FrontierFallback, IdealPoint, InfeasibleDiagnosis, MOAFloorRequest, ModelQualification, MoaQualification, OptimizeRequest, Placement, PhysicalCertificate, PrecisionRequest, PrecisionResolved,
   PresetComponent, ProofAuthority, Relaxation, SolveStatus, WitnessScope,
 } from '../solver/types';
 
@@ -417,9 +417,9 @@ export const computeMOAFloor = async (
 
 /** Which single change gives `request` a build. For a request that came back with none; each snapshot is an `InfeasibleDiagnosis` with the answers so far. */
 export const diagnose = async (
-  request: OptimizeRequest, gameMode: GameMode = 'regular', lang: string = 'en', options: RequestOptions = {},
+  request: OptimizeRequest, gameMode: GameMode = 'regular', lang: string = 'en', options: RequestOptions = {}, limits: DiagnosisLimits = 'all',
 ): Promise<InfeasibleDiagnosis> => {
-  return channel.send<InfeasibleDiagnosis>('diagnose', { request, lang, gameMode }, { ...options, timeLimitMs: DIAGNOSIS_TIME_LIMIT_MS });
+  return channel.send<InfeasibleDiagnosis>('diagnose', { request, lang, gameMode, limits }, { ...options, timeLimitMs: DIAGNOSIS_TIME_LIMIT_MS });
 };
 
 /**

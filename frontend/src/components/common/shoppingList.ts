@@ -15,20 +15,20 @@ export interface ShoppingLabels {
   barter: string;
   /** Used when a purchase's source is unknown. */
   unknownSource: string;
+  /** Seller names by lower-case source key (`fleamarket`, `prapor`). A trader that is not here is shown by its key. */
+  sellers: Readonly<Record<string, string>>;
 }
-
-const SELLER_NAMES: Record<string, string> = { fleamarket: 'Flea Market' };
 
 export function formatSeller(name: string, traderLevel: number | undefined, barter: string | null): string {
   return `${name}${traderLevel === undefined ? '' : ` LL${traderLevel}`}${barter === null ? '' : ` (${barter})`}`;
 }
 
 /** The seller named by an offer's source key: `fleaMarket`, a trader key, or `barter:<trader>`. */
-export function sellerLabelOf(offerSource: string | null | undefined, labels: Pick<ShoppingLabels, 'barter' | 'unknownSource'>, traderLevel?: number): string {
+export function sellerLabelOf(offerSource: string | null | undefined, labels: Pick<ShoppingLabels, 'barter' | 'unknownSource' | 'sellers'>, traderLevel?: number): string {
   if (offerSource === null || offerSource === undefined || offerSource === '') return labels.unknownSource;
   const isBarter = offerSource.startsWith('barter:');
   const key = isBarter ? offerSource.slice('barter:'.length) : offerSource;
-  const name = SELLER_NAMES[key.toLowerCase()] ?? (key.charAt(0).toUpperCase() + key.slice(1));
+  const name = labels.sellers[key.toLowerCase()] ?? (key.charAt(0).toUpperCase() + key.slice(1));
   return formatSeller(name, traderLevel, isBarter ? labels.barter : null);
 }
 

@@ -454,9 +454,12 @@ export type Relaxation =
       | 'flea_available' | 'barter_available' | 'barter_exclude_dogtags';
   };
 
+/** Which limits a diagnosis may loosen: every one the request sets, or only how parts may be bought (market, barters, player and trader levels). */
+export type DiagnosisLimits = 'all' | 'acquisition';
+
 export interface InfeasibleDiagnosis {
   relaxations: Relaxation[];
-  /** Every limit was checked. False for a diagnosis that is still running, was cancelled or ran out of time. */
+  /** Every limit asked about was checked. False for a diagnosis that is still running, was cancelled or ran out of time. */
   complete: boolean;
 }
 

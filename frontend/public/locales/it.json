@@ -49,7 +49,9 @@
     "required_items": "Oggetti Richiesti",
     "implicit_required_items": "Mod di supporto (inclusi automaticamente con quelli richiesti)",
     "required_categories": "Categorie Richieste",
-    "ready_description": "Seleziona un compito armaiolo per generare una build"
+    "ready_description": "Seleziona un compito armaiolo per generare una build",
+    "cannot_buy": "Non puoi ancora comprare i pezzi per questo compito.",
+    "no_build": "Nessuna build completa questo compito con le tue impostazioni attuali di mercato e commercianti."
   },
   "explore": {
     "tradeoff_strategy": "Strategia di Compromesso",
@@ -95,7 +97,8 @@
     "points_authority": "Punti: {{proved}} ottimali dimostrati, {{approximate}} approssimati, {{feasible}} ammissibili",
     "notice_partial": "Alcuni punti non è stato possibile calcolarli in tempo.",
     "notice_infeasible": "Nessuna build rispetta questi vincoli.",
-    "status": "Stato"
+    "status": "Stato",
+    "settings_changed": "Impostazioni cambiate — riavvia l’analisi per aggiornare"
   },
   "optimize": {
     "header": "Regolazione Pesi",
@@ -174,7 +177,8 @@
     "best_build": "Build migliore",
     "build_found": "Build trovato",
     "details": "Dettagli",
-    "previous_build": "Build precedente, fatta con le impostazioni di prima"
+    "previous_build": "Build precedente, fatta con le impostazioni di prima",
+    "settings_changed": "Impostazioni cambiate — ri-ottimizza per aggiornare"
   },
   "notice": {
     "feasible_time": "Fermato al limite di tempo — potrebbe esistere una build migliore.",
@@ -202,7 +206,6 @@
     "gunsmith_failed": "Ottimizzazione armaiolo fallita",
     "copied": "Copiato",
     "copy_failed": "Copia fallita",
-    "load_failed": "Impossibile caricare i dati di gioco",
     "explore_empty": "Nessun punto di frontiera con i vincoli attuali",
     "refresh_done": "Cache cancellata, ricaricamento…",
     "refresh_failed": "Impossibile cancellare la cache",
@@ -333,7 +336,9 @@
   },
   "error": {
     "title": "Si è verificato un errore",
-    "retry": "Riprova"
+    "retry": "Riprova",
+    "load_title": "Impossibile caricare i dati di gioco",
+    "load_hint": "Controlla la connessione e riprova."
   },
   "item": {
     "ergo": "Ergo",

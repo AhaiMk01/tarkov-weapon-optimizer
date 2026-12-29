@@ -130,6 +130,37 @@ html, body {
   font-weight: 600;
 }
 
+.app-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+
+.app-title > img {
+  flex: none;
+}
+
+.app-title > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-title:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+
 .copy-name:focus-visible {
   outline: 2px solid var(--copy-name-ring);
   outline-offset: 2px;

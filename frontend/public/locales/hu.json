@@ -49,7 +49,9 @@
     "required_items": "Szükséges tárgyak",
     "implicit_required_items": "Támogató modok (a kötelezőkkel automatikusan)",
     "required_categories": "Szükséges kategóriák",
-    "ready_description": "Válasszon fegyverkovács feladatot egy build létrehozásához"
+    "ready_description": "Válasszon fegyverkovács feladatot egy build létrehozásához",
+    "cannot_buy": "Ehhez a feladathoz még nem tudod megvenni az alkatrészeket.",
+    "no_build": "A jelenlegi piaci és kereskedői beállításaiddal egy build sem teljesíti ezt a feladatot."
   },
   "explore": {
     "tradeoff_strategy": "Kompromisszum stratégia",
@@ -95,7 +97,8 @@
     "points_authority": "Pontok: {{proved}} bizonyítottan optimális, {{approximate}} közelítő, {{feasible}} megvalósítható",
     "notice_partial": "Néhány pontot nem sikerült időben kiszámolni.",
     "notice_infeasible": "Egy build sem felel meg ezeknek a korlátozásoknak.",
-    "status": "Állapot"
+    "status": "Állapot",
+    "settings_changed": "A beállítások megváltoztak — a frissítéshez futtasd újra az elemzést"
   },
   "optimize": {
     "header": "Súlyok beállítása",
@@ -174,7 +177,8 @@
     "best_build": "Legjobb build",
     "build_found": "Build megtalálva",
     "details": "Részletek",
-    "previous_build": "Előző build, a korábbi beállításaiddal"
+    "previous_build": "Előző build, a korábbi beállításaiddal",
+    "settings_changed": "A beállítások megváltoztak — a frissítéshez optimalizálj újra"
   },
   "notice": {
     "feasible_time": "Az időkorlátnál leállt — létezhet jobb build.",
@@ -202,7 +206,6 @@
     "gunsmith_failed": "Fegyverkovács optimalizálás sikertelen",
     "copied": "Másolva",
     "copy_failed": "Másolás sikertelen",
-    "load_failed": "A játékadatok betöltése sikertelen",
     "explore_empty": "Nincs frontpont ezekkel a korlátokkal",
     "refresh_done": "Gyorsítótár törölve, újratöltés…",
     "refresh_failed": "Nem sikerült törölni a gyorsítótárat",
@@ -333,7 +336,9 @@
   },
   "error": {
     "title": "Hiba történt",
-    "retry": "Újra"
+    "retry": "Újra",
+    "load_title": "Nem sikerült betölteni a játékadatokat",
+    "load_hint": "Ellenőrizd a kapcsolatot, majd próbáld újra."
   },
   "item": {
     "ergo": "Ergo",

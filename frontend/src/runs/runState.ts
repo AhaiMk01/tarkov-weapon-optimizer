@@ -15,7 +15,7 @@
 import type { ExploreWeaponRun } from '../components/explore/exploreView';
 import type { Failure } from '../components/common/failureView';
 import type { FloorView } from '../components/common/floorView';
-import type { InfeasibleDiagnosis, OptimizeResponse } from '../api/client';
+import type { GunsmithTask, InfeasibleDiagnosis, OptimizeResponse } from '../api/client';
 
 export type RunState<R> =
   | { phase: 'idle' | 'running' | 'done' | 'cancelled'; result: R | null; failure: null }
@@ -45,7 +45,14 @@ export function reduceRun<R>(state: RunState<R>, event: RunEvent<R>): RunState<R
   }
 }
 
-export type OptimizeRun = RunState<OptimizeResponse>;
+/** A response with the question it answers, kept together so that a result is never read against controls that have moved on. */
+export interface Answer {
+  response: OptimizeResponse;
+  askedKey: string;
+  task?: GunsmithTask;
+}
+
+export type SingleRun = RunState<Answer>;
 
 // ---------------------------------------------------------------------------------------------
 // Explore: one sweep per requested weapon
@@ -62,20 +69,21 @@ export interface ExploreState {
   phase: 'idle' | 'running' | 'settled';
   weaponIds: string[];
   tradeoff: ExploreTradeoff;
+  askedKey: string;
   runs: ExploreWeaponRun[];
 }
 
 export type ExploreEvent =
-  | { type: 'started'; weaponIds: string[]; tradeoff: ExploreTradeoff }
+  | { type: 'started'; weaponIds: string[]; tradeoff: ExploreTradeoff; askedKey: string }
   | { type: 'weaponStarted'; run: ExploreWeaponRun }
   | { type: 'weaponPatched'; index: number; patch: Partial<ExploreWeaponRun> }
   | { type: 'settled' };
 
-export const idleExplore: ExploreState = { phase: 'idle', weaponIds: [], tradeoff: 'price', runs: [] };
+export const idleExplore: ExploreState = { phase: 'idle', weaponIds: [], tradeoff: 'price', askedKey: '', runs: [] };
 
 export function reduceExplore(state: ExploreState, event: ExploreEvent): ExploreState {
   switch (event.type) {
-    case 'started': return { phase: 'running', weaponIds: event.weaponIds, tradeoff: event.tradeoff, runs: [] };
+    case 'started': return { phase: 'running', weaponIds: event.weaponIds, tradeoff: event.tradeoff, askedKey: event.askedKey, runs: [] };
     case 'weaponStarted': return { ...state, runs: [...state.runs, event.run] };
     case 'weaponPatched': return { ...state, runs: state.runs.map((run, i) => (i === event.index ? { ...run, ...event.patch } : run)) };
     case 'settled': return { ...state, phase: 'settled' };
@@ -116,22 +124,24 @@ export function reduceFloor(state: FloorState, event: FloorEvent): FloorState {
 }
 
 // ---------------------------------------------------------------------------------------------
-// An Optimize answer with no build
+// An answer with no build
 // ---------------------------------------------------------------------------------------------
+
+export type SingleKind = 'optimize' | 'gunsmith';
 
 export interface DiagnosisState extends InfeasibleDiagnosis {
   running: boolean;
 }
 
 export interface RunsState {
-  optimize: OptimizeRun;
+  optimize: SingleRun;
   /** The last Optimize answer with a build, for the weapon now selected: shown while a newer answer has none. */
   lastBuild: OptimizeResponse | null;
-  /** What would give the current Optimize answer a build. `null` unless that answer has none and the settings are still the ones it was asked with. */
-  diagnosis: DiagnosisState | null;
-  gunsmith: OptimizeRun;
+  /** What would give the current answer a build. `null` unless that answer has none and the settings are still the ones it was asked with. */
+  diagnosis: Record<SingleKind, DiagnosisState | null>;
+  gunsmith: SingleRun;
   explore: ExploreState;
   floor: FloorState;
 }
 
-export const idleRuns: RunsState = { optimize: idleRun(), lastBuild: null, diagnosis: null, gunsmith: idleRun(), explore: idleExplore, floor: idleFloor };
+export const idleRuns: RunsState = { optimize: idleRun(), lastBuild: null, diagnosis: { optimize: null, gunsmith: null }, gunsmith: idleRun(), explore: idleExplore, floor: idleFloor };

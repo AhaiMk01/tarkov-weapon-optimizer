@@ -49,7 +49,9 @@
     "required_items": "Gerekli Öğeler",
     "implicit_required_items": "Destek modları (gerekli parçalarla otomatik eklenir)",
     "required_categories": "Gerekli Kategoriler",
-    "ready_description": "Bir build oluşturmak için silah ustası görevi seçin"
+    "ready_description": "Bir build oluşturmak için silah ustası görevi seçin",
+    "cannot_buy": "Bu görevin parçalarını henüz satın alamazsınız.",
+    "no_build": "Mevcut pazar ve tüccar ayarlarınızla bu görevi karşılayan build yok."
   },
   "explore": {
     "tradeoff_strategy": "Ödünleşim Stratejisi",
@@ -95,7 +97,8 @@
     "points_authority": "Noktalar: {{proved}} kanıtlanmış optimum, {{approximate}} yaklaşık, {{feasible}} uygulanabilir",
     "notice_partial": "Bazı noktalar zamanında hesaplanamadı.",
     "notice_infeasible": "Bu kısıtlamaları karşılayan build yok.",
-    "status": "Durum"
+    "status": "Durum",
+    "settings_changed": "Ayarlar değişti — güncellemek için analizi yeniden başlatın"
   },
   "optimize": {
     "header": "Ağırlık Ayarı",
@@ -174,7 +177,8 @@
     "best_build": "En iyi build",
     "build_found": "Build bulundu",
     "details": "Ayrıntılar",
-    "previous_build": "Önceki build, eski ayarlarınızla yapıldı"
+    "previous_build": "Önceki build, eski ayarlarınızla yapıldı",
+    "settings_changed": "Ayarlar değişti — güncellemek için yeniden optimize edin"
   },
   "notice": {
     "feasible_time": "Süre sınırında durdu — daha iyi bir build olabilir.",
@@ -202,7 +206,6 @@
     "gunsmith_failed": "Silah ustası optimizasyonu başarısız",
     "copied": "Kopyalandı",
     "copy_failed": "Kopyalama başarısız",
-    "load_failed": "Oyun verileri yüklenemedi",
     "explore_empty": "Mevcut kısıtlarla sınır noktası yok",
     "refresh_done": "Önbellek temizlendi, yeniden yüklüyor…",
     "refresh_failed": "Önbellek temizlenemedi",
@@ -333,7 +336,9 @@
   },
   "error": {
     "title": "Bir hata oluştu",
-    "retry": "Tekrar Dene"
+    "retry": "Tekrar Dene",
+    "load_title": "Oyun verileri yüklenemedi",
+    "load_hint": "Bağlantınızı kontrol edip tekrar deneyin."
   },
   "item": {
     "ergo": "Ergo",

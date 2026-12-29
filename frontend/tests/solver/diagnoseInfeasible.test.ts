@@ -115,6 +115,13 @@ test('every single change that works is reported in a fixed order, and a limit t
   assert.deepEqual(relaxations.map(r => r.kind), ['max_moa', 'flea_available', 'trader_levels']);
 });
 
+test('a diagnosis of the acquisition limits never loosens a requirement, though one would work', async () => {
+  const lookup = oneOf({ coi: 0.0625 }, { wide: { coi: 0.125 }, good: { coi: 0.03125, offers: [flea(400)] } });
+  const params = paramsOf(lookup, { maxMOA: 2, fleaAvailable: false });
+  assert.deepEqual((await diagnose(params)).map(r => r.kind), ['max_moa', 'flea_available']);
+  assert.deepEqual(await diagnoseInfeasible(params, liveGuard(), { limits: 'acquisition' }), { relaxations: [{ kind: 'flea_available' }], complete: true });
+});
+
 test('nothing is reported when no single change is enough', async () => {
   const params = paramsOf(oneOf({ ergo: 10, coi: 0.0625 }, { plain: {} }), { minErgonomics: 90, maxMOA: 0.1 });
   assert.deepEqual(await diagnose(params), []);

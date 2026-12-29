@@ -49,7 +49,9 @@
     "required_items": "Vyžadované položky",
     "implicit_required_items": "Podporné doplnky (automaticky spolu s povinnými)",
     "required_categories": "Vyžadované kategórie",
-    "ready_description": "Vyberte úlohu gunsmithe pre vygenerovanie zostavy"
+    "ready_description": "Vyberte úlohu gunsmithe pre vygenerovanie zostavy",
+    "cannot_buy": "Diely na túto úlohu zatiaľ nemôžete kúpiť.",
+    "no_build": "S aktuálnymi nastaveniami trhu a obchodníkov túto úlohu nesplní žiadna zostava."
   },
   "explore": {
     "tradeoff_strategy": "Stratégia kompromisov",
@@ -95,7 +97,8 @@
     "points_authority": "Body: dokázane optimálne {{proved}}, približné {{approximate}}, uskutočniteľné {{feasible}}",
     "notice_partial": "Niektoré body sa nepodarilo vypočítať včas.",
     "notice_infeasible": "Tieto obmedzenia nespĺňa žiadna zostava.",
-    "status": "Stav"
+    "status": "Stav",
+    "settings_changed": "Nastavenia sa zmenili — na aktualizáciu spustite analýzu znova"
   },
   "optimize": {
     "header": "Úprava váh",
@@ -174,7 +177,8 @@
     "best_build": "Najlepšia zostava",
     "build_found": "Zostava nájdená",
     "details": "Podrobnosti",
-    "previous_build": "Predchádzajúca zostava, podľa skorších nastavení"
+    "previous_build": "Predchádzajúca zostava, podľa skorších nastavení",
+    "settings_changed": "Nastavenia sa zmenili — na aktualizáciu znovu optimalizujte"
   },
   "notice": {
     "feasible_time": "Zastavené na časovom limite — môže existovať lepšia zostava.",
@@ -202,7 +206,6 @@
     "gunsmith_failed": "Optimalizácia gunsmithe zlyhala",
     "copied": "Skopírované",
     "copy_failed": "Kopírovanie zlyhalo",
-    "load_failed": "Nepodarilo sa načítať herné dáta",
     "explore_empty": "Pri týchto obmedzeniach žiadne body fronty",
     "refresh_done": "Vymazaná cache, opätovné načítanie…",
     "refresh_failed": "Nepodarilo sa vymazať cache",
@@ -333,7 +336,9 @@
   },
   "error": {
     "title": "Vyskytla sa chyba",
-    "retry": "Opakovať"
+    "retry": "Opakovať",
+    "load_title": "Nepodarilo sa načítať herné dáta",
+    "load_hint": "Skontrolujte pripojenie a skúste to znova."
   },
   "item": {
     "ergo": "Ergo",

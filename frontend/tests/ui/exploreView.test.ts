@@ -295,3 +295,9 @@ test('the coverage wording is still computed for Details: the curve status keys,
   assert.deepEqual(coverageOf(response).counts, { V: 1, I: 1, U: 1, E: 0 });
   assert.deepEqual(authorityCounts(response.points), { certified_optimal: 1, approximate_optimal: 0, feasible: 0, incomplete: 0, certified_infeasible: 0, error: 0 });
 });
+
+test('a sweep made with other settings says so in place of its own line, complete or not', async () => {
+  for (const response of [await sweep([witness(50)]), await sweep([witness(50), timeout()])]) {
+    assert.deepEqual(exploreLineOf([run('a', response, { stale: true })], 1), { key: 'explore.settings_changed', params: {}, tone: 'info' });
+  }
+});

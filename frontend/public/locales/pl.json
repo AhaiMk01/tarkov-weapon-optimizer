@@ -49,7 +49,9 @@
     "required_items": "Wymagane Przedmioty",
     "implicit_required_items": "Moduły wspierające (dołączane automatycznie z wymaganymi)",
     "required_categories": "Wymagane Kategorie",
-    "ready_description": "Wybierz zadanie rusznikarza, aby wygenerować build"
+    "ready_description": "Wybierz zadanie rusznikarza, aby wygenerować build",
+    "cannot_buy": "Nie możesz jeszcze kupić części do tego zadania.",
+    "no_build": "Przy obecnych ustawieniach rynku i handlarzy żaden build nie spełnia tego zadania."
   },
   "explore": {
     "tradeoff_strategy": "Strategia Kompromisu",
@@ -95,7 +97,8 @@
     "points_authority": "Punkty: udowodnione optymalne {{proved}}, przybliżone {{approximate}}, wykonalne {{feasible}}",
     "notice_partial": "Części punktów nie udało się obliczyć na czas.",
     "notice_infeasible": "Żaden build nie spełnia tych ograniczeń.",
-    "status": "Status"
+    "status": "Status",
+    "settings_changed": "Ustawienia zmienione — uruchom analizę ponownie, aby odświeżyć"
   },
   "optimize": {
     "header": "Dostosowanie Wag",
@@ -174,7 +177,8 @@
     "best_build": "Najlepszy build",
     "build_found": "Znaleziono build",
     "details": "Szczegóły",
-    "previous_build": "Poprzedni build, z wcześniejszych ustawień"
+    "previous_build": "Poprzedni build, z wcześniejszych ustawień",
+    "settings_changed": "Ustawienia zmienione — zoptymalizuj ponownie, aby odświeżyć"
   },
   "notice": {
     "feasible_time": "Zatrzymano po limicie czasu — może istnieć lepszy build.",
@@ -202,7 +206,6 @@
     "gunsmith_failed": "Optymalizacja rusznikarza nieudana",
     "copied": "Skopiowano",
     "copy_failed": "Kopiowanie nieudane",
-    "load_failed": "Nie udało się wczytać danych gry",
     "explore_empty": "Brak punktów granicy przy tych ograniczeniach",
     "refresh_done": "Pamięć podręczna wyczyszczona, ponowne ładowanie…",
     "refresh_failed": "Nie udało się wyczyścić pamięci podręcznej",
@@ -333,7 +336,9 @@
   },
   "error": {
     "title": "Wystąpił błąd",
-    "retry": "Ponów"
+    "retry": "Ponów",
+    "load_title": "Nie udało się wczytać danych gry",
+    "load_hint": "Sprawdź połączenie i spróbuj ponownie."
   },
   "item": {
     "ergo": "Ergo",

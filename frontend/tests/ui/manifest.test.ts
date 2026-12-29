@@ -12,7 +12,7 @@ import { solve } from '../../src/solver/solver';
 import type { ItemLookup, SolveParams } from '../../src/solver/types';
 import { barter, gun, lookupOf, mod, slot, trader, WEAPON } from '../physical/lpFixtures';
 
-const LABELS: ShoppingLabels = { base: 'base', ownedBase: 'your own', preset: 'from preset', owned: 'owned', barter: 'barter', unknownSource: 'unknown' };
+const LABELS: ShoppingLabels = { base: 'base', ownedBase: 'your own', preset: 'from preset', owned: 'owned', barter: 'barter', unknownSource: 'unknown', sellers: { fleamarket: 'Flea Market' } };
 
 const paramsOf = (lookup: ItemLookup, extra: Partial<SolveParams> = {}): SolveParams => ({
   weaponId: WEAPON, itemLookup: lookup, compatibilityMap: buildCompatibilityMap(WEAPON, lookup),
@@ -171,4 +171,16 @@ test('seller labels: the flea market, a trader and a barter name their source; a
   assert.equal(sellerLabelOf('barter:mechanic', LABELS, 2), 'Mechanic LL2 (barter)');
   assert.equal(sellerLabelOf(null, LABELS), 'unknown');
   assert.equal(sellerLabelOf('', LABELS), 'unknown');
+});
+
+test('a copied list names its sellers in the player\'s language, the flea market and barters included', () => {
+  const ZH: ShoppingLabels = { ...LABELS, barter: '以物易物', sellers: { fleamarket: '跳蚤市场', mechanic: '机械师' } };
+  assert.equal(sellerLabelOf('fleaMarket', ZH), '跳蚤市场');
+  assert.equal(sellerLabelOf('barter:mechanic', ZH, 2), '机械师 LL2 (以物易物)');
+});
+
+test('the copied lines of a real build carry the localized seller', async () => {
+  const lines = shoppingListLines(await provenanceBuild(), { ...LABELS, sellers: { prapor: '俄商', mechanic: '机械师' } });
+  assert.ok(lines.some(line => line.startsWith('c — 机械师 LL3')), lines.join('\n'));
+  assert.ok(lines.every(line => !/Prapor|Mechanic/.test(line)), lines.join('\n'));
 });
