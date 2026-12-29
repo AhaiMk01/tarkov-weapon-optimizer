@@ -231,7 +231,7 @@ export function ModGallery({
       }
       styles={{ body: { display: 'flex', flexDirection: 'column', height: '72vh', minHeight: 0 } }}
     >
-      <div className="wg-root" style={{ ...vars, flex: 1, minHeight: 0 }}>
+      <div className="wg-root wg-parts" style={{ ...vars, flex: 1, minHeight: 0 }}>
         <div className="wg-toolbar">
           <Input
             allowClear

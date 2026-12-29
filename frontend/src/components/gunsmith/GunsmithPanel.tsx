@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Alert, Select, Typography, message, theme } from 'antd'
 import { AppstoreOutlined, ToolOutlined } from '@ant-design/icons'
 import { caliberLabel } from '../common/caliberLabels'
+import { PartIcon } from '../common/PartIcon'
 import { CopyName } from '../common/CopyName'
 import { LevelConfig } from '../common/LevelConfig'
 import { PanelLabel } from '../common/PanelLabel'
@@ -81,9 +82,7 @@ function RequiredList({ parts, fallback }: { parts: RequiredPart[]; fallback: Re
     <ul style={{ listStyle: 'none', margin: 0, padding: 0, border: hairline, borderRadius: 6, background: token.colorFillQuaternary }}>
       {parts.map(({ key, name, icon }, i) => (
         <li key={key} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 8px', borderTop: i > 0 ? hairline : undefined }}>
-          <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, width: 24, height: 24, borderRadius: 2, background: token.colorFillQuaternary, color: token.colorTextTertiary }}>
-            {icon ? <img src={icon} alt="" style={{ width: 24, height: 24, objectFit: 'contain', borderRadius: 2 }} /> : fallback}
-          </span>
+          <PartIcon src={icon} size={24} fallback={fallback} />
           <span style={{ minWidth: 0, overflowWrap: 'anywhere', color: token.colorText, fontSize: 13, lineHeight: 1.35 }}>{name}</span>
         </li>
       ))}

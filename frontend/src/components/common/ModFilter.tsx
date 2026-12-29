@@ -4,6 +4,7 @@ import { Select, Space, Button, Divider, theme, Typography } from 'antd'
 import { PlusOutlined, MinusOutlined, AppstoreOutlined, CloseOutlined } from '@ant-design/icons'
 import type { ModInfo, ModCompatibility, ModCategoryOption } from '../../api/client'
 import { ModGallery } from './ModGallery'
+import { PartIcon } from './PartIcon'
 import { computeBlockedModIds } from './modBlocking'
 import { ResetButton } from './ResetButton'
 import { RuleTag } from './RuleTag'
@@ -229,7 +230,7 @@ export function ModFilter({
             return (
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }} title={blocked ? t('gallery.mod_blocked') : undefined}>
                 <Space>
-                  {mod?.icon && <img src={mod.icon} alt="" style={{ width: 24, height: 24, objectFit: 'contain' }} />}
+                  {mod?.icon && <PartIcon src={mod.icon} size={24} />}
                   <span>{option.label}</span>
                 </Space>
                 <Space size={4}>

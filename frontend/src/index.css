@@ -11,6 +11,8 @@
   --scrollbar-thumb-hover: #8e95a1;
   --scrollbar-track: rgba(40, 44, 52, 0.55);
   --rail-width: 368px;
+  --icon-radius: 6px;
+  --icon-radius-small: 4px;
 }
 
 @media (min-width: 1920px) {
@@ -69,7 +71,7 @@
   box-sizing: content-box;
   padding: 6px;
   border: 1px solid var(--stage-border);
-  border-radius: 6px;
+  border-radius: var(--icon-radius);
   background: var(--stage-bg);
 }
 
@@ -549,13 +551,52 @@ html, body {
   border-radius: 2px;
 }
 
+/* The game draws a square 1px frame into every part icon. The outline covers it and follows the rounded corners. */
+.part-icon,
+.wg-parts .wg-loaded {
+  border-radius: var(--icon-radius);
+  outline: 1px solid var(--ant-color-border-secondary);
+  outline-offset: -1px;
+}
+
+.wg-parts .wg-loaded {
+  outline-color: var(--stage-border, var(--ant-color-border-secondary));
+}
+
+.part-icon {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: var(--ant-color-fill-quaternary);
+  color: var(--ant-color-text-tertiary);
+}
+
+.part-icon-small {
+  border-radius: var(--icon-radius-small);
+}
+
+/* Rounder than the tile, or dark corner pixels show around the outline in a light theme. */
+.part-icon > img {
+  width: 100%;
+  height: 100%;
+  border-radius: calc(var(--icon-radius) + 2px);
+  object-fit: contain;
+}
+
+.part-icon-small > img {
+  border-radius: calc(var(--icon-radius-small) + 2px);
+}
+
 .trader-tile {
   position: relative;
   box-sizing: border-box;
   flex-shrink: 0;
   overflow: hidden;
   border: 1px solid var(--trader-tile-border);
-  border-radius: 6px;
+  border-radius: var(--icon-radius);
 }
 
 .trader-tile:hover,
