@@ -192,7 +192,7 @@ export function ItemNameCell({ item }: { item: ItemDetail }) {
 
 const nameStyle = { display: 'block', textAlign: 'left', whiteSpace: 'normal', overflowWrap: 'anywhere' } as const
 
-function ItemStats({ item, style }: { item: ItemDetail; style?: CSSProperties }) {
+export function ItemStats({ item, style }: { item: ItemDetail; style?: CSSProperties }) {
   const { t } = useTranslation()
   const { token } = theme.useToken()
   const stats: { kind: StatKind; label: string; value: number; tip?: string }[] = []

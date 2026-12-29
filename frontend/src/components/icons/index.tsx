@@ -123,20 +123,6 @@ export const ExternalLinkIcon = (props: IconProps) => (
   </Icon>
 )
 
-export const ExpandAllIcon = (props: IconProps) => (
-  <Icon {...props}>
-    <rect x={2.5} y={2.5} width={11} height={11} rx={2} />
-    <path d="M8 5.5v5M5.5 8h5" />
-  </Icon>
-)
-
-export const CollapseAllIcon = (props: IconProps) => (
-  <Icon {...props}>
-    <rect x={2.5} y={2.5} width={11} height={11} rx={2} />
-    <path d="M5.5 8h5" />
-  </Icon>
-)
-
 export const LockIcon = (props: IconProps) => (
   <Icon {...props}>
     <rect x={3} y={7} width={10} height={6.5} rx={1.5} />

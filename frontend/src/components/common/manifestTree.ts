@@ -2,12 +2,12 @@
  * Assembly tree projection for the build manifest.
  *
  * Turns the flat occurrence list (`selected_items`) and physical attachment edges (`slot_pairs`) into a parent-before-child
- * tree rooted at the weapon receiver. Every installed occurrence stays distinct by `instanceId` (repeated templates in
+ * tree rooted at the weapon itself. Every installed occurrence stays distinct by `instanceId` (repeated templates in
  * different slots remain separate nodes), and preset-supplied occurrences are preserved in place with `fromPreset: true`
  * so attachment chains mounted on stock parts never break.
  */
 
-import type { ItemDetail, OptimizeResponse } from '../../api/client';
+import type { ItemDetail, OptimizeResponse, PresetDetail } from '../../api/client';
 import { supplyOf } from './manifest';
 
 export interface ManifestTreeNode {
@@ -15,7 +15,7 @@ export interface ManifestTreeNode {
   instanceId: string;
   /** Template slot id on the parent where this occurrence is mounted, when known from `slot_pairs`. */
   slotId?: string;
-  /** Nesting depth from the weapon receiver (`0` = attached directly to the receiver). */
+  /** Nesting depth below the weapon, which is depth 0 (`1` = attached directly to the receiver). */
   depth: number;
   /** True when the selected base preset supplies this occurrence. */
   fromPreset: boolean;
@@ -25,17 +25,25 @@ export interface ManifestTreeNode {
   descendantCount: number;
 }
 
+export interface ManifestTreeRoot {
+  instanceId: typeof WEAPON_ROW_ID;
+  base: PresetDetail | undefined;
+  children: ManifestTreeNode[];
+  descendantCount: number;
+}
+
+export const WEAPON_ROW_ID = 'weapon';
+
 export type ManifestTreeInput = Pick<OptimizeResponse, 'selected_items' | 'slot_pairs' | 'selected_preset'>;
 
 /**
  * Build the assembly hierarchy from `selected_items` and `slot_pairs`.
  *
  * - Keeps all installed occurrences (including base-preset stock parts) so child attachments always sit under their true parent.
- * - Guards against malformed/cyclic placement data and appends any unplaced occurrences as root leaves so no item is dropped.
+ * - Guards against malformed/cyclic placement data and appends any unplaced occurrences as leaves on the weapon so no item is dropped.
  */
-export function buildManifestTree(result: ManifestTreeInput): ManifestTreeNode[] {
+export function buildManifestTree(result: ManifestTreeInput): ManifestTreeRoot {
   const items = result.selected_items ?? [];
-  if (items.length === 0) return [];
 
   const hasPreset = result.selected_preset !== undefined;
   const itemByInstance = new Map<string, ItemDetail>();
@@ -95,14 +103,14 @@ export function buildManifestTree(result: ManifestTreeInput): ManifestTreeNode[]
 
   const roots: ManifestTreeNode[] = [];
   for (const entry of rootEntries) {
-    const node = buildNode(entry.childId, entry.slotId, 0);
+    const node = buildNode(entry.childId, entry.slotId, 1);
     if (node) roots.push(node);
   }
 
   // Fallback for any occurrence not reached from the receiver (e.g. missing/cyclic slot_pairs): never drop an item.
   for (const item of items) {
     if (!visited.has(item.instanceId)) {
-      const node = buildNode(item.instanceId, undefined, 0);
+      const node = buildNode(item.instanceId, undefined, 1);
       if (node) roots.push(node);
     }
   }
@@ -118,7 +126,18 @@ export function buildManifestTree(result: ManifestTreeInput): ManifestTreeNode[]
   };
   sortBranchesFirst(roots);
 
-  return roots;
+  return {
+    instanceId: WEAPON_ROW_ID,
+    base: result.selected_preset,
+    children: roots,
+    descendantCount: roots.reduce((sum, node) => sum + 1 + node.descendantCount, 0),
+  };
+}
+
+export function toggleCollapsed(collapsedIds: ReadonlySet<string>, instanceId: string): ReadonlySet<string> {
+  const next = new Set(collapsedIds);
+  if (!next.delete(instanceId)) next.add(instanceId);
+  return next;
 }
 
 /** Collect `instanceId`s of every node that has at least one child (in pre-order). */
