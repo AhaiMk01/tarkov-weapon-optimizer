@@ -513,6 +513,7 @@ export function createWorkerRuntime(deps: WorkerDeps): WorkerRuntime {
             task_name: record.task_name,
             weapon_id: weaponId,
             weapon_name: (weaponInfo.name as string) ?? 'Unknown Weapon',
+            weapon_short_name: (weaponInfo.shortName as string | undefined),
             weapon_image: weaponImage,
             constraints: record.constraints,
             unchecked: record.unchecked,

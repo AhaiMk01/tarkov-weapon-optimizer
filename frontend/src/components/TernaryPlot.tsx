@@ -72,10 +72,7 @@ export function TernaryPlot({ weights, onChange }: TernaryPlotProps) {
     const coords = svgCoords(ev)
     if (!coords) return
     const { e: ergo, r: recoil, p: price } = toBarycentric(coords.x, coords.y)
-    const total = ergo + recoil + price
-    const ergoNorm = Math.round((ergo / total) * 100)
-    const recoilNorm = Math.round((recoil / total) * 100)
-    onChange({ ergo: ergoNorm, recoil: recoilNorm, price: 100 - ergoNorm - recoilNorm })
+    onChange(weightShares({ ergo, recoil, price }))
   }, [onChange, toBarycentric, svgCoords])
   const handlePointerDown = useCallback((ev: React.PointerEvent<SVGSVGElement>) => {
     ev.preventDefault()

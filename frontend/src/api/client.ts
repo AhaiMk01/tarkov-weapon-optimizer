@@ -322,6 +322,7 @@ export interface MOAFloorResponse {
 
 export interface GunsmithTask extends GunsmithTaskRecord {
   weapon_name: string;
+  weapon_short_name?: string;
   weapon_image?: string;
   required_item_names: string[];
   /** Auto-added hosts when a required mod has no weapon slot and only one parent mod chain */

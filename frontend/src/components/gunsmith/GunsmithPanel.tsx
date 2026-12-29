@@ -8,7 +8,7 @@ import { CopyName } from '../common/CopyName'
 import { LevelConfig } from '../common/LevelConfig'
 import { PanelLabel } from '../common/PanelLabel'
 import { Section } from '../common/Section'
-import { searchMatcher } from '../common/searchMatch'
+import { taskLabel, taskMatches } from './taskLabel'
 import type { GunsmithTask } from '../../api/client'
 import type { TraderLevels } from '../../solver/types'
 
@@ -167,7 +167,7 @@ export function GunsmithPanel(props: GunsmithPanelProps) {
       {contextHolder}
       <Section label={<PanelLabel title={t('gunsmith.select_task')} />}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <Select showSearch style={{ width: '100%' }} value={props.selectedTask?.id} onChange={props.onTaskChange} filterOption={(input, option) => searchMatcher(input)(option?.label)} options={props.gunsmithTasks.map(task => ({ value: task.id, label: `${task.task_name} - ${task.weapon_name}` }))} />
+          <Select showSearch style={{ width: '100%' }} value={props.selectedTask?.id} onChange={props.onTaskChange} filterOption={(input, option) => option !== undefined && taskMatches(option.task, input)} options={props.gunsmithTasks.map(task => ({ value: task.id, label: taskLabel(task), task }))} />
           {props.tasksSaved && <Alert type="warning" showIcon title={t('gunsmith.saved_list')} />}
           {props.selectedTask && <TaskDetails task={props.selectedTask} caliber={props.caliber} partIcons={props.partIcons} copy={copyText} />}
         </div>
