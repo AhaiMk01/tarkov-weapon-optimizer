@@ -96,7 +96,7 @@ UI Component → api/client.ts → Web Worker (solver.worker.ts) → solver.ts �
 - `components/gunsmith/` — Gunsmith task optimization
 - `components/common/` — Shared UI: WeaponSelector, LevelConfig, ModFilter, TernaryPlot, BuildSummary, BuildManifest. Pane content is flush: `Section` / `CollapsibleSection` or a `.band` closed by a hairline, never a floating Card. An on/off setting is a `SwitchRow`, never an On|Off `Segmented`
 - `components/icons/` — every UI icon: 16x16 grid, round 1.5 stroke, `currentColor` (`Icon.tsx` is the wrapper). `antdIcons.tsx` hands the same icons to antd's own controls through `ConfigProvider`. ESLint rejects `@ant-design/icons` in `src/`
-- `layouts/` — `ResponsiveLayout`: the split-pane workbench. From 1024px a full-height settings rail beside an open results canvas, each with its own scroll; below that one column. The canvas has no maximum width. From 1920px (antd's `xxxl`) it splits again: Explore puts the points list or the viewed build beside the chart, and `BuildView` puts the preset's parts beside the manifest. It renders the only primary Run button, pinned under the rail or to the bottom of the screen
+- `layouts/` — `ResponsiveLayout`: the split-pane workbench. From 1024px a full-height settings rail beside an open results canvas, each with its own scroll; below that one column. The canvas has no maximum width. From 1920px (antd's `xxxl`) Explore splits it again and puts the points list or the viewed build beside the chart. It renders the only primary Run button, pinned under the rail or to the bottom of the screen
 
 ### Streamlit App (Python, Root Level)
 

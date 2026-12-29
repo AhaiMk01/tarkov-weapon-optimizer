@@ -1,8 +1,6 @@
 import { useTranslation } from 'react-i18next'
-import { Tag, Typography, message, Grid, Tooltip, Collapse, Table } from 'antd'
+import { Tag, Typography, Collapse, Table } from 'antd'
 import { ChevronIcon } from '../icons'
-import { iconToast } from '../icons/toneIcon'
-import { CopyName } from './CopyName'
 import { TraderIcon, ItemRow, ItemNameCell } from '../ItemRow'
 import type { OptimizeResponse, ItemDetail } from '../../api/client'
 import { FocusTooltip } from './FocusTooltip'
@@ -14,7 +12,7 @@ const { Text } = Typography
 
 type Preset = NonNullable<OptimizeResponse['selected_preset']>
 
-function PresetTooltipContent({ preset }: { preset: Preset }) {
+export function PresetTooltipContent({ preset }: { preset: Preset }) {
   const img = preset.image_large ?? preset.icon
   if (!img) return null
   return (
@@ -27,102 +25,64 @@ function PresetTooltipContent({ preset }: { preset: Preset }) {
 interface UsingPresetCardProps {
   preset: Preset
   /** The installed OCCURRENCES the preset supplies (`partitionManifest(...).preset`): one entry per copy, repeated templates are separate rows. */
-  retainedItems?: ItemDetail[]
+  retainedItems: ItemDetail[]
   /** Units the preset supplies (the sum of its component counts) against occurrences installed from it; the difference is stripped stock. */
-  usage?: { supplied: number; installed: number }
+  usage: { supplied: number; installed: number }
   viewMode: ManifestView
-  aside?: boolean
 }
 
-export function UsingPresetCard({ preset, retainedItems, usage, viewMode, aside = false }: UsingPresetCardProps) {
+export function UsingPresetCard({ preset, retainedItems, usage, viewMode }: UsingPresetCardProps) {
   const { t } = useTranslation()
-  const screens = Grid.useBreakpoint()
-  const isMobile = !screens.md
-  const [messageApi, contextHolder] = message.useMessage()
-  const copyText = (text: string) => {
-    const successMsg = t('toast.copied')
-    if (navigator.clipboard && window.isSecureContext) {
-      navigator.clipboard.writeText(text).then(() => messageApi.open(iconToast('success', successMsg)))
-    } else {
-      const textArea = document.createElement('textarea')
-      textArea.value = text
-      textArea.style.position = 'fixed'
-      textArea.style.left = '-9999px'
-      document.body.appendChild(textArea)
-      textArea.select()
-      document.execCommand('copy')
-      document.body.removeChild(textArea)
-      messageApi.open(iconToast('success', successMsg))
-    }
-  }
-  const tooltipContent = <PresetTooltipContent preset={preset} />
   // The naked receiver is the base that is not a factory preset; its id is the receiver's own.
   const isFactoryPreset = preset.id !== preset.receiver_id
   // The player's own receiver: nothing could be bought as a base, so it costs nothing and has no seller.
   const ownedReceiver = preset.acquisition.source === 'owned'
+  const offer = { source: preset.source, traderLevel: preset.trader_level, barterRequirements: preset.barter_requirements }
   const summary = (
-    <div style={{ display: 'flex', gap: '6px 12px', alignItems: 'center', flexWrap: 'wrap' }}>
-      {preset.icon && (
-        <Tooltip title={tooltipContent}>
-          <img
-            className="media-stage"
-            src={preset.icon}
-            alt=""
-            style={{ width: 64, height: 32, objectFit: 'contain', flexShrink: 0 }}
-          />
-        </Tooltip>
+    <div className="preset-strip">
+      {ownedReceiver ? (
+        <div className="preset-offer">
+          <FocusTooltip title={<RichTip>{t('ui.owned_receiver_tooltip')}</RichTip>}>
+            <Tag tabIndex={0} style={{ cursor: 'help' }}>{t('ui.acq_owned')}</Tag>
+          </FocusTooltip>
+          <Text type="secondary" style={{ fontSize: 12 }}>{t('ui.owned_receiver', { name: preset.name })}</Text>
+        </div>
+      ) : (
+        <>
+          <TraderIcon {...offer} size={44} />
+          <div className="preset-offer">
+            <Tag>{isFactoryPreset ? t('ui.base_preset_used') : t('ui.naked_receiver')}</Tag>
+            <TraderIcon {...offer} compact />
+            <span className="preset-price"><Stat kind="price" value={preset.price} /></span>
+          </div>
+        </>
       )}
-      <div style={{ flex: 1, minWidth: 150 }}>
-        <FocusTooltip title={tooltipContent}>
-          <CopyName name={preset.name} copy={copyText} style={{ display: 'block', fontSize: 13, lineHeight: 1.3 }} />
-        </FocusTooltip>
-        {ownedReceiver ? (
-          <FocusTooltip title={<RichTip>{t('ui.owned_receiver_tooltip')}</RichTip>}>
-            <Text type="secondary" tabIndex={0} style={{ fontSize: 11, cursor: 'help' }}>{t('ui.owned_receiver', { name: preset.name })}</Text>
-          </FocusTooltip>
-        ) : (
-          <Text type="secondary" style={{ fontSize: 11 }}>{isFactoryPreset ? t('ui.base_preset_used') : t('ui.naked_receiver')}</Text>
-        )}
-      </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
-        {ownedReceiver ? (
-          <FocusTooltip title={<RichTip>{t('ui.owned_receiver_tooltip')}</RichTip>}>
-            <Tag tabIndex={0} style={{ margin: 0 }}>{t('ui.acq_owned')}</Tag>
-          </FocusTooltip>
-        ) : (
-          <>
-            <TraderIcon source={preset.source} traderLevel={preset.trader_level} barterRequirements={preset.barter_requirements} size={28} />
-            <Stat kind="price" value={preset.price} />
-          </>
-        )}
-      </div>
     </div>
   )
-  if (!retainedItems?.length) return <div className="band band-raised">{contextHolder}{summary}</div>
+  if (!retainedItems.length) return <div className="build-strip band band-raised">{summary}</div>
   return (
-    <div className="band-raised">
-      {contextHolder}
+    <div className="build-strip band-raised">
       <Collapse
         ghost
         className="section section-flush"
-        defaultActiveKey={aside ? ['retained'] : []}
         collapsible="icon"
         expandIconPlacement="end"
         expandIcon={({ isActive }) => (
-          <Text type="secondary" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12 }}>
-            <span className={isMobile || aside ? 'visually-hidden' : undefined}>{t('ui.retained_from_preset_short')}</span>
-            <span style={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }} title={usage ? t('ui.preset_usage_tooltip', { installed: usage.installed, supplied: usage.supplied }) : undefined}>
-              {usage ? `${usage.installed}/${usage.supplied}` : retainedItems.length}
+          <span title={t('ui.preset_usage_tooltip', usage)}>
+            <span className="preset-kept">
+              <span className="preset-kept-label">{t('ui.retained_from_preset_short')}</span>
+              <span className="preset-kept-count">{usage.installed} / {usage.supplied}</span>
+              <span className="preset-kept-bar" aria-hidden><span style={{ width: `${100 * usage.installed / usage.supplied}%` }} /></span>
+              <ChevronIcon rotate={isActive ? 180 : 0} />
             </span>
-            <ChevronIcon rotate={isActive ? 180 : 0} />
-          </Text>
+          </span>
         )}
         items={[{
           key: 'retained',
           label: summary,
           children: (
             <div className="band-rows">
-              {viewMode === 'table' && !aside ? (
+              {viewMode === 'table' ? (
                 <Table
                   dataSource={retainedItems}
                   rowKey="instanceId"

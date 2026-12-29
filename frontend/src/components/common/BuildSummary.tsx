@@ -1,11 +1,51 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { theme } from 'antd'
+import { App, Tooltip, theme } from 'antd'
+import type { PresetDetail } from '../../api/client'
+import { iconToast } from '../icons/toneIcon'
+import { CopyName } from './CopyName'
+import { FocusTooltip } from './FocusTooltip'
 import { HelpTip } from './HelpTip'
 import { Stat } from './Stat'
 import { statView, type StatKind } from './statFormat'
+import { PresetTooltipContent } from './UsingPresetCard'
+
+function WeaponStage({ base }: { base: PresetDetail }) {
+  const { t } = useTranslation()
+  const { message } = App.useApp()
+  const image = base.image_large ?? base.icon
+  const copy = (text: string) => {
+    const succeed = () => message.open(iconToast('success', t('toast.copied')))
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(succeed)
+      return
+    }
+    const textArea = document.createElement('textarea')
+    textArea.value = text
+    textArea.style.position = 'fixed'
+    textArea.style.left = '-9999px'
+    document.body.appendChild(textArea)
+    textArea.select()
+    document.execCommand('copy')
+    document.body.removeChild(textArea)
+    succeed()
+  }
+  return (
+    <div className="hero-weapon">
+      {image && (
+        <Tooltip placement="right" title={<PresetTooltipContent preset={base} />}>
+          <div className="hero-stage"><img src={image} alt="" /></div>
+        </Tooltip>
+      )}
+      <FocusTooltip title={base.name}>
+        <CopyName name={base.name} copy={copy} className="hero-name" />
+      </FocusTooltip>
+    </div>
+  )
+}
 
 interface BuildSummaryProps {
+  base?: PresetDetail
   ergonomics: number
   recoilVertical: number
   recoilHorizontal: number
@@ -17,7 +57,7 @@ interface BuildSummaryProps {
   overswingPct?: number
 }
 
-export function BuildSummary({ ergonomics, recoilVertical, recoilHorizontal, weight, price, moa, trueErgoDelta, overswingPct }: BuildSummaryProps) {
+export function BuildSummary({ base, ergonomics, recoilVertical, recoilHorizontal, weight, price, moa, trueErgoDelta, overswingPct }: BuildSummaryProps) {
   const { t } = useTranslation()
   const { token } = theme.useToken()
   const cell = (label: ReactNode, kind: StatKind, value: number, note?: ReactNode) => (
@@ -40,22 +80,25 @@ export function BuildSummary({ ergonomics, recoilVertical, recoilHorizontal, wei
   )
 
   return (
-    <div className="band-raised" style={{ borderBottom: `1px solid ${token.colorBorderSecondary}` }}>
-      <dl className="kpi-strip">
-        {cell(t('ui.total_cost'), 'price', price)}
-        {cell(t('sidebar.ergonomics'), 'ergo', Math.min(100, Math.max(0, ergonomics)), ted)}
-        {cell(t('sidebar.recoil_v'), 'recoil', recoilVertical)}
-        {cell(t('sidebar.recoil_h'), 'recoil', recoilHorizontal)}
-        {cell(t('ui.weight_label'), 'weight', weight)}
-        {moa != null && moa > 0 && cell(
-          <>
-            {/* The displayed MOA is the provisional model's value (ADR 0006), not a measured in-game figure: the label is plain, the caveat is in the info tooltip. */}
-            {t('ui.moa_label')} <HelpTip icon="info" tone="tertiary" heading={t('ui.moa_label')} title={t('ui.moa_provisional_tooltip')} />
-          </>,
-          'moa',
-          moa,
-        )}
-      </dl>
+    <div className="build-hero band-raised">
+      <div className="hero-row">
+        {base && <WeaponStage base={base} />}
+        <dl className="kpi-grid">
+          {cell(t('ui.total_cost'), 'price', price)}
+          {cell(t('sidebar.ergonomics'), 'ergo', Math.min(100, Math.max(0, ergonomics)), ted)}
+          {cell(t('sidebar.recoil_v'), 'recoil', recoilVertical)}
+          {cell(t('sidebar.recoil_h'), 'recoil', recoilHorizontal)}
+          {cell(t('ui.weight_label'), 'weight', weight)}
+          {moa != null && moa > 0 && cell(
+            <>
+              {/* The displayed MOA is the provisional model's value (ADR 0006), not a measured in-game figure: the label is plain, the caveat is in the info tooltip. */}
+              {t('ui.moa_label')} <HelpTip icon="info" tone="tertiary" heading={t('ui.moa_label')} title={t('ui.moa_provisional_tooltip')} />
+            </>,
+            'moa',
+            moa,
+          )}
+        </dl>
+      </div>
     </div>
   )
 }

@@ -312,6 +312,7 @@ export function ExploreResult({
       <PointStatusCard result={detailBuild} />
       {detailStats && (
         <BuildSummary
+          base={detailBuild.selected_preset}
           ergonomics={detailStats.ergonomics}
           recoilVertical={detailStats.recoil_vertical}
           recoilHorizontal={detailStats.recoil_horizontal}
