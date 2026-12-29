@@ -828,6 +828,7 @@ function AppContent({
       children: (
         <ResponsiveLayout
           revealRight={optimizeRun.phase === 'running'}
+          action={{ label: t(optimizeRun.result ? 'ui.reoptimize_btn' : 'optimize.generate_btn'), icon: <ThunderboltOutlined />, running: optimizeRun.phase === 'running', cancelling: optimizeCtl.cancelling, disabled: !selectedGunId, onRun: handleOptimize, onCancel: optimizeCtl.cancel }}
           left={
             <OptimizePanel
               {...commonPanelProps}
@@ -890,6 +891,7 @@ function AppContent({
               excludedIds={excludedModIds}
               onToggleLock={toggleLock}
               onToggleExclude={toggleExclude}
+              showTed={useTrueErgo}
             />
           }
         />
@@ -901,6 +903,7 @@ function AppContent({
       children: (
         <ResponsiveLayout
           revealRight={exploreRun.phase === 'running'}
+          action={{ label: t('ui.run_analysis'), icon: <BarChartOutlined />, running: exploreRun.phase === 'running', cancelling: exploreCtl.cancelling, disabled: exploreWeaponIds.length === 0, onRun: handleExplore, onCancel: exploreCtl.cancel }}
           left={
             <ExplorePanel
               {...commonPanelProps}
@@ -946,6 +949,7 @@ function AppContent({
       children: (
         <ResponsiveLayout
           revealRight={gunsmithRun.phase === 'running'}
+          action={{ label: t(gunsmithRun.result ? 'ui.reoptimize_btn' : 'gunsmith.optimize_btn'), icon: <ToolOutlined />, running: gunsmithRun.phase === 'running', cancelling: gunsmithCtl.cancelling, disabled: !selectedTask, onRun: handleGunsmithOptimize, onCancel: gunsmithCtl.cancel }}
           left={
             <GunsmithPanel
               gunsmithTasks={gunsmithTasks}

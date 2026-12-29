@@ -10,6 +10,7 @@
     "price": "Preço",
     "player_trader_access": "Mercado e comerciantes",
     "player_level": "Nível de Jogador",
+    "all_traders": "Todos os comerciantes",
     "flea_market_access": "Mercado de Pulgas",
     "barter_available": "Trocas",
     "barter_exclude_dogtags": "Excluir trocas com dog tags",
@@ -119,12 +120,12 @@
     "header": "Restrições",
     "budget_limit": "Limite de Orçamento",
     "min_ergo": "Ergonomia Mínima",
-    "min_ergo_tag": "Ergo >=",
-    "max_recoil_sum_tag": "Soma Recuo <=",
-    "min_mag_capacity_tag": "Carregador >=",
-    "max_mag_capacity_tag": "Carregador <=",
-    "min_sighting_range_tag": "Alcance Mira >=",
-    "max_weight_tag": "Peso <=",
+    "min_ergo_tag": "Ergo ≥",
+    "max_recoil_sum_tag": "Soma Recuo ≤",
+    "min_mag_capacity_tag": "Carregador ≥",
+    "max_mag_capacity_tag": "Carregador ≤",
+    "min_sighting_range_tag": "Alcance Mira ≥",
+    "max_weight_tag": "Peso ≤",
     "inventory_width": "Largura no inventário",
     "inventory_height": "Altura no inventário",
     "min_mag_capacity": "Capacidade mín. do carregador",
@@ -513,5 +514,14 @@
     "barter_available": "Permitir trocas",
     "barter_exclude_dogtags": "Permitir trocas com dog tags",
     "player_level": "Aumentar o nível de jogador para {{value}}"
+  },
+  "summary": {
+    "flea_on": "Pulgas: sim",
+    "flea_off": "Pulgas: não",
+    "barter_on": "Trocas: sim",
+    "traders_off": "Comerciantes desativados: {{count}}",
+    "locked": "Exigidas: {{count}}",
+    "banned": "Banidas: {{count}}",
+    "seconds": "{{count}} s"
   }
 }

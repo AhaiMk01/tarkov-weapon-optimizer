@@ -10,6 +10,7 @@
     "price": "Цена",
     "player_trader_access": "Рынок и торговцы",
     "player_level": "Уровень игрока",
+    "all_traders": "Все торговцы",
     "flea_market_access": "Барахолка",
     "barter_available": "Бартерные обмены",
     "barter_exclude_dogtags": "Исключить обмены с жетонами",
@@ -119,12 +120,12 @@
     "header": "Жёсткие ограничения",
     "budget_limit": "Лимит бюджета",
     "min_ergo": "Мин. эргономика",
-    "min_ergo_tag": "Эрго >=",
-    "max_recoil_sum_tag": "Сумма отдачи <=",
-    "min_mag_capacity_tag": "Магазин >=",
-    "max_mag_capacity_tag": "Магазин <=",
-    "min_sighting_range_tag": "Дальность прицела >=",
-    "max_weight_tag": "Вес <=",
+    "min_ergo_tag": "Эрго ≥",
+    "max_recoil_sum_tag": "Сумма отдачи ≤",
+    "min_mag_capacity_tag": "Магазин ≥",
+    "max_mag_capacity_tag": "Магазин ≤",
+    "min_sighting_range_tag": "Дальность прицела ≥",
+    "max_weight_tag": "Вес ≤",
     "inventory_width": "Ширина в инвентаре",
     "inventory_height": "Высота в инвентаре",
     "min_mag_capacity": "Мин. ёмкость магазина",
@@ -513,5 +514,14 @@
     "barter_available": "Разрешить бартерные обмены",
     "barter_exclude_dogtags": "Разрешить обмены на жетоны",
     "player_level": "Поднять уровень игрока до {{value}}"
+  },
+  "summary": {
+    "flea_on": "Барахолка вкл",
+    "flea_off": "Барахолка выкл",
+    "barter_on": "Бартер вкл",
+    "traders_off": "Отключено торговцев: {{count}}",
+    "locked": "Обязательно: {{count}}",
+    "banned": "Запрещено: {{count}}",
+    "seconds": "{{count}} с"
   }
 }

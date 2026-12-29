@@ -10,6 +10,7 @@
     "price": "Cena",
     "player_trader_access": "Rynek i handlarze",
     "player_level": "Poziom Gracza",
+    "all_traders": "Wszyscy handlarze",
     "flea_market_access": "Pchli Targ",
     "barter_available": "Wymiana barterowa",
     "barter_exclude_dogtags": "Wyklucz wymiany z nieśmiertelnikami",
@@ -119,12 +120,12 @@
     "header": "Ograniczenia",
     "budget_limit": "Limit Budżetu",
     "min_ergo": "Min. Ergonomia",
-    "min_ergo_tag": "Ergo >=",
-    "max_recoil_sum_tag": "Suma Odrzutu <=",
-    "min_mag_capacity_tag": "Magazynek >=",
-    "max_mag_capacity_tag": "Magazynek <=",
-    "min_sighting_range_tag": "Zasięg Celowania >=",
-    "max_weight_tag": "Waga <=",
+    "min_ergo_tag": "Ergo ≥",
+    "max_recoil_sum_tag": "Suma Odrzutu ≤",
+    "min_mag_capacity_tag": "Magazynek ≥",
+    "max_mag_capacity_tag": "Magazynek ≤",
+    "min_sighting_range_tag": "Zasięg Celowania ≥",
+    "max_weight_tag": "Waga ≤",
     "inventory_width": "Szerokość w ekwipunku",
     "inventory_height": "Wysokość w ekwipunku",
     "min_mag_capacity": "Min. pojemność magazynka",
@@ -513,5 +514,14 @@
     "barter_available": "Zezwól na wymianę barterową",
     "barter_exclude_dogtags": "Zezwól na wymiany za nieśmiertelniki",
     "player_level": "Podnieś poziom gracza do {{value}}"
+  },
+  "summary": {
+    "flea_on": "Pchli targ wł.",
+    "flea_off": "Pchli targ wył.",
+    "barter_on": "Barter wł.",
+    "traders_off": "Wyłączeni handlarze: {{count}}",
+    "locked": "Wymagane: {{count}}",
+    "banned": "Zablokowane: {{count}}",
+    "seconds": "{{count}} s"
   }
 }

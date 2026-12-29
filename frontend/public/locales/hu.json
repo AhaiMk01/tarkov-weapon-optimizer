@@ -10,6 +10,7 @@
     "price": "Ár",
     "player_trader_access": "Piac és kereskedők",
     "player_level": "Játékos szint",
+    "all_traders": "Minden kereskedő",
     "flea_market_access": "Bolhapiac",
     "barter_available": "Cserekereskedés",
     "barter_exclude_dogtags": "Dögcédulás cserék kizárása",
@@ -119,12 +120,12 @@
     "header": "Korlátozások",
     "budget_limit": "Költségvetési korlát",
     "min_ergo": "Min. ergonómia",
-    "min_ergo_tag": "Ergo >=",
-    "max_recoil_sum_tag": "Visszarúgás összeg <=",
-    "min_mag_capacity_tag": "Tár >=",
-    "max_mag_capacity_tag": "Tár <=",
-    "min_sighting_range_tag": "Célzási táv >=",
-    "max_weight_tag": "Súly <=",
+    "min_ergo_tag": "Ergo ≥",
+    "max_recoil_sum_tag": "Visszarúgás összeg ≤",
+    "min_mag_capacity_tag": "Tár ≥",
+    "max_mag_capacity_tag": "Tár ≤",
+    "min_sighting_range_tag": "Célzási táv ≥",
+    "max_weight_tag": "Súly ≤",
     "inventory_width": "Szélesség a leltárban",
     "inventory_height": "Magasság a leltárban",
     "min_mag_capacity": "Min. tárkapacitás",
@@ -513,5 +514,14 @@
     "barter_available": "Cserekereskedés engedélyezése",
     "barter_exclude_dogtags": "Dögcédulás cserék engedélyezése",
     "player_level": "Játékos szint emelése erre: {{value}}"
+  },
+  "summary": {
+    "flea_on": "Bolhapiac be",
+    "flea_off": "Bolhapiac ki",
+    "barter_on": "Csere be",
+    "traders_off": "Kikapcsolt kereskedők: {{count}}",
+    "locked": "{{count}} kötelező",
+    "banned": "{{count}} tiltott",
+    "seconds": "{{count}} mp"
   }
 }

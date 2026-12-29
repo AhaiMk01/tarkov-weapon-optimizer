@@ -6,6 +6,9 @@ import type { ModInfo, ModCompatibility, ModCategoryOption } from '../../api/cli
 import { ModGallery } from './ModGallery'
 import { computeBlockedModIds } from './modBlocking'
 import { ResetButton } from './ResetButton'
+import { PanelLabel } from './PanelLabel'
+import { modFilterSummary } from './panelSummary'
+import { searchMatcher } from './searchMatch'
 import { FocusTooltip } from './FocusTooltip'
 
 const { useToken } = theme
@@ -114,14 +117,15 @@ export function ModFilter({
     [modCompat, includedModIds, availableMods],
   )
 
-  const searchedMods = modSearch ? availableMods.filter(m => m.name.toLowerCase().includes(modSearch.toLowerCase()) && !includedModIds.includes(m.id) && !excludedModIds.includes(m.id)).slice(0, 10) : []
+  const matchesModSearch = searchMatcher(modSearch)
+  const searchedMods = modSearch ? availableMods.filter(m => matchesModSearch(m.name) && !includedModIds.includes(m.id) && !excludedModIds.includes(m.id)).slice(0, 10) : []
 
   return (
     <>
     <Collapse size="small" items={[
       {
         key: 'mods',
-        label: <span style={{ userSelect: 'none' }}>{t('sidebar.include_exclude')}</span>,
+        label: <PanelLabel title={t('sidebar.include_exclude')} summary={modFilterSummary(includedModIds.length + includedCategories.length, excludedModIds.length + excludedCategories.length, t)} />,
         extra: <ResetButton onReset={() => { onIncludedCategoriesChange([]); onExcludedCategoriesChange([]); onIncludedModIdsChange([]); onExcludedModIdsChange([]); onCategorySearchChange(''); onModSearchChange('') }} />,
         children: (
           <Space orientation="vertical" style={{ width: '100%' }}>
@@ -161,7 +165,7 @@ export function ModFilter({
                 ),
                 name: o.name,
               }))}
-              filterOption={(input, option) => (option?.name as string ?? '').toLowerCase().includes(input.toLowerCase())}
+              filterOption={(input, option) => searchMatcher(input)(option?.name)}
             />
             <Space wrap>
               {includedCategories.map(catId => {

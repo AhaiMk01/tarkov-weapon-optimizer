@@ -10,6 +10,7 @@
     "price": "가격",
     "player_trader_access": "시장 및 상인",
     "player_level": "플레이어 레벨",
+    "all_traders": "모든 상인",
     "flea_market_access": "플리마켓",
     "barter_available": "물물교환",
     "barter_exclude_dogtags": "인식표 교환 제외",
@@ -119,12 +120,12 @@
     "header": "제약 조건",
     "budget_limit": "예산 한도",
     "min_ergo": "최소 에르고",
-    "min_ergo_tag": "에르고 >=",
-    "max_recoil_sum_tag": "반동 합계 <=",
-    "min_mag_capacity_tag": "탄창 >=",
-    "max_mag_capacity_tag": "탄창 <=",
-    "min_sighting_range_tag": "조준 거리 >=",
-    "max_weight_tag": "무게 <=",
+    "min_ergo_tag": "에르고 ≥",
+    "max_recoil_sum_tag": "반동 합계 ≤",
+    "min_mag_capacity_tag": "탄창 ≥",
+    "max_mag_capacity_tag": "탄창 ≤",
+    "min_sighting_range_tag": "조준 거리 ≥",
+    "max_weight_tag": "무게 ≤",
     "inventory_width": "인벤토리 너비",
     "inventory_height": "인벤토리 높이",
     "min_mag_capacity": "최소 탄창 용량",
@@ -513,5 +514,14 @@
     "barter_available": "물물교환 허용",
     "barter_exclude_dogtags": "인식표 교환 허용",
     "player_level": "플레이어 레벨을 {{value}}(으)로 올리기"
+  },
+  "summary": {
+    "flea_on": "플리마켓 켜짐",
+    "flea_off": "플리마켓 꺼짐",
+    "barter_on": "물물교환 켜짐",
+    "traders_off": "꺼진 상인: {{count}}",
+    "locked": "필수 {{count}}",
+    "banned": "금지 {{count}}",
+    "seconds": "{{count}}초"
   }
 }

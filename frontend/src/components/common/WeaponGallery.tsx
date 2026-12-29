@@ -5,6 +5,7 @@ import { SearchOutlined } from '@ant-design/icons'
 import type { Gun } from '../../api/client'
 import { caliberLabel, caliberRank, categoryRank } from './caliberLabels'
 import { GalleryCard } from './GalleryCard'
+import { searchMatcher } from './searchMatch'
 import { galleryVars, useCardProximityEffect } from './galleryEffects'
 import './WeaponGallery.css'
 
@@ -64,17 +65,11 @@ export function WeaponGallery({
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds])
 
   const groups = useMemo(() => {
-    const q = search.trim().toLowerCase()
+    const matches = searchMatcher(search)
     const matched = guns.filter(g => {
       if (caliberFilter && caliberLabel(g.caliber) !== caliberFilter) return false
       if (categoryFilter && g.category !== categoryFilter) return false
-      if (!q) return true
-      return (
-        g.name.toLowerCase().includes(q) ||
-        g.caliber.toLowerCase().includes(q) ||
-        caliberLabel(g.caliber).toLowerCase().includes(q) ||
-        g.category.toLowerCase().includes(q)
-      )
+      return matches(g.name, g.caliber, caliberLabel(g.caliber), g.category)
     })
     const bucket = new Map<string, Gun[]>()
     for (const gun of matched) {

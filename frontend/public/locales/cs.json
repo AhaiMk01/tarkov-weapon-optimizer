@@ -10,6 +10,7 @@
     "price": "Cena",
     "player_trader_access": "Trh a obchodníci",
     "player_level": "Úroveň hráče",
+    "all_traders": "Všichni obchodníci",
     "flea_market_access": "Bleší trh",
     "barter_available": "Bartry",
     "barter_exclude_dogtags": "Vyloučit výměny se psími známkami",
@@ -119,12 +120,12 @@
     "header": "Omezení",
     "budget_limit": "Rozpočtový limit",
     "min_ergo": "Min. ergonomie",
-    "min_ergo_tag": "Ergo >=",
-    "max_recoil_sum_tag": "Součet zpět. rázu <=",
-    "min_mag_capacity_tag": "Zásobník >=",
-    "max_mag_capacity_tag": "Zásobník <=",
-    "min_sighting_range_tag": "Dosah mířidel >=",
-    "max_weight_tag": "Hmotnost <=",
+    "min_ergo_tag": "Ergo ≥",
+    "max_recoil_sum_tag": "Součet zpět. rázu ≤",
+    "min_mag_capacity_tag": "Zásobník ≥",
+    "max_mag_capacity_tag": "Zásobník ≤",
+    "min_sighting_range_tag": "Dosah mířidel ≥",
+    "max_weight_tag": "Hmotnost ≤",
     "inventory_width": "Šířka v inventáři",
     "inventory_height": "Výška v inventáři",
     "min_mag_capacity": "Min. kapacita zásobníku",
@@ -513,5 +514,14 @@
     "barter_available": "Povolit bartry",
     "barter_exclude_dogtags": "Povolit výměny za psí známky",
     "player_level": "Zvýšit úroveň hráče na {{value}}"
+  },
+  "summary": {
+    "flea_on": "Bleší trh zap.",
+    "flea_off": "Bleší trh vyp.",
+    "barter_on": "Bartry zap.",
+    "traders_off": "Vypnutí obchodníci: {{count}}",
+    "locked": "Vyžadováno: {{count}}",
+    "banned": "Zakázáno: {{count}}",
+    "seconds": "{{count}} s"
   }
 }

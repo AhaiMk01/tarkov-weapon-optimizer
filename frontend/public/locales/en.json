@@ -10,6 +10,7 @@
     "price": "Price",
     "player_trader_access": "Market & Trader Access",
     "player_level": "Player Level",
+    "all_traders": "All traders",
     "flea_market_access": "Flea Market",
     "barter_available": "Barter Trades",
     "barter_exclude_dogtags": "Exclude dogtag barters",
@@ -125,12 +126,12 @@
     "exact_moa_floor_tooltip": "When on, the slider's minimum comes from the solver: the smallest MOA your other constraints allow under the provisional MOA model (slower, up to 30 s). When off, the minimum is a theoretical estimate that may not be reachable.",
     "min_mag_unit": "rounds",
     "off": "Off",
-    "min_ergo_tag": "Ergo >=",
-    "max_recoil_sum_tag": "Recoil Sum <=",
-    "min_mag_capacity_tag": "Magazine >=",
-    "max_mag_capacity_tag": "Magazine <=",
-    "min_sighting_range_tag": "Sighting Range >=",
-    "max_weight_tag": "Weight <=",
+    "min_ergo_tag": "Ergo ≥",
+    "max_recoil_sum_tag": "Recoil Sum ≤",
+    "min_mag_capacity_tag": "Magazine ≥",
+    "max_mag_capacity_tag": "Magazine ≤",
+    "min_sighting_range_tag": "Sighting Range ≥",
+    "max_weight_tag": "Weight ≤",
     "inventory_width": "Inventory width",
     "inventory_height": "Inventory height",
     "prevent_overswing": "Prevent Overswing",
@@ -513,5 +514,14 @@
     "barter_available": "Allow barter trades",
     "barter_exclude_dogtags": "Allow dogtag barters",
     "player_level": "Raise player level to {{value}}"
+  },
+  "summary": {
+    "flea_on": "Flea on",
+    "flea_off": "Flea off",
+    "barter_on": "Barter on",
+    "traders_off": "Traders off: {{count}}",
+    "locked": "{{count}} locked",
+    "banned": "{{count}} banned",
+    "seconds": "{{count}}s"
   }
 }

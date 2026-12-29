@@ -3,6 +3,8 @@ import { Collapse, Segmented, Space, Typography } from 'antd'
 import { HelpTip } from './HelpTip'
 import type { PrecisionRequest } from '../../api/client'
 import { ResetButton } from './ResetButton'
+import { PanelLabel } from './PanelLabel'
+import { advancedSummary } from './panelSummary'
 import { ADVANCED_DEFAULTS, isAdvancedDefault, repeatedPartsApply, TIME_LIMIT_CHOICES_SEC } from './advancedDefaults'
 import type { TimeLimitSec } from './advancedDefaults'
 
@@ -42,7 +44,8 @@ export function AdvancedOptions({
   const hint = (title: string) => <HelpTip tone="tertiary" title={title} />
   const onOff = [{ label: t('ui.on'), value: 'on' }, { label: t('ui.off'), value: 'off' }]
   const showSweetSpot = useTchebycheff !== undefined && onUseTchebycheffChange !== undefined
-  const atDefaults = isAdvancedDefault({ solverPrecision, allowRepeatedParts, timeLimitSec, useTchebycheff })
+  const current = { solverPrecision, allowRepeatedParts, timeLimitSec, useTchebycheff }
+  const atDefaults = isAdvancedDefault(current)
   const reset = () => {
     onSolverPrecisionChange(ADVANCED_DEFAULTS.solverPrecision)
     onAllowRepeatedPartsChange(ADVANCED_DEFAULTS.allowRepeatedParts)
@@ -53,7 +56,7 @@ export function AdvancedOptions({
     <Collapse size="small" items={[
       {
         key: 'advanced',
-        label: <span style={{ userSelect: 'none' }}>{t('advanced.title')}</span>,
+        label: <PanelLabel title={t('advanced.title')} summary={advancedSummary(current, t)} />,
         extra: <ResetButton onReset={reset} disabled={atDefaults} />,
         children: (
           <Space orientation="vertical" style={{ width: '100%' }}>

@@ -10,6 +10,7 @@
     "price": "Prix",
     "player_trader_access": "Marché et marchands",
     "player_level": "Niveau du joueur",
+    "all_traders": "Tous les marchands",
     "flea_market_access": "Marché aux puces",
     "barter_available": "Trocs",
     "barter_exclude_dogtags": "Exclure les trocs de plaques",
@@ -119,12 +120,12 @@
     "header": "Contraintes",
     "budget_limit": "Limite de budget",
     "min_ergo": "Ergonomie min.",
-    "min_ergo_tag": "Ergo >=",
-    "max_recoil_sum_tag": "Somme Recul <=",
-    "min_mag_capacity_tag": "Chargeur >=",
-    "max_mag_capacity_tag": "Chargeur <=",
-    "min_sighting_range_tag": "Portée Visée >=",
-    "max_weight_tag": "Poids <=",
+    "min_ergo_tag": "Ergo ≥",
+    "max_recoil_sum_tag": "Somme Recul ≤",
+    "min_mag_capacity_tag": "Chargeur ≥",
+    "max_mag_capacity_tag": "Chargeur ≤",
+    "min_sighting_range_tag": "Portée Visée ≥",
+    "max_weight_tag": "Poids ≤",
     "inventory_width": "Largeur dans l'inventaire",
     "inventory_height": "Hauteur dans l'inventaire",
     "min_mag_capacity": "Capacité min. du chargeur",
@@ -513,5 +514,14 @@
     "barter_available": "Autoriser les trocs",
     "barter_exclude_dogtags": "Autoriser les trocs de plaques",
     "player_level": "Augmenter le niveau du joueur à {{value}}"
+  },
+  "summary": {
+    "flea_on": "Puces : oui",
+    "flea_off": "Puces : non",
+    "barter_on": "Trocs : oui",
+    "traders_off": "Marchands désactivés : {{count}}",
+    "locked": "Exigées : {{count}}",
+    "banned": "Bannies : {{count}}",
+    "seconds": "{{count}} s"
   }
 }

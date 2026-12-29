@@ -141,6 +141,18 @@ export function ItemTooltip({ item, children }: { item: ItemDetail; children: Re
   return <Tooltip title={content} styles={{ root: { maxWidth: 240 } }}>{children}</Tooltip>
 }
 
+export function ItemNameCell({ item }: { item: ItemDetail }) {
+  const { token } = theme.useToken()
+  return (
+    <ItemTooltip item={item}>
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, verticalAlign: 'middle' }}>
+        {item.icon && <img src={item.icon} alt="" style={{ width: 32, height: 32, objectFit: 'contain', flexShrink: 0, background: token.colorFillQuaternary, borderRadius: 2 }} />}
+        <Text strong style={{ fontSize: 13, lineHeight: 1.3 }}>{item.name}</Text>
+      </span>
+    </ItemTooltip>
+  )
+}
+
 const nameStyle = { display: 'block', textAlign: 'left', whiteSpace: 'normal', overflowWrap: 'anywhere' } as const
 
 /** The part's stat changes as one quiet line: the label is secondary, the value is plain text and red only when it hurts the build. */
@@ -324,7 +336,7 @@ export function ItemRow({ item, hidePrice = false, compactMode = false, fromPres
           {hasActions && (
              <div style={{ display: 'flex', gap: 4, background: token.colorFillAlter, borderRadius: 12, padding: '2px 4px' }}>
                 {onToggleLock && (
-                  <Button type="text" size="small" icon={<LockOutlined />} onClick={() => onToggleLock(item.id)} aria-label={`${isLocked ? t('ui.lock_action_tooltip_remove') : t('ui.lock_action_tooltip_add')}: ${item.name}`} aria-pressed={isLocked} style={{ padding: 0, color: isLocked ? token.colorPrimary : token.colorTextSecondary }} />
+                  <Button type="text" size="small" icon={isLocked ? <LockOutlined /> : <UnlockOutlined />} onClick={() => onToggleLock(item.id)} aria-label={`${isLocked ? t('ui.lock_action_tooltip_remove') : t('ui.lock_action_tooltip_add')}: ${item.name}`} aria-pressed={isLocked} style={{ padding: 0, color: isLocked ? token.colorPrimary : token.colorTextSecondary }} />
                 )}
                 {onToggleExclude && (
                   <Button type="text" size="small" icon={<StopOutlined />} onClick={() => onToggleExclude(item.id)} aria-label={`${isExcluded ? t('ui.ban_action_tooltip_remove') : t('ui.ban_action_tooltip_add')}: ${item.name}`} aria-pressed={isExcluded} style={{ padding: 0, color: isExcluded ? token.colorError : token.colorTextSecondary }} />
