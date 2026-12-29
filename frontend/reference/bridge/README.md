@@ -92,9 +92,8 @@ A non-`mods` item that does carry a top-level modifier is rejected: no rule maps
   Counts pass through verbatim, fractional ones included (see "Fractional barter ingredient counts"). `offeredCount`
   must be a positive integer (else `BridgeError`); it is the lot size, and the oracle buys a barter in whole lots
   (`../INTERPRETATIONS.md` choice 1: one unit costs the whole lot, never a fractional share). `requiresDogtag` is true when an ingredient's
-  `normalizedName` contains `dogtag` (language independent; production tests the translated name, which only works in
-  English). The mapped lots were checked against `referenceBarterOffer` for several guns, and the dogtag flag against the
-  English-name rule over all 855 barters.
+  `normalizedName` contains `dogtag` (language independent, the rule production uses). The mapped lots were checked against
+  `referenceBarterOffer` for several guns, and the dogtag flag against the English-name rule over all 855 barters.
 * **Task gating** (`taskUnlock`) is ignored by the adopted domain: a gated offer is mapped as available and counted in
   `provenance.taskGated` (1120 trader offers and 513 barters over the 172 gun closures, counted per gun; the camora ammunition left the domain with one of each).
 * **Naked receiver**: trader offers only by default. The gun template's flea price and barters price its factory
@@ -247,5 +246,4 @@ hand-picked slice, which is what the cases above use.
   never had them. They are recorded in `provenance.removedAmmoSlots` and `removedAmmoItemIds` ("Ammunition-only slots").
 * **Real conflicts bite**: S (the self-conflicting stock) conflicts with 55 stock templates, and ADAR wooden handguard
   conflicts with the 10.3 inch barrel; an arbitrary required-slot skeleton is often empty.
-* **Production dogtag flag is language dependent** (translated name regex); the bridge uses the slug.
 * **Presets** list the receiver itself as a component and carry ammunition (up to 60 rounds); neither is an installable item.

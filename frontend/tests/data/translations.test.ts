@@ -3,6 +3,7 @@
 // live zh check of test_json_api_adapter.ts (Phase 2.9); the shape parity of that test is reference/source/adapter.differential.test.ts.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { buildItemLookup } from '../../src/solver/dataService';
 import { fetchAllDataFromJsonApi } from '../../src/solver/jsonApiAdapter';
 import { docsOf, rawItem, rawSlots, traderOffer, withStubbedJsonApi } from './syntheticWorld';
 
@@ -37,4 +38,30 @@ test('a language whose documents are missing loads in English', async () => {
   const { guns, mods } = await withStubbedJsonApi(world(), () => fetchAllDataFromJsonApi('ko', 'regular'));
   assert.equal(nameOf(guns, 'gun'), 'EN gun');
   assert.equal(nameOf(mods, 'a'), 'EN a');
+});
+
+test('a part category path leaves out the generic levels in every language', async () => {
+  const docs = docsOf({
+    items: [
+      rawItem('gun', { types: ['gun'] }),
+      rawItem('a', { types: ['mods'], categories: ['muzzle', 'weaponMod', 'compound', 'root'] }),
+    ],
+    categories: [
+      { id: 'root', parent: null }, { id: 'compound', parent: 'root' }, { id: 'weaponMod', parent: 'compound' }, { id: 'muzzle', parent: 'weaponMod' },
+    ],
+  }) as Record<string, Record<string, unknown>>;
+  const categories = docs.items.itemCategories as Record<string, { normalizedName: string }>;
+  categories.compound.normalizedName = 'compound-item';
+  categories.weaponMod.normalizedName = 'weapon-mod';
+  const names = (root: string, compound: string, weaponMod: string, muzzle: string) =>
+    ({ 'root Name': root, 'compound Name': compound, 'weaponMod Name': weaponMod, 'muzzle Name': muzzle });
+  Object.assign(docs.items_en, names('Item', 'Compound item', 'Weapon mod', 'Muzzle device'));
+  docs.traders_zh = {};
+  docs.items_zh = names('物品', '组合物品', '武器配件', '枪口装置');
+  const pathIn = async (lang: string) => {
+    const { guns, mods } = await withStubbedJsonApi(docs, () => fetchAllDataFromJsonApi(lang, 'regular'));
+    return (buildItemLookup(guns, mods).a.stats as { category: string }).category;
+  };
+  assert.equal(await pathIn('en'), 'Item > Muzzle device');
+  assert.equal(await pathIn('zh'), '物品 > 枪口装置');
 });

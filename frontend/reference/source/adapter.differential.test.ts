@@ -133,6 +133,7 @@ function compareOffers(L: Ledger, adapter: Loose, raw: RefItem, world: RawWorld,
       if (!r || !source) return;
       L.eq('barter offers', r.item?.id, requirement.itemId, `${ctx} barter ${barter.id} req ${j} id`);
       L.eq('translation', r.item?.name, world.translateItemKey(source.nameKey), `${ctx} barter ${barter.id} req ${j} name`);
+      L.eq('barter offers', r.item?.normalizedName, source.normalizedName, `${ctx} barter ${barter.id} req ${j} normalizedName`);
       L.eq('barter offers', r.count, requirement.count, `${ctx} barter ${barter.id} req ${j} count`);
       L.eq('barter offers', r.item?.avg24hPrice, source.avg24hPrice, `${ctx} barter ${barter.id} req ${j} avg24hPrice`);
       L.eqOrDefault('barter offers', r.item?.basePrice, source.basePrice, 'barter requirement basePrice ?? null', `${ctx} barter ${barter.id} req ${j} basePrice`);

@@ -243,6 +243,7 @@ export async function fetchAllDataFromJsonApi(
           item: {
             id: req.item ?? '',
             name: tr(source.name),
+            normalizedName: source.normalizedName ?? '',
             avg24hPrice: source.avg24hPrice ?? null,
             basePrice: source.basePrice ?? null,
             iconLink: source.iconLink ?? '',
