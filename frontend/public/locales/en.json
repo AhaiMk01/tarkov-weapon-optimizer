@@ -1,6 +1,7 @@
 {
   "app": {
-    "title": "Tarkov Weapon Mod Optimizer"
+    "title": "Tarkov Weapon Mod Optimizer",
+    "tagline": "LOADOUT SOLVER · EFT"
   },
   "sidebar": {
     "select_weapon": "Select Weapon",

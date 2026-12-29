@@ -1,6 +1,7 @@
 {
   "app": {
-    "title": "타르코프 무기 모드 최적화 도구"
+    "title": "타르코프 무기 모드 최적화 도구",
+    "tagline": "정밀 빌드 계산 · EFT"
   },
   "sidebar": {
     "select_weapon": "무기 선택",
