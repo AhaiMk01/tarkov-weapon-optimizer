@@ -335,6 +335,7 @@ function AppContent({
   const [gunsmithTasks, setGunsmithTasks] = useState<GunsmithTask[]>([])
   const [gunsmithTasksSaved, setGunsmithTasksSaved] = useState(false)
   const [selectedTaskId, setSelectedTaskId] = useState(stored.gunsmithTaskId)
+  const [taskPartIcons, setTaskPartIcons] = useState<ReadonlyMap<string, string>>(new Map())
   const modsRequestSeq = useRef(0)
   const optimizeResultRef = useRef<HTMLDivElement>(null)
   const [changelogOpen, setChangelogOpen] = useState<boolean | null>(viewLoader.reopened === 'changelog' ? true : null)
@@ -620,6 +621,16 @@ function AppContent({
   // below it could only report "no build under the MOA limit"; the control shows the same value.
   const effectiveMaxMOA = Math.max(maxMOA, moaRange.min)
   const selectedTask = gunsmithTasks.find(task => task.id === selectedTaskId)
+  const taskWeaponId = selectedTask?.weapon_id
+
+  useEffect(() => {
+    if (!taskWeaponId || !dataReady) return
+    let current = true
+    getWeaponMods(taskWeaponId, gameMode, lang)
+      .then(({ mods }) => { if (current) setTaskPartIcons(new Map(mods.flatMap(({ id, icon }) => icon ? [[id, icon]] : []))) })
+      .catch(err => console.error('Failed to fetch the task part icons', err))
+    return () => { current = false }
+  }, [taskWeaponId, dataReady, gameMode, lang])
 
   const askedMaxMOA = useMOA ? effectiveMaxMOA : null
   const sharedRequest = useMemo<SharedRequest>(() => ({ ...floorRequest, max_moa: askedMaxMOA ?? undefined }), [floorRequest, askedMaxMOA])
@@ -1096,6 +1107,8 @@ function AppContent({
               tasksSaved={gunsmithTasksSaved}
               onTaskChange={handleTaskChange}
               selectedTask={selectedTask}
+              caliber={guns.find(g => g.id === taskWeaponId)?.caliber ?? ''}
+              partIcons={taskPartIcons}
               fleaAvailable={fleaAvailable}
               onFleaChange={setFleaAvailable}
               barterAvailable={barterAvailable}

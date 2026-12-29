@@ -1,17 +1,20 @@
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, Card, Select, Space, Tag, Typography, message, theme } from 'antd'
+import { Alert, Card, Select, Typography, message, theme } from 'antd'
+import { AppstoreOutlined, ToolOutlined } from '@ant-design/icons'
+import { caliberLabel } from '../common/caliberLabels'
 import { CopyName } from '../common/CopyName'
 import { LevelConfig } from '../common/LevelConfig'
 import { searchMatcher } from '../common/searchMatch'
 import type { GunsmithTask } from '../../api/client'
 import type { TraderLevels } from '../../solver/types'
 
-const { Text, Title } = Typography
+const { Text } = Typography
 
 /** The unchecked requirements the live tasks use today; a new one is shown under the source's own name. */
 const UNCHECKED_LABEL: Record<string, string> = { width: 'constraints.inventory_width', height: 'constraints.inventory_height' }
 
-type ShownConstraint = [key: string, op: '≥' | '≤', value: number | undefined, unit?: string]
+type ShownConstraint = [key: string, op: '≥' | '≤', value: number | undefined, unitKey?: string]
 
 const constraintsOf = (c: GunsmithTask['constraints']): ShownConstraint[] => ([
   ['min_ergo', '≥', c.min_ergonomics],
@@ -19,24 +22,103 @@ const constraintsOf = (c: GunsmithTask['constraints']): ShownConstraint[] => ([
   ['min_mag_capacity', '≥', c.min_mag_capacity],
   ['max_mag_capacity', '≤', c.max_mag_capacity],
   ['min_sighting_range', '≥', c.min_sighting_range],
-  ['max_weight', '≤', c.max_weight, 'kg'],
+  ['max_weight', '≤', c.max_weight, 'ui.weight_unit'],
 ] satisfies ShownConstraint[]).filter(([, , value]) => value)
 
-function RequirementPill({ name, bound, unchecked = false }: { name: string; bound: string; unchecked?: boolean }) {
+interface Spec { key: string; label: string; bound: string }
+interface RequiredPart { key: string; name: string; icon?: string }
+
+function Section({ title, count, children }: { title: string; count: number; children: ReactNode }) {
+  const { token } = theme.useToken()
+  if (count === 0) return null
+  return (
+    <section>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
+        <Text strong style={{ fontSize: 13 }}>{title}</Text>
+        <span style={{ flexShrink: 0, minWidth: 18, padding: '0 5px', borderRadius: 6, background: token.colorFillTertiary, color: token.colorTextSecondary, fontSize: 11, lineHeight: '18px', textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>
+          {count}
+        </span>
+      </div>
+      {children}
+    </section>
+  )
+}
+
+function SpecGrid({ specs, dashed = false }: { specs: Spec[]; dashed?: boolean }) {
   const { token } = theme.useToken()
   return (
-    <Tag
-      style={{
-        margin: 0,
-        padding: '1px 8px',
-        background: token.colorFillTertiary,
-        border: `1px ${unchecked ? 'dashed' : 'solid'} ${unchecked ? token.colorBorder : token.colorBorderSecondary}`,
-        color: token.colorTextSecondary,
-      }}
-    >
-      {name}{' '}
-      <span style={{ color: token.colorText, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{bound}</span>
-    </Tag>
+    <dl style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 6, margin: 0 }}>
+      {specs.map(({ key, label, bound }) => (
+        <div
+          key={key}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 8,
+            padding: '5px 8px',
+            border: `1px ${dashed ? 'dashed' : 'solid'} ${dashed ? token.colorBorder : token.colorBorderSecondary}`,
+            borderRadius: 6,
+            background: token.colorFillQuaternary,
+            fontSize: 12,
+            lineHeight: 1.4,
+          }}
+        >
+          <dt style={{ minWidth: 0, overflowWrap: 'anywhere', color: token.colorTextSecondary }}>{label}</dt>
+          <dd style={{ margin: 0, whiteSpace: 'nowrap', color: token.colorText, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{bound}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+function RequiredList({ parts, fallback }: { parts: RequiredPart[]; fallback: ReactNode }) {
+  const { token } = theme.useToken()
+  const hairline = `1px solid ${token.colorBorderSecondary}`
+  return (
+    <ul style={{ listStyle: 'none', margin: 0, padding: 0, border: hairline, borderRadius: 6, background: token.colorFillQuaternary }}>
+      {parts.map(({ key, name, icon }, i) => (
+        <li key={key} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 8px', borderTop: i > 0 ? hairline : undefined }}>
+          <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, width: 24, height: 24, borderRadius: 2, background: token.colorFillQuaternary, color: token.colorTextTertiary }}>
+            {icon ? <img src={icon} alt="" style={{ width: 24, height: 24, objectFit: 'contain', borderRadius: 2 }} /> : fallback}
+          </span>
+          <span style={{ minWidth: 0, overflowWrap: 'anywhere', color: token.colorText, fontSize: 13, lineHeight: 1.35 }}>{name}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function TaskDetails({ task, caliber, partIcons, copy }: { task: GunsmithTask; caliber: string; partIcons: ReadonlyMap<string, string>; copy: (text: string) => void }) {
+  const { t } = useTranslation()
+  const { token } = theme.useToken()
+  const partsOf = (ids: string[], names: string[]): RequiredPart[] => ids.map((id, i) => ({ key: id, name: names[i], icon: partIcons.get(id) }))
+  const constraints = constraintsOf(task.constraints).map(([key, op, value, unitKey]): Spec => ({
+    key, label: t(`constraints.${key}_tag`), bound: `${op} ${value}${unitKey ? ` ${t(unitKey)}` : ''}`,
+  }))
+  const unchecked = task.unchecked.map((r): Spec => ({
+    key: `${r.attribute}${r.compare}`,
+    label: r.attribute in UNCHECKED_LABEL ? t(UNCHECKED_LABEL[r.attribute]) : r.attribute,
+    bound: `${r.compare === '<=' ? '≤' : '≥'} ${r.value}`,
+  }))
+  const required = partsOf(task.required_item_ids, task.required_item_names)
+  const supporting = partsOf(task.implicit_required_item_ids ?? [], task.implicit_required_item_names ?? [])
+  const categories = task.required_category_names.map((group, i): RequiredPart => ({ key: String(i), name: group.join(' / ') }))
+  return (
+    <>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 8, border: `1px solid ${token.colorBorderSecondary}`, borderRadius: 6, background: token.colorFillQuaternary }}>
+        {task.weapon_image && <img src={task.weapon_image} alt="" style={{ flexShrink: 0, width: 112, height: 56, objectFit: 'contain' }} />}
+        <div style={{ minWidth: 0, overflowWrap: 'anywhere', lineHeight: 1.35 }}>
+          <CopyName name={task.weapon_name} copy={copy} style={{ maxWidth: '100%', textAlign: 'start' }} />
+          <Text type="secondary" style={{ display: 'block', fontSize: 12 }}>{[task.task_name, caliberLabel(caliber)].filter(Boolean).join(' · ')}</Text>
+        </div>
+      </div>
+      <Section title={t('gunsmith.constraints')} count={constraints.length}><SpecGrid specs={constraints} /></Section>
+      <Section title={t('gunsmith.unchecked')} count={unchecked.length}><SpecGrid specs={unchecked} dashed /></Section>
+      <Section title={t('gunsmith.required_items')} count={required.length}><RequiredList parts={required} fallback={<ToolOutlined />} /></Section>
+      <Section title={t('gunsmith.implicit_required_items')} count={supporting.length}><RequiredList parts={supporting} fallback={<ToolOutlined />} /></Section>
+      <Section title={t('gunsmith.required_categories')} count={categories.length}><RequiredList parts={categories} fallback={<AppstoreOutlined />} /></Section>
+    </>
   )
 }
 
@@ -46,6 +128,8 @@ interface GunsmithPanelProps {
   tasksSaved: boolean
   onTaskChange: (id: string) => void
   selectedTask: GunsmithTask | undefined
+  caliber: string
+  partIcons: ReadonlyMap<string, string>
   fleaAvailable: boolean
   onFleaChange: (v: boolean) => void
   barterAvailable: boolean
@@ -80,75 +164,13 @@ export function GunsmithPanel(props: GunsmithPanelProps) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       {contextHolder}
-      <Card size="small" title={<span style={{ userSelect: 'none' }}>{t('gunsmith.select_task')}</span>}>
-        <Space orientation="vertical" style={{ width: '100%' }}>
+      <Card size="small" style={{ borderRadius: 10 }} title={<span style={{ userSelect: 'none' }}>{t('gunsmith.select_task')}</span>}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <Select showSearch style={{ width: '100%' }} value={props.selectedTask?.id} onChange={props.onTaskChange} filterOption={(input, option) => searchMatcher(input)(option?.label)} options={props.gunsmithTasks.map(task => ({ value: task.id, label: `${task.task_name} - ${task.weapon_name}` }))} />
           {props.tasksSaved && <Alert type="warning" showIcon title={t('gunsmith.saved_list')} />}
-        </Space>
+          {props.selectedTask && <TaskDetails task={props.selectedTask} caliber={props.caliber} partIcons={props.partIcons} copy={copyText} />}
+        </div>
       </Card>
-      {props.selectedTask && (
-        <Card size="small" title={<span style={{ userSelect: 'none' }}>{props.selectedTask.task_name}</span>}>
-          <Space orientation="vertical" style={{ width: '100%' }}>
-            {props.selectedTask.weapon_image && (
-              <img src={props.selectedTask.weapon_image} alt="" style={{ width: '100%', maxHeight: 120, objectFit: 'contain' }} />
-            )}
-            <Title level={5} style={{ margin: 0, textAlign: 'center' }}>
-              <CopyName name={props.selectedTask.weapon_name} copy={copyText} />
-            </Title>
-            <div>
-              <Text strong>{t('gunsmith.constraints')}</Text>
-              <div style={{ marginTop: 8 }}>
-                <Space wrap>
-                  {constraintsOf(props.selectedTask.constraints).map(([key, op, value, unit = '']) => (
-                    <RequirementPill key={key} name={t(`constraints.${key}_tag`)} bound={`${op} ${value}${unit}`} />
-                  ))}
-                </Space>
-              </div>
-            </div>
-            {props.selectedTask.unchecked.length > 0 && (
-              <div>
-                <Text strong>{t('gunsmith.unchecked')}</Text>
-                <div style={{ marginTop: 8 }}>
-                  <Space wrap>
-                    {props.selectedTask.unchecked.map(r => (
-                      <RequirementPill
-                        key={`${r.attribute}${r.compare}`}
-                        unchecked
-                        name={r.attribute in UNCHECKED_LABEL ? t(UNCHECKED_LABEL[r.attribute]) : r.attribute}
-                        bound={`${r.compare === '<=' ? '≤' : '≥'} ${r.value}`}
-                      />
-                    ))}
-                  </Space>
-                </div>
-              </div>
-            )}
-            {props.selectedTask.required_item_names.length > 0 && (
-              <div>
-                <Text strong>{t('gunsmith.required_items')}</Text>
-                <div style={{ marginTop: 8 }}>
-                  <Space wrap>{props.selectedTask.required_item_names.map((name, i) => <Tag key={i}>{name}</Tag>)}</Space>
-                </div>
-              </div>
-            )}
-            {(props.selectedTask.implicit_required_item_names?.length ?? 0) > 0 && (
-              <div>
-                <Text strong>{t('gunsmith.implicit_required_items')}</Text>
-                <div style={{ marginTop: 8 }}>
-                  <Space wrap>{(props.selectedTask.implicit_required_item_names ?? []).map((name, i) => <Tag key={i} color="default">{name}</Tag>)}</Space>
-                </div>
-              </div>
-            )}
-            {props.selectedTask.required_category_names.length > 0 && (
-              <div>
-                <Text strong>{t('gunsmith.required_categories')}</Text>
-                <div style={{ marginTop: 8 }}>
-                  <Space wrap>{props.selectedTask.required_category_names.map((group, i) => <Tag key={i}>{group.join(' / ')}</Tag>)}</Space>
-                </div>
-              </div>
-            )}
-          </Space>
-        </Card>
-      )}
       <LevelConfig
         fleaAvailable={props.fleaAvailable}
         onFleaChange={props.onFleaChange}
