@@ -78,24 +78,40 @@ export function TraderIcon({ source, traderLevel, compact, barterRequirements, s
     return <BarterTooltip requirements={barterRequirements} name={label}><Text type="secondary" style={{ fontSize: 12, cursor }}>{label}</Text></BarterTooltip>
   }
   const small = size < 40
+  const portrait = <img src={trader.icon} alt="" style={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover' }} />
+  const barterBadge = isBarter && (
+    <span style={{
+      position: 'absolute', ...(small ? { bottom: 0, right: 0, borderRadius: '4px 0 4px 0' } : { top: 3, left: 3, borderRadius: 3 }),
+      background: token.colorWarning, color: isDarkColor(token.colorWarning) ? token.colorTextLightSolid : '#000', fontSize: small ? 8 : 10, fontWeight: 700,
+      padding: small ? '0 2px' : '1px 4px', lineHeight: 1.2,
+    }}>{t('ui.barter_badge_short')}</span>
+  )
+  if (small) {
+    return (
+      <BarterTooltip requirements={barterRequirements} name={label}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, cursor }}>
+          <div style={{ position: 'relative', flexShrink: 0, width: size, height: size, borderRadius: 4, overflow: 'hidden' }}>
+            {portrait}
+            {barterBadge}
+          </div>
+          <Text style={{ fontSize: 11, lineHeight: 1.2 }}>{label}</Text>
+        </div>
+      </BarterTooltip>
+    )
+  }
   return (
     <BarterTooltip requirements={barterRequirements} name={label}>
-      <div style={{ display: 'flex', flexDirection: small ? 'row' : 'column', alignItems: 'center', gap: small ? 6 : 2, cursor }}>
-        <div style={{ position: 'relative', flexShrink: 0, lineHeight: 0 }}>
-          <img
-            src={trader.icon}
-            alt=""
-            style={{ width: size, height: size, borderRadius: 4, objectFit: 'cover' }}
-          />
-          {isBarter && (
-            <span style={{
-              position: 'absolute', bottom: 0, right: 0,
-              background: token.colorWarning, color: isDarkColor(token.colorWarning) ? token.colorTextLightSolid : '#000', fontSize: small ? 8 : 10, fontWeight: 700,
-              borderRadius: '4px 0 4px 0', padding: small ? '0 2px' : '1px 4px', lineHeight: 1.2,
-            }}>{t('ui.barter_badge_short')}</span>
-          )}
-        </div>
-        <Text style={{ fontSize: 11, lineHeight: 1.2, textAlign: small ? undefined : 'center' }}>{label}</Text>
+      <div
+        className="trader-tile"
+        role="img"
+        aria-label={label}
+        title={barterRequirements?.length ? undefined : label}
+        style={{ '--trader-tile-border': token.colorBorderSecondary, '--trader-tile-active': token.colorPrimary, width: size, height: size, background: token.colorFillQuaternary, cursor } as CSSProperties}
+      >
+        {portrait}
+        {barterBadge}
+        {traderLevel !== undefined && <span style={{ ...shortNameOverlayStyle(token), top: 3, right: 3, borderRadius: 3 }}>LL{traderLevel}</span>}
+        <span className="trader-tile-name">{name}</span>
       </div>
     </BarterTooltip>
   )
