@@ -362,7 +362,7 @@ export function createWorkerRuntime(deps: WorkerDeps): WorkerRuntime {
       // Precise may repeat a part, so a build that repeats one is an answer for it.
       allowRepeatedParts: ranPrecise || req.allow_repeated_parts === true,
     };
-    post('result', id, await diagnoseInfeasible(params, guard, { publishSnapshot: snapshot => post('snapshot', id, snapshot) }));
+    post('result', id, await diagnoseInfeasible(params, guard, { limits: payload.limits, publishSnapshot: snapshot => post('snapshot', id, snapshot) }));
   }
 
   async function runMetadata(message: WorkerRequestMessage): Promise<void> {

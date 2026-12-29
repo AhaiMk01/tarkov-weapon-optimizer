@@ -49,7 +49,9 @@
     "required_items": "Required Items",
     "implicit_required_items": "Supporting mods (auto-included with required items)",
     "required_categories": "Required Categories",
-    "ready_description": "Select a gunsmith task to generate a build that meets constraints"
+    "ready_description": "Select a gunsmith task to generate a build that meets constraints",
+    "cannot_buy": "You can't buy the parts for this task yet.",
+    "no_build": "No build passes this task with your current market and trader settings."
   },
   "explore": {
     "tradeoff_strategy": "Trade-off Strategy",
@@ -95,7 +97,8 @@
     "points_authority": "Points: {{proved}} proved optimal, {{approximate}} approximate, {{feasible}} feasible",
     "notice_partial": "Some points couldn't be computed in time.",
     "notice_infeasible": "No builds meet these constraints.",
-    "status": "Status"
+    "status": "Status",
+    "settings_changed": "Settings changed — run the analysis again to update"
   },
   "optimize": {
     "header": "Weight Adjustment",
@@ -174,7 +177,8 @@
     "best_build": "Best build",
     "build_found": "Build found",
     "details": "Details",
-    "previous_build": "Previous build, made with your earlier settings"
+    "previous_build": "Previous build, made with your earlier settings",
+    "settings_changed": "Settings changed — re-optimize to update"
   },
   "notice": {
     "feasible_time": "Stopped at the time limit — a better build may exist.",
@@ -202,7 +206,6 @@
     "gunsmith_failed": "Gunsmith optimization failed",
     "copied": "Copied",
     "copy_failed": "Copy failed",
-    "load_failed": "Failed to load game data",
     "refresh_done": "Cache cleared, reloading…",
     "refresh_failed": "Failed to clear cache",
     "explore_empty": "No frontier points under current constraints",
@@ -341,7 +344,9 @@
   },
   "error": {
     "title": "An error occurred",
-    "retry": "Retry"
+    "retry": "Retry",
+    "load_title": "Couldn't load game data",
+    "load_hint": "Check your connection, then try again."
   },
   "item": {
     "ergo": "Ergo",

@@ -6,8 +6,8 @@ import {
   CheckCircleOutlined, CloseCircleOutlined, ExclamationCircleOutlined, InfoCircleOutlined, StopOutlined, WarningOutlined,
 } from '@ant-design/icons'
 import type { OptimizeResponse } from '../../api/client'
-import { authorityOf, qualifierKey, resultViewOf, shownReason, TONE_TAG_COLOR } from './resultView'
-import type { AuthorityInput, BoundsView, MetaView, Qualifier, ReasonView, ResultView, Tone } from './resultView'
+import { authorityOf, bannerOf, qualifierKey, resultViewOf, shownReason, TONE_TAG_COLOR } from './resultView'
+import type { AuthorityInput, Banner, BoundsView, MetaView, Qualifier, ReasonView, ResultView, Tone } from './resultView'
 import type { Failure } from './failureView'
 
 const { Text } = Typography
@@ -20,8 +20,8 @@ const TONE_ICON: Record<Tone, ReactNode> = {
 }
 
 /** Antd tone to the alert icon: a normal result always gets the check, a cancel the stop sign, anything else the icon of its tone. */
-const iconOf = (view: Pick<ResultView, 'headline' | 'cancelled' | 'tone'>): ReactNode =>
-  view.cancelled ? <StopOutlined /> : view.headline.kind === 'badge' ? <CheckCircleOutlined /> : TONE_ICON[view.tone]
+const iconOf = (banner: Banner, cancelled: boolean): ReactNode =>
+  cancelled ? <StopOutlined /> : banner.kind === 'badge' ? <CheckCircleOutlined /> : TONE_ICON[banner.tone]
 
 // ---------------------------------------------------------------------------------------------
 // Details on demand
@@ -174,7 +174,7 @@ export function CancelButton({ onCancel, cancelling = false, size }: { onCancel:
   )
 }
 
-/** Everything the plain default view leaves out about one result: the authority wording, the model notes, the reason with its advice, the bounds. */
+/** Everything the plain default view leaves out about one result: the authority wording, the model notes, the reason with its advice, the bounds, the time and mode. */
 export function ResultDetails({ view }: { view: ResultView }) {
   const { t } = useTranslation()
   const { authority } = view
@@ -188,6 +188,7 @@ export function ResultDetails({ view }: { view: ResultView }) {
       <Text type="secondary">{t(authority.detailKey)}</Text>
       <ReasonText reason={shownReason(view.reason, authority.hasBuild)} />
       <BoundsLine bounds={view.bounds} />
+      <MetaText meta={view.meta} />
     </div>
   )
 }
@@ -195,6 +196,9 @@ export function ResultDetails({ view }: { view: ResultView }) {
 interface ResultStatusAlertProps {
   result: OptimizeResponse
   running: boolean
+  stale: boolean
+  /** What a request with no build says instead of the general sentence. */
+  noBuildText?: string
   onRun: () => void
   /** Present while a request can be cancelled; shown instead of the run button's spinner. */
   onCancel?: () => void
@@ -207,31 +211,30 @@ interface ResultStatusAlertProps {
 
 /**
  * The status of one Optimize or Gunsmith result, plain by default: a small "Best build" (proved optimum) or "Build found" for a normal result,
- * ONE plain sentence when something is off (the run button then reads "Retry" where retrying can help), the time and mode as quiet text. Everything
- * else (authority wording, model notes, reason, bounds) is in the collapsed Details. A cancel is informational, not an error.
+ * ONE plain sentence when something is off (the run button then reads "Retry" where retrying can help) or the settings have changed since. Everything
+ * else (authority wording, model notes, reason, bounds, time and mode) is in the collapsed Details. A cancel is informational, not an error.
  */
-export function ResultStatusAlert({ result, running, onRun, onCancel, cancelling = false, runIcon, runLabel, children }: ResultStatusAlertProps) {
+export function ResultStatusAlert({ result, running, stale, noBuildText, onRun, onCancel, cancelling = false, runIcon, runLabel, children }: ResultStatusAlertProps) {
   const { t } = useTranslation()
   const view = resultViewOf(result)
-  const { headline } = view
+  const banner = bannerOf(view, { stale, running })
+  const text = !stale && view.headline.id === 'infeasible' && noBuildText !== undefined ? noBuildText : t(banner.key)
   return (
     <div style={{ display: 'flex', flexDirection: 'column' }}>
       <Alert
-        type={view.tone}
+        type={banner.tone}
         showIcon
-        icon={iconOf(view)}
-        style={{ alignItems: 'center' }}
+        icon={iconOf(banner, view.cancelled && !stale)}
+        style={{ alignItems: children ? 'flex-start' : 'center' }}
+        styles={children ? { icon: { marginBlockStart: 9 } } : undefined}
         title={
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, width: '100%' }}>
               <Space size={8} wrap>
-                <Button type="primary" icon={runIcon} loading={running} onClick={onRun}>{headline.retry ? t('error.retry') : runLabel}</Button>
+                <Button type="primary" icon={runIcon} loading={running} onClick={onRun}>{banner.retry ? t('error.retry') : runLabel}</Button>
                 {running && onCancel && <CancelButton onCancel={onCancel} cancelling={cancelling} />}
               </Space>
-              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-                <Text strong={headline.kind === 'badge'}>{t(headline.key)}</Text>
-                <MetaText meta={view.meta} />
-              </div>
+              <Text strong={banner.kind === 'badge'}>{text}</Text>
             </div>
             {children}
           </div>

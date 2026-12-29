@@ -5,8 +5,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { InfeasibleDiagnosis, OptimizeResponse, Relaxation } from '../../src/api/client';
-import { optimizeRequestOf } from '../../src/api/requestDomain';
+import type { DiagnosisLimits, GunsmithTask, InfeasibleDiagnosis, OptimizeRequest, OptimizeResponse, Relaxation } from '../../src/api/client';
+import { gunsmithRequestOf, optimizeRequestOf } from '../../src/api/requestDomain';
 import type { RequestDomainState } from '../../src/api/requestDomain';
 import { hasNoBuildUnderLimits } from '../../src/components/common/resultView';
 import { relaxationActionOf } from '../../src/components/optimize/relaxation';
@@ -57,22 +57,43 @@ test('a limit the Optimize tab has no control for gets no button', () => {
 
 /** The runtime's final answer to one request built from the controls. */
 async function ask<T>(type: 'optimize' | 'diagnose', lookup: ItemLookup, state: RequestDomainState, maxMoa: number | null): Promise<T> {
+  return send(type, lookup, optimizeRequestOf(state, { ergoWeight: 1, recoilWeight: 1, priceWeight: 1, useTchebycheff: false, maxMoa, precision: 'auto' }));
+}
+
+async function send<T>(type: 'optimize' | 'diagnose', lookup: ItemLookup, request: OptimizeRequest, limits?: DiagnosisLimits): Promise<T> {
   const posted: WorkerOutMessage[] = [];
   const runtime = createWorkerRuntime({ post: m => { posted.push(m); }, loadData: async () => ({ guns: [], mods: [], itemLookup: lookup, loadedAt: 0, generation: 1 }) });
-  const request = optimizeRequestOf(state, { ergoWeight: 1, recoilWeight: 1, priceWeight: 1, useTchebycheff: false, maxMoa, precision: 'auto' });
-  runtime.receive({ type, id: 1, payload: { request, lang: 'en', gameMode: 'regular', deadline: epochNow() + 60_000 } });
+  runtime.receive({ type, id: 1, payload: { request, limits, lang: 'en', gameMode: 'regular', deadline: epochNow() + 60_000 } });
   await runtime.idle();
   const message = posted.find(m => m.type !== 'snapshot')!;
   assert.equal(message.type, 'result', JSON.stringify(message.payload));
   return message.payload as T;
 }
 
+const CLOSED: RequestDomainState = {
+  weaponId: WEAPON, useBudget: false, maxPrice: 200_000, minErgo: 0, useMinMag: false, minMagCapacity: 0, useTrueErgo: false, preventOverswing: false,
+  equipErgoPenalty: 0, includedModIds: [], excludedModIds: [], includedCategories: [], excludedCategories: [],
+  traderLevels: { ...DEFAULT_TRADER_LEVELS, prapor: 1 }, playerLevel: 20, fleaAvailable: false, barterAvailable: false, barterExcludeDogtags: true,
+};
+
+test('a Gunsmith task blocked by buying limits offers those only, and each one passes the task', async () => {
+  const lookup = lookupOf(
+    gunWith(WEAPON, { ergo: 40, slots: [slot('grip', ['plain', 'good'], true)] }),
+    ['plain', modWith('plain', {})],
+    ['good', modWith('good', { ergo: 20, offers: [flea(400), trader('prapor', 3, 900), barter('skier', 1, 700)] })],
+  );
+  const task = { weapon_id: WEAPON, constraints: { min_ergonomics: 55 }, required_item_ids: [], excluded_item_ids: [], required_category_group_ids: [] } as unknown as GunsmithTask;
+  const requestOf = (state: RequestDomainState) => gunsmithRequestOf(state, task, false);
+  assert.equal(hasNoBuildUnderLimits(await send<OptimizeResponse>('optimize', lookup, requestOf(CLOSED))), true);
+  const { relaxations, complete } = await send<InfeasibleDiagnosis>('diagnose', lookup, requestOf(CLOSED), 'acquisition');
+  assert.deepEqual([relaxations.map(r => r.kind), complete], [['flea_available', 'trader_levels', 'barter_available'], true]);
+  for (const relaxation of relaxations) {
+    const { label, patch } = relaxationActionOf(relaxation, CLOSED.traderLevels, t)!;
+    assert.equal((await send<OptimizeResponse>('optimize', lookup, requestOf({ ...CLOSED, ...patch }))).status, 'optimal', label);
+  }
+});
+
 test('every button offered for a request with no build gives a build when its values are applied', async () => {
-  const OPEN: RequestDomainState = {
-    weaponId: WEAPON, useBudget: false, maxPrice: 200_000, minErgo: 0, useMinMag: false, minMagCapacity: 0, useTrueErgo: false, preventOverswing: false,
-    equipErgoPenalty: 0, includedModIds: [], excludedModIds: [], includedCategories: [], excludedCategories: [],
-    traderLevels: { ...DEFAULT_TRADER_LEVELS, prapor: 1 }, playerLevel: 20, fleaAvailable: false, barterAvailable: false, barterExcludeDogtags: true,
-  };
   const lookup = lookupOf(
     gunWith(WEAPON, { coi: 0.0625, ergo: 40, weight: 3, slots: [slot('barrel', ['wide', 'good'], true), slot('mag', ['m30'])] }),
     ['wide', modWith('wide', { coi: 0.125 })],
@@ -80,11 +101,11 @@ test('every button offered for a request with no build gives a build when its va
     ['m30', modWith('m30', { capacity: 30 })],
   );
   const cases: { state: RequestDomainState; maxMoa: number | null; kinds: Relaxation['kind'][] }[] = [
-    { state: OPEN, maxMoa: 2, kinds: ['max_moa', 'flea_available', 'trader_levels', 'barter_available'] },
-    { state: { ...OPEN, useBudget: true, maxPrice: 3_000 }, maxMoa: null, kinds: ['max_price'] },
-    { state: { ...OPEN, minErgo: 80 }, maxMoa: null, kinds: ['min_ergonomics'] },
-    { state: { ...OPEN, useMinMag: true, minMagCapacity: 60 }, maxMoa: null, kinds: ['min_mag_capacity'] },
-    { state: { ...OPEN, excludedModIds: ['wide', 'good'] }, maxMoa: null, kinds: ['exclude_items'] },
+    { state: CLOSED, maxMoa: 2, kinds: ['max_moa', 'flea_available', 'trader_levels', 'barter_available'] },
+    { state: { ...CLOSED, useBudget: true, maxPrice: 3_000 }, maxMoa: null, kinds: ['max_price'] },
+    { state: { ...CLOSED, minErgo: 80 }, maxMoa: null, kinds: ['min_ergonomics'] },
+    { state: { ...CLOSED, useMinMag: true, minMagCapacity: 60 }, maxMoa: null, kinds: ['min_mag_capacity'] },
+    { state: { ...CLOSED, excludedModIds: ['wide', 'good'] }, maxMoa: null, kinds: ['exclude_items'] },
   ];
   for (const { state, maxMoa, kinds } of cases) {
     assert.equal(hasNoBuildUnderLimits(await ask<OptimizeResponse>('optimize', lookup, state, maxMoa)), true);

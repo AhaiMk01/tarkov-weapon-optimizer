@@ -49,7 +49,9 @@
     "required_items": "必須アイテム",
     "implicit_required_items": "支えアタッチメント（必須パーツに自動的に含まれる）",
     "required_categories": "必須カテゴリ",
-    "ready_description": "ガンスミスタスクを選択してビルドを生成"
+    "ready_description": "ガンスミスタスクを選択してビルドを生成",
+    "cannot_buy": "このタスクに必要なパーツはまだ購入できません。",
+    "no_build": "現在のマーケットとトレーダーの設定では、このタスクを満たす構成がありません。"
   },
   "explore": {
     "tradeoff_strategy": "トレードオフ戦略",
@@ -95,7 +97,8 @@
     "points_authority": "ポイント：最適性を証明 {{proved}}、近似 {{approximate}}、実行可能 {{feasible}}",
     "notice_partial": "一部のポイントは時間内に計算できませんでした。",
     "notice_infeasible": "これらの制約を満たす構成はありません。",
-    "status": "状態"
+    "status": "状態",
+    "settings_changed": "設定が変わりました。もう一度分析すると更新されます"
   },
   "optimize": {
     "header": "重み調整",
@@ -174,7 +177,8 @@
     "best_build": "最良の構成",
     "build_found": "構成が見つかりました",
     "details": "詳細",
-    "previous_build": "前回の構成（以前の設定で作成）"
+    "previous_build": "前回の構成（以前の設定で作成）",
+    "settings_changed": "設定が変わりました。再最適化すると更新されます"
   },
   "notice": {
     "feasible_time": "時間制限で停止しました — より良い構成がある可能性があります。",
@@ -202,7 +206,6 @@
     "gunsmith_failed": "ガンスミス最適化失敗",
     "copied": "コピーしました",
     "copy_failed": "コピー失敗",
-    "load_failed": "ゲームデータの読み込みに失敗しました",
     "explore_empty": "現在の制約ではフロンティア点がありません",
     "refresh_done": "キャッシュをクリア、再読み込み中…",
     "refresh_failed": "キャッシュのクリアに失敗しました",
@@ -333,7 +336,9 @@
   },
   "error": {
     "title": "エラーが発生しました",
-    "retry": "再試行"
+    "retry": "再試行",
+    "load_title": "ゲームデータを読み込めませんでした",
+    "load_hint": "接続を確認して、もう一度お試しください。"
   },
   "item": {
     "ergo": "エルゴ",

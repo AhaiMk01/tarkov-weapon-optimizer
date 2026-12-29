@@ -341,6 +341,14 @@ export function headlineOf(authority: Authority, reason: ReasonView | null): Hea
   return authority.level === 'certified_optimal' ? badge('best', 'success') : badge('found', 'info');
 }
 
+/** What the banner of a result says: its headline, or that the settings it was made with are no longer the current ones. */
+export type Banner = Pick<Headline, 'kind' | 'key' | 'tone' | 'retry'>;
+
+export function bannerOf({ headline, authority }: Pick<ResultView, 'headline' | 'authority'>, now: { stale: boolean; running: boolean }): Banner {
+  if (!now.stale) return headline;
+  return { kind: 'notice', key: now.running && authority.hasBuild ? 'results.previous_build' : 'results.settings_changed', tone: 'info', retry: false };
+}
+
 /** The search finished and there is no build under the request's limits: a certified emptiness, or that of the Fast or the provisional MOA model. */
 export function hasNoBuildUnderLimits(r: AuthorityInput & Pick<OptimizeResponse, 'reason'>): boolean {
   return levelOf(r) === 'certified_infeasible' || (r.status === 'incomplete' && reasonViewOf(r.reason)?.kind === 'model_empty');

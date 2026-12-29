@@ -1,13 +1,14 @@
 declare const __APP_VERSION__: string;
 
-import { lazy, Suspense, useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback, useSyncExternalStore, type CSSProperties } from 'react'
+import { Fragment, lazy, Suspense, useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback, useSyncExternalStore, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ConfigProvider, Layout, Select, Segmented, Spin, message, App as AntApp, theme, Typography, Tag, Space, Grid, Dropdown, Button, Tooltip } from 'antd'
-import { ThunderboltOutlined, BarChartOutlined, ToolOutlined, MoonOutlined, MenuOutlined, BlockOutlined, GithubOutlined, CloudOutlined, HistoryOutlined, ReloadOutlined, BulbOutlined } from '@ant-design/icons'
+import { ThunderboltOutlined, BarChartOutlined, DisconnectOutlined, ToolOutlined, MoonOutlined, MenuOutlined, BlockOutlined, GithubOutlined, CloudOutlined, HistoryOutlined, ReloadOutlined, BulbOutlined } from '@ant-design/icons'
 import { getInfo, optimize, explore, getWeaponMods, getGunsmithTasks, computeMOAFloor, diagnose, clearDataCache } from './api/client'
 import type { Gun, OptimizeResponse, ModInfo, ModCompatibility, ModCategoryOption, GunsmithTask, GameMode, PrecisionRequest } from './api/client'
 import { exploreRequestOf, floorRequestKey, floorRequestOf, gunsmithRequestOf, optimizeRequestOf } from './api/requestDomain'
 import type { GunsmithGoal, RequestDomainState } from './api/requestDomain'
+import { askedKeyOf } from './runs/askedKey'
 import { ResponsiveLayout } from './layouts/ResponsiveLayout'
 import { shoppingListLines } from './components/common/shoppingList'
 import { useRequestController } from './components/common/useRequestController'
@@ -15,7 +16,10 @@ import { authorityOf, qualifierKey } from './components/common/resultView'
 import { ALLOW_REPEATED_PARTS_STORAGE_KEY, readAllowRepeatedParts, readTimeLimitSec, TIME_LIMIT_STORAGE_KEY } from './components/common/advancedDefaults'
 import { moaSliderRange } from './components/common/floorView'
 import { WeaponGallery } from './components/common/WeaponGallery'
+import { EmptyState } from './components/common/EmptyState'
 import { keepKnownPicks } from './components/common/weaponPick'
+import { readSetup, SETUP_STORAGE_KEY } from './components/common/storedSetup'
+import type { StoredSetup } from './components/common/storedSetup'
 import type { ExploreTradeoff } from './runs/runState'
 import { createRunLifecycle } from './runs/runLifecycle'
 import { OptimizePanel } from './components/optimize/OptimizePanel'
@@ -28,6 +32,7 @@ import { FLAGS, type FlagCode } from './flags'
 import { amoledDarkToken } from './theme/amoledDark'
 import { darkPaletteTokens, type DarkPaletteId } from './theme/darkPalettes'
 import { onColor } from './theme/contrast'
+import { segmentedTokens } from './theme/segmented'
 import { lightPaletteTokens, type LightPaletteId } from './theme/lightPalettes'
 import { includeCategoryInModFilter } from './solver/modCategoryFilter'
 import { DEFAULT_TRADER_LEVELS, TRADER_DISABLED, type TraderLevels } from './solver/types'
@@ -76,6 +81,9 @@ const THEME_MODE_LEGACY = 'themeMode'
 const AUTO_DARK_PALETTE_KEY = 'autoDarkPalette'
 const AUTO_LIGHT_PALETTE_KEY = 'autoLightPalette'
 const LEVEL_CONFIG_STORAGE_KEY = 'levelConfig'
+
+const MIN_LOADING_MS = 500
+const TOAST_TOP_CLEAR_OF_CONTROLS = 'calc(100dvh - 112px)'
 
 /** PvP = `regular`, PvP season = `pvp-season`, PvE = `pve` (matches API / Tarkov.dev). */
 const GAME_MODE_STORAGE_KEY = 'mode'
@@ -246,36 +254,43 @@ function AppContent({
   const { token } = useToken()
   const screens = Grid.useBreakpoint()
   const isMobile = !screens.md
-  const [messageApi, contextHolder] = message.useMessage()
+  const [messageApi, contextHolder] = message.useMessage({ top: TOAST_TOP_CLEAR_OF_CONTROLS, maxCount: 1 })
   const [gameMode, setGameMode] = useState<GameMode>(() => readStoredGameMode())
   const [guns, setGuns] = useState<Gun[]>([])
-  const [selectedGunId, setSelectedGunId] = useState<string>('')
-  const [loading, setLoading] = useState(true)
+  const [stored] = useState(() => readSetup(localStorage.getItem(SETUP_STORAGE_KEY)))
+  const [selectedGunId, setSelectedGunId] = useState(stored.weaponId)
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const lang = i18n.language || 'en'
+  const dataKey = `${gameMode}|${lang}`
+  const [loaded, setLoaded] = useState<{ key: string; ok: boolean } | null>(null)
+  const [loadAttempt, setLoadAttempt] = useState(0)
+  const loading = loaded?.key !== dataKey
+  const dataReady = !loading && loaded.ok
   const [availableMods, setAvailableMods] = useState<ModInfo[]>([])
   const [modCompat, setModCompat] = useState<ModCompatibility>({ conflicts: {}, slots_by_item: {} })
   const [loadingMods, setLoadingMods] = useState(false)
-  const [ergoWeight, setErgoWeight] = useState(33)
-  const [recoilWeight, setRecoilWeight] = useState(34)
-  const [priceWeight, setPriceWeight] = useState(33)
+  const [ergoWeight, setErgoWeight] = useState(stored.ergoWeight)
+  const [recoilWeight, setRecoilWeight] = useState(stored.recoilWeight)
+  const [priceWeight, setPriceWeight] = useState(stored.priceWeight)
   const [useTrueErgo, setUseTrueErgo] = useState<boolean>(() => (localStorage.getItem('useTrueErgo') ?? localStorage.getItem('useEvoErgo')) === 'true')
   const [useTchebycheff, setUseTchebycheff] = useState<boolean>(() => localStorage.getItem('useTchebycheff') === 'true')
-  const [useBudget, setUseBudget] = useState(false)
-  const [maxPrice, setMaxPrice] = useState(200000)
-  const [minErgo, setMinErgo] = useState(0)
-  const [useMinMag, setUseMinMag] = useState(false)
-  const [minMagCapacity, setMinMagCapacity] = useState(0)
-  const [useMOA, setUseMOA] = useState(false)
+  const [useBudget, setUseBudget] = useState(stored.useBudget)
+  const [maxPrice, setMaxPrice] = useState(stored.maxPrice)
+  const [minErgo, setMinErgo] = useState(stored.minErgo)
+  const [useMinMag, setUseMinMag] = useState(stored.useMinMag)
+  const [minMagCapacity, setMinMagCapacity] = useState(stored.minMagCapacity)
+  const [useMOA, setUseMOA] = useState(stored.useMOA)
   const [preventOverswing, setPreventOverswing] = useState<boolean>(() => localStorage.getItem('preventOverswing') === 'true')
   const [equipErgoPenalty, setEquipErgoPenalty] = useState<number>(() => Number(localStorage.getItem('equipErgoPenalty') ?? 0))
-  const [maxMOA, setMaxMOA] = useState(0)
+  const [maxMOA, setMaxMOA] = useState(stored.maxMOA)
   const [useExactMOAFloor, setUseExactMOAFloor] = useState<boolean>(() => localStorage.getItem('useExactMOAFloor') !== 'false')
   /** Raised by the Retry button: asks the floor again for an unchanged domain after a cancel or a failure. */
   const [floorRetry, setFloorRetry] = useState(0)
-  const [includedModIds, setIncludedModIds] = useState<string[]>([])
-  const [excludedModIds, setExcludedModIds] = useState<string[]>([])
+  const [includedModIds, setIncludedModIds] = useState(stored.includedModIds)
+  const [excludedModIds, setExcludedModIds] = useState(stored.excludedModIds)
   const [modSearch, setModSearch] = useState('')
-  const [includedCategories, setIncludedCategories] = useState<string[]>([])
-  const [excludedCategories, setExcludedCategories] = useState<string[]>([])
+  const [includedCategories, setIncludedCategories] = useState(stored.includedCategories)
+  const [excludedCategories, setExcludedCategories] = useState(stored.excludedCategories)
   const [categorySearch, setCategorySearch] = useState('')
   const initialLevelConfig = useMemo(() => readStoredLevelConfig(), [])
   const [playerLevel, setPlayerLevel] = useState(initialLevelConfig.playerLevel)
@@ -301,19 +316,19 @@ function AppContent({
     return 'detailed'
   })
   const [treeView, setTreeView] = useState<boolean>(() => localStorage.getItem('manifestTreeView') === 'true')
-  const [exploreTradeoff, setExploreTradeoff] = useState<ExploreTradeoff>('price')
+  const [exploreTradeoff, setExploreTradeoff] = useState<ExploreTradeoff>(stored.exploreTradeoff)
   /** Sweep granularity per weapon. Costs roughly one solve per step, per weapon,
    *  so it multiplies with the number of weapons being compared. */
-  const [exploreSteps, setExploreSteps] = useState(10)
-  const [exploreWeaponIds, setExploreWeaponIds] = useState<string[]>([])
+  const [exploreSteps, setExploreSteps] = useState(stored.exploreSteps)
+  const [exploreWeaponIds, setExploreWeaponIds] = useState(stored.exploreIds)
   const [exploreAvailableMods, setExploreAvailableMods] = useState<ModInfo[]>([])
   const [loadingExploreMods, setLoadingExploreMods] = useState(false)
   const exploreModsRequestSeq = useRef(0)
-  const [useExploreBudget, setUseExploreBudget] = useState(false)
-  const [exploreBudgetValue, setExploreBudgetValue] = useState<number>(0)
+  const [useExploreBudget, setUseExploreBudget] = useState(stored.useExploreBudget)
+  const [exploreBudgetValue, setExploreBudgetValue] = useState(stored.exploreBudgetValue)
   const [gunsmithTasks, setGunsmithTasks] = useState<GunsmithTask[]>([])
   const [gunsmithTasksSaved, setGunsmithTasksSaved] = useState(false)
-  const [selectedTaskId, setSelectedTaskId] = useState<string>('')
+  const [selectedTaskId, setSelectedTaskId] = useState(stored.gunsmithTaskId)
   const [gunsmithGoal, setGunsmithGoal] = useState<GunsmithGoal>(() => localStorage.getItem('gunsmithGoal') === 'stats' ? 'stats' : 'cheapest')
   const modsRequestSeq = useRef(0)
   const [changelogOpen, setChangelogOpen] = useState<boolean | null>(null)
@@ -321,6 +336,9 @@ function AppContent({
   const [refreshing, setRefreshing] = useState(false)
   const messageApiRef = useRef(messageApi)
   const tRef = useRef(t)
+  /** The tab whose result is on screen, `null` while the weapon gallery covers it. */
+  const shownTabRef = useRef<string | null>(null)
+  const contentRef = useRef<HTMLElement>(null)
   const picksRef = useRef({ selectedId: selectedGunId, exploreIds: exploreWeaponIds })
   useLayoutEffect(() => {
     messageApiRef.current = messageApi
@@ -332,13 +350,16 @@ function AppContent({
   const gunsmithCtl = useRequestController()
   const floorCtl = useRequestController()
   /** The run lifecycle (`runs/`): sequences every Optimize, Explore, Gunsmith and MOA floor request; the component renders what it holds. */
-  // `announce` reads the two refs when a request finishes, never while this initializer runs.
+  // `announce` reads the refs when a request finishes, never while this initializer runs.
   // eslint-disable-next-line react-hooks/refs
   const [runs] = useState(() => createRunLifecycle({
     api: { optimize, explore, computeMOAFloor, diagnose },
     controllers: { optimize: optimizeCtl, explore: exploreCtl, gunsmith: gunsmithCtl, floor: floorCtl },
     // A finished request says what its result's headline says: never "complete" for anything but a proved optimum.
-    announce: toast => { messageApiRef.current[toast.type](tRef.current(toast.key, toast.params ?? {})) },
+    announce: toast => {
+      if (toast.shownIn !== undefined && toast.shownIn === shownTabRef.current) return
+      messageApiRef.current[toast.type](tRef.current(toast.key, toast.params ?? {}))
+    },
     logError: (message, error) => console.error(message, error),
     setTimer: (fn, ms) => {
       const timer = setTimeout(fn, ms)
@@ -382,6 +403,17 @@ function AppContent({
       JSON.stringify({ playerLevel, fleaAvailable, barterAvailable, barterExcludeDogtags, traderLevels }),
     )
   }, [playerLevel, fleaAvailable, barterAvailable, barterExcludeDogtags, traderLevels])
+
+  const filterScope = `${exploreWeaponIds[0] ?? selectedGunId}|${dataKey}`
+  useEffect(() => {
+    const setup: StoredSetup = {
+      weaponId: selectedGunId, exploreIds: exploreWeaponIds, ergoWeight, recoilWeight, priceWeight, useBudget, maxPrice, minErgo, useMinMag, minMagCapacity,
+      useMOA, maxMOA, filterScope, includedModIds, excludedModIds, includedCategories, excludedCategories, exploreTradeoff, exploreSteps, useExploreBudget,
+      exploreBudgetValue, gunsmithTaskId: selectedTaskId,
+    }
+    localStorage.setItem(SETUP_STORAGE_KEY, JSON.stringify(setup))
+  }, [selectedGunId, exploreWeaponIds, ergoWeight, recoilWeight, priceWeight, useBudget, maxPrice, minErgo, useMinMag, minMagCapacity, useMOA, maxMOA, filterScope,
+    includedModIds, excludedModIds, includedCategories, excludedCategories, exploreTradeoff, exploreSteps, useExploreBudget, exploreBudgetValue, selectedTaskId])
   // Canonical theme list. Icon and text are kept apart so the same entry can
   // render as a full-width Select row (mobile sheet) and as a bare icon on the
   // header's compact trigger button.
@@ -416,14 +448,11 @@ function AppContent({
   }, [t, i18n.language])
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- the flag must be up before the request starts
-    setLoading(true)
+    let current = true
     runs.clearResults()
-    const lang = i18n.language || 'en'
-    const startTime = Date.now()
-    const minLoadTime = 500
-    Promise.all([getInfo(gameMode, lang), getGunsmithTasks(gameMode, lang)])
+    Promise.all([getInfo(gameMode, lang), getGunsmithTasks(gameMode, lang), new Promise(resolve => setTimeout(resolve, MIN_LOADING_MS))])
       .then(([infoData, tasksData]) => {
+        if (!current) return
         setGuns(infoData.guns)
         const picks = keepKnownPicks(picksRef.current, infoData.guns)
         setSelectedGunId(picks.selectedId)
@@ -431,18 +460,14 @@ function AppContent({
         setGunsmithTasks(tasksData.tasks)
         setGunsmithTasksSaved(tasksData.saved)
         setSelectedTaskId(prev => tasksData.tasks.some(task => task.id === prev) ? prev : tasksData.tasks[0]?.id ?? '')
-        const elapsed = Date.now() - startTime
-        const remaining = Math.max(0, minLoadTime - elapsed)
-        setTimeout(() => setLoading(false), remaining)
+        setLoaded({ key: dataKey, ok: true })
       })
       .catch(err => {
         console.error('Failed to fetch data', err)
-        setLoading(false)
-        messageApiRef.current.error(t('toast.load_failed'))
+        if (current) setLoaded({ key: dataKey, ok: false })
       })
-    // t follows i18n.language (already a dependency)
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- avoid redundant effect re-runs
-  }, [gameMode, i18n.language])
+    return () => { current = false }
+  }, [runs, gameMode, lang, dataKey, loadAttempt])
 
   // The request domain of the current controls, shared by Optimize, Explore and the MOA floor. The floor is asked about the SAME hard constraints and
   // acquisition settings as Optimize (everything except the MOA cap it searches), not just the weapon id.
@@ -468,23 +493,23 @@ function AppContent({
   }), [selectedGunId, useBudget, maxPrice, minErgo, useMinMag, minMagCapacity, useTrueErgo, preventOverswing, equipErgoPenalty, includedModIds, excludedModIds,
     includedCategories, excludedCategories, traderLevels, playerLevel, fleaAvailable, barterAvailable, barterExcludeDogtags])
   const floorRequest = useMemo(() => floorRequestOf(domainState), [domainState])
-  const floorKey = floorRequestKey(floorRequest, gameMode, i18n.language || 'en')
+  const floorKey = floorRequestKey(floorRequest, gameMode, lang)
 
   // The MOA floor only drives the MOA control, so it is asked while that control is on, about the full request domain. A change of the domain asks
   // again (after a short pause, so dragging a slider does not start a solve per tick) and cancels the answer in flight.
   useEffect(
-    () => runs.watchFloor(selectedGunId && useMOA && useExactMOAFloor ? floorRequest : null, gameMode, i18n.language || 'en'),
+    () => runs.watchFloor(dataReady && selectedGunId && useMOA && useExactMOAFloor ? floorRequest : null, gameMode, lang),
     // The key covers every input of the request; the request object itself is rebuilt with the state and must not restart the effect.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [floorKey, useMOA, useExactMOAFloor, floorRetry],
+    [floorKey, dataReady, useMOA, useExactMOAFloor, floorRetry],
   )
 
   useEffect(() => {
-    if (!selectedGunId) return
+    if (!selectedGunId || !dataReady) return
     const seq = ++modsRequestSeq.current
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the flag must be up before the request starts
     setLoadingMods(true)
-    getWeaponMods(selectedGunId, gameMode, i18n.language || 'en', { withCompat: true })
+    getWeaponMods(selectedGunId, gameMode, lang, { withCompat: true })
       .then(data => {
         if (seq !== modsRequestSeq.current) return
         setAvailableMods(data.mods)
@@ -496,13 +521,13 @@ function AppContent({
         if (seq !== modsRequestSeq.current) return
         setLoadingMods(false)
       })
-  }, [selectedGunId, gameMode, i18n.language])
+  }, [selectedGunId, dataReady, gameMode, lang])
 
   useEffect(() => {
     const ids = (exploreWeaponIds && exploreWeaponIds.length > 1)
       ? [...new Set(exploreWeaponIds)]
       : []
-    if (ids.length <= 1) {
+    if (ids.length <= 1 || !dataReady) {
       exploreModsRequestSeq.current += 1
       // eslint-disable-next-line react-hooks/set-state-in-effect -- fewer than two guns: drop the shared list
       setExploreAvailableMods([])
@@ -511,7 +536,7 @@ function AppContent({
     }
     const seq = ++exploreModsRequestSeq.current
     setLoadingExploreMods(true)
-    Promise.all(ids.map(id => getWeaponMods(id, gameMode, i18n.language || 'en')))
+    Promise.all(ids.map(id => getWeaponMods(id, gameMode, lang)))
       .then(results => {
         if (seq !== exploreModsRequestSeq.current) return
         const byId = new Map<string, ModInfo>()
@@ -526,16 +551,17 @@ function AppContent({
         if (seq !== exploreModsRequestSeq.current) return
         setLoadingExploreMods(false)
       })
-  }, [exploreWeaponIds, gameMode, i18n.language])
+  }, [exploreWeaponIds, dataReady, gameMode, lang])
 
-  const exploreFilterAnchor = exploreWeaponIds[0] ?? selectedGunId
+  const filtersChosenFor = useRef(stored.filterScope)
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- a different gun, mode or language makes the old filters meaningless
+    if (filtersChosenFor.current === filterScope) return
+    filtersChosenFor.current = filterScope
     setIncludedModIds([])
     setExcludedModIds([])
     setIncludedCategories([])
     setExcludedCategories([])
-  }, [exploreFilterAnchor, gameMode, i18n.language])
+  }, [filterScope])
 
   const modCategoryOptions = useMemo(() => modCategoryOptionsFrom(availableMods), [availableMods])
   const exploreComparing = exploreWeaponIds.length > 1
@@ -592,22 +618,25 @@ function AppContent({
 
   const askedMaxMOA = useMOA ? effectiveMaxMOA : null
   useEffect(
-    () => runs.settingsAre({ ...floorRequest, max_moa: askedMaxMOA ?? undefined }),
+    () => runs.settingsAre('optimize', { ...floorRequest, max_moa: askedMaxMOA ?? undefined }),
     [runs, floorRequest, askedMaxMOA],
   )
 
+  const optimizeRequestFor = (state: RequestDomainState, maxMoa: number | null) => optimizeRequestOf(state, {
+    ergoWeight,
+    recoilWeight,
+    priceWeight,
+    useTchebycheff,
+    maxMoa,
+    precision: solverPrecision,
+    allowRepeatedParts,
+    timeLimitSec,
+  })
+  const optimizeStale = optimizeRun.result !== null && optimizeRun.result.askedKey !== askedKeyOf(optimizeRequestFor(domainState, askedMaxMOA), gameMode, lang)
+
   const optimizeWith = (state: RequestDomainState, maxMoa: number | null) => {
     if (!selectedGunId) return
-    void runs.run('optimize', () => optimizeRequestOf(state, {
-      ergoWeight,
-      recoilWeight,
-      priceWeight,
-      useTchebycheff,
-      maxMoa,
-      precision: solverPrecision,
-      allowRepeatedParts,
-      timeLimitSec,
-    }), gameMode, () => i18n.language || 'en')
+    void runs.run('optimize', () => optimizeRequestFor(state, maxMoa), gameMode, () => i18n.language || 'en')
   }
 
   const handleOptimize = () => optimizeWith(domainState, askedMaxMOA)
@@ -631,8 +660,12 @@ function AppContent({
   }
 
   // The new values reach the state on the next render, so the request is built from the patch itself.
-  const handleRelax = (patch: ControlPatch) => {
+  const applyPatch = (patch: ControlPatch) => {
     for (const key of Object.keys(patch) as (keyof ControlPatch)[]) (controlSetters[key] as (value: unknown) => void)(patch[key])
+  }
+
+  const handleRelax = (patch: ControlPatch) => {
+    applyPatch(patch)
     const { maxMoa = askedMaxMOA, ...domain } = patch
     optimizeWith({ ...domainState, ...domain }, maxMoa)
   }
@@ -662,28 +695,57 @@ function AppContent({
     }
   }
 
+  const exploreRequestFor = (id: string) => exploreRequestOf({ ...domainState, weaponId: id }, {
+    ignore: exploreTradeoff,
+    steps: exploreSteps,
+    maxMoa: askedMaxMOA,
+    precision: solverPrecision,
+    allowRepeatedParts,
+    timeLimitSec,
+    axisLimit: useExploreBudget ? exploreBudgetValue : null,
+  })
+  // The requests of one sweep differ in the weapon only, so one key stands for all of them.
+  const exploreKey = askedKeyOf(exploreRequestFor(exploreWeaponIds.toSorted().join()), gameMode, lang)
+  const exploreStale = exploreRun.phase === 'settled' && exploreRun.askedKey !== exploreKey
+  const shownExploreRun = useMemo(
+    () => (exploreStale ? { ...exploreRun, runs: exploreRun.runs.map(run => ({ ...run, stale: true as const })) } : exploreRun),
+    [exploreRun, exploreStale],
+  )
+
   const handleExplore = () => {
     void runs.explore({
       weaponIds: exploreWeaponIds,
       tradeoff: exploreTradeoff,
+      askedKey: exploreKey,
       weaponName: id => guns.find(g => g.id === id)?.name ?? id,
-      requestOf: id => exploreRequestOf({ ...domainState, weaponId: id }, {
-        ignore: exploreTradeoff,
-        steps: exploreSteps,
-        maxMoa: useMOA ? effectiveMaxMOA : null,
-        precision: solverPrecision,
-        allowRepeatedParts,
-        timeLimitSec,
-        axisLimit: useExploreBudget ? exploreBudgetValue : null,
-      }),
+      requestOf: exploreRequestFor,
       gameMode,
-      lang: i18n.language || 'en',
+      lang,
     })
   }
 
-  const handleGunsmithOptimize = () => {
+  const gunsmithRequest = useMemo(
+    () => (selectedTask ? gunsmithRequestOf(domainState, selectedTask, allowRepeatedParts, gunsmithGoal, timeLimitSec) : null),
+    [domainState, selectedTask, allowRepeatedParts, gunsmithGoal, timeLimitSec],
+  )
+  useEffect(() => { if (gunsmithRequest) runs.settingsAre('gunsmith', gunsmithRequest) }, [runs, gunsmithRequest])
+  const gunsmithStale = gunsmithRun.result !== null && gunsmithRequest !== null && gunsmithRun.result.askedKey !== askedKeyOf(gunsmithRequest, gameMode, lang)
+
+  const gunsmithWith = (state: RequestDomainState) => {
     if (!selectedTask) return
-    void runs.run('gunsmith', () => gunsmithRequestOf(domainState, selectedTask, allowRepeatedParts, gunsmithGoal, timeLimitSec), gameMode, () => i18n.language || 'en')
+    void runs.run('gunsmith', () => gunsmithRequestOf(state, selectedTask, allowRepeatedParts, gunsmithGoal, timeLimitSec), gameMode, () => i18n.language || 'en', selectedTask)
+  }
+
+  const handleGunsmithOptimize = () => gunsmithWith(domainState)
+
+  const handleGunsmithRelax = (patch: ControlPatch) => {
+    applyPatch(patch)
+    gunsmithWith({ ...domainState, ...patch })
+  }
+
+  const handleTaskChange = (id: string) => {
+    setSelectedTaskId(id)
+    runs.clearGunsmithResult()
   }
 
   // Required and banned are one tri-state per part, so each toggle also clears
@@ -732,6 +794,7 @@ function AppContent({
     owned: t('ui.acq_owned'),
     barter: t('ui.barter_badge_long'),
     unknownSource: t('ui.unknown'),
+    sellers: { fleamarket: t('sidebar.flea_market_access'), ...Object.fromEntries(TRADER_LEVEL_KEYS.map(trader => [trader, t(`trader.${trader}`)])) },
   }
 
   /** The status line of a copied build: its authority, and the model it ran on, so a copied approximate or feasible build is not mistaken for a proved one. */
@@ -742,7 +805,7 @@ function AppContent({
   }
 
   const copyBuild = () => {
-    const { result: answer } = optimizeRun
+    const answer = optimizeRun.result?.response
     const result = answer && authorityOf(answer).hasBuild ? answer : lastBuild
     if (!result || !result.final_stats) return
     const lines = [
@@ -758,10 +821,10 @@ function AppContent({
   }
 
   const copyGunsmithBuild = () => {
-    const gunsmithResult = gunsmithRun.result
-    if (!gunsmithResult || !gunsmithResult.final_stats || !selectedTask) return
+    const { response: gunsmithResult, task } = gunsmithRun.result ?? {}
+    if (!gunsmithResult?.final_stats || !task) return
     const lines = [
-      `${selectedTask.task_name} - ${selectedTask.weapon_name}`,
+      `${task.task_name} - ${task.weapon_name}`,
       authorityLine(gunsmithResult),
       '',
       `${t('sidebar.ergonomics')}: ${gunsmithResult.final_stats.ergonomics.toFixed(1)} | ${t('ui.vert_recoil')}: ${gunsmithResult.final_stats.recoil_vertical.toFixed(1)} | ${t('ui.horiz_recoil')}: ${gunsmithResult.final_stats.recoil_horizontal.toFixed(1)} | ${t('ui.weight_label')}: ${gunsmithResult.final_stats.total_weight.toFixed(2)}kg | ${t('ui.total_cost')}: ~ ₽${gunsmithResult.final_stats.total_price.toLocaleString()}`,
@@ -773,13 +836,26 @@ function AppContent({
   }
 
   const handleGunChange = (id: string) => {
+    setPickerOpen(false)
+    if (id === selectedGunId) return
     setSelectedGunId(id)
     setExploreWeaponIds(prev => prev.length <= 1 ? [id] : prev)
     clearOptimizeGunExtras()
   }
 
-  const weaponDataLoaded = guns.length > 0
-  const choosingWeapon = activeTab !== 'gunsmith' && weaponDataLoaded && !selectedGunId
+  const openTab = (tab: string) => {
+    setPickerOpen(false)
+    setActiveTab(tab)
+  }
+
+  const openWeaponPicker = () => {
+    setActiveTab('optimize')
+    setPickerOpen(true)
+  }
+
+  const choosingWeapon = activeTab !== 'gunsmith' && dataReady && (pickerOpen || !selectedGunId)
+  useLayoutEffect(() => { shownTabRef.current = choosingWeapon ? null : activeTab }, [choosingWeapon, activeTab])
+  useLayoutEffect(() => { contentRef.current?.scrollTo(0, 0) }, [activeTab])
 
   const commonPanelProps = {
     guns,
@@ -872,7 +948,8 @@ function AppContent({
             <OptimizeResult
               run={optimizeRun}
               lastBuild={lastBuild}
-              diagnosis={diagnosis}
+              stale={optimizeStale}
+              diagnosis={diagnosis.optimize}
               traderLevels={traderLevels}
               onRelax={handleRelax}
               viewMode={viewMode}
@@ -929,7 +1006,7 @@ function AppContent({
           right={
             <Suspense fallback={<Spin style={{ display: 'block', margin: '48px auto' }} />}>
               <ExploreResult
-                run={exploreRun}
+                run={shownExploreRun}
                 onExplore={handleExplore}
                 onCancelExplore={() => { if (exploreRun.phase === 'running') exploreCtl.cancel() }}
                 cancellingExplore={exploreCtl.cancelling}
@@ -954,7 +1031,7 @@ function AppContent({
             <GunsmithPanel
               gunsmithTasks={gunsmithTasks}
               tasksSaved={gunsmithTasksSaved}
-              onTaskChange={setSelectedTaskId}
+              onTaskChange={handleTaskChange}
               selectedTask={selectedTask}
               goal={gunsmithGoal}
               onGoalChange={setGunsmithGoal}
@@ -973,6 +1050,10 @@ function AppContent({
           right={
             <GunsmithResult
               run={gunsmithRun}
+              stale={gunsmithStale}
+              diagnosis={diagnosis.gunsmith}
+              traderLevels={traderLevels}
+              onRelax={handleGunsmithRelax}
               viewMode={viewMode}
               onViewModeChange={setViewMode}
               treeView={treeView}
@@ -982,9 +1063,6 @@ function AppContent({
               cancelling={gunsmithCtl.cancelling}
               onCopy={copyGunsmithBuild}
               disabled={!selectedTask}
-              weaponId={selectedTask?.weapon_id}
-              weaponName={selectedTask?.weapon_name}
-              weaponImage={selectedTask?.weapon_image}
             />
           }
         />
@@ -1077,17 +1155,21 @@ function AppContent({
         </div>
       ) : (
       <Layout style={{ display: 'flex', flexDirection: 'column', height: '100dvh', overflow: 'hidden' }}>
-        <Header style={{ flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 10, padding: '12px 24px', height: 'auto', lineHeight: 'normal', background: token.colorBgContainer, borderBottom: `1px solid ${token.colorBorderSecondary}` }}>
-          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 16px', width: '100%' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', userSelect: 'none' }} onClick={() => window.location.reload()}>
-              <img src={import.meta.env.BASE_URL + 'favicon.svg'} alt="" style={{ width: 24, height: 24, display: 'block', pointerEvents: 'none' }} draggable={false} />
-              <h1 style={{ fontSize: 18, fontWeight: 600, lineHeight: 1, margin: 0 }}>{t('app.title')}</h1>
-              <Tag color="orange" style={{ margin: 0 }}>v{__APP_VERSION__}</Tag>
+        <Header style={{ flexShrink: 0, display: 'flex', flexDirection: 'column', gap: isMobile ? 8 : 10, padding: isMobile ? '8px 16px' : '12px 24px', height: 'auto', lineHeight: 'normal', background: token.colorBgContainer, borderBottom: `1px solid ${token.colorBorderSecondary}` }}>
+          <div style={{ display: 'flex', flexWrap: isMobile ? 'nowrap' : 'wrap', alignItems: 'center', gap: '8px 16px', width: '100%' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+              <h1 style={{ margin: 0, minWidth: 0, fontSize: isMobile ? 16 : 18, lineHeight: 1.25 }}>
+                <button type="button" className="app-title" title={t('gallery.nothing_selected')} onClick={openWeaponPicker}>
+                  <img src={import.meta.env.BASE_URL + 'favicon.svg'} alt="" width={24} height={24} draggable={false} />
+                  <span>{t('app.title')}</span>
+                </button>
+              </h1>
+              {!isMobile && <Tag color="orange" style={{ margin: 0 }}>v{__APP_VERSION__}</Tag>}
             </div>
             {!isMobile && (
               <span className="app-main-mode-nav" data-active-mode={activeTab} style={{ ...mainModeNavWrapStyle, display: 'inline-flex' }}>
-                <ConfigProvider theme={{ token: { colorPrimary: mainModeAccent.primary } }}>
-                  <Segmented aria-label={t('ui.main_mode')} value={activeTab} onChange={setActiveTab} options={mainModeNavOptions} />
+                <ConfigProvider theme={{ token: { colorPrimary: mainModeAccent.primary }, components: { Segmented: segmentedTokens(mainModeAccent.primary) } }}>
+                  <Segmented aria-label={t('ui.main_mode')} value={activeTab} onChange={openTab} options={mainModeNavOptions} />
                 </ConfigProvider>
               </span>
             )}
@@ -1096,9 +1178,9 @@ function AppContent({
               <Dropdown
                 trigger={['click']}
                 popupRender={() => (
-                  <div style={{ padding: 12, background: token.colorBgElevated, borderRadius: 8, boxShadow: token.boxShadowSecondary, display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  <div style={{ width: 'min(360px, calc(100vw - 24px))', padding: 12, boxSizing: 'border-box', background: token.colorBgElevated, borderRadius: 8, boxShadow: token.boxShadowSecondary, display: 'flex', flexDirection: 'column', gap: 12 }}>
                     <Button block icon={<ReloadOutlined spin={refreshing} />} onClick={handleForceRefresh} loading={refreshing}>{t('ui.refresh_data')}</Button>
-                    <Segmented block aria-label={t('ui.game_mode')} value={gameMode} onChange={(v) => setGameMode(v as GameMode)} options={gameModeOptions} />
+                    <Segmented block styles={{ item: { flex: 'auto' } }} aria-label={t('ui.game_mode')} value={gameMode} onChange={(v) => setGameMode(v as GameMode)} options={gameModeOptions} />
                     <Select
                       aria-label={t('ui.theme')}
                       style={{ width: '100%' }}
@@ -1163,20 +1245,34 @@ function AppContent({
           </div>
           {isMobile && (
             <span className="app-main-mode-nav" data-active-mode={activeTab} style={{ ...mainModeNavWrapStyle, display: 'block', width: '100%', boxSizing: 'border-box' }}>
-              <ConfigProvider theme={{ token: { colorPrimary: mainModeAccent.primary } }}>
-                <Segmented block size="small" aria-label={t('ui.main_mode')} style={{ width: '100%' }} value={activeTab} onChange={setActiveTab} options={mainModeNavOptions} />
+              <ConfigProvider theme={{ token: { colorPrimary: mainModeAccent.primary }, components: { Segmented: segmentedTokens(mainModeAccent.primary) } }}>
+                <Segmented block size="small" aria-label={t('ui.main_mode')} style={{ width: '100%' }} value={activeTab} onChange={openTab} options={mainModeNavOptions} />
               </ConfigProvider>
             </span>
           )}
         </Header>
         <Content
+          ref={contentRef}
           className={isMobile ? 'main-content' : undefined}
           style={{ flex: 1, minHeight: 0, padding: isMobile ? '16px 0 0' : 16, overflowX: 'hidden', overflowY: isMobile ? 'auto' : 'hidden', background: token.colorBgLayout, display: 'flex', flexDirection: 'column' }}
         >
           <div style={{ padding: isMobile ? '0 16px' : 0, height: isMobile && !choosingWeapon ? 'auto' : '100%', display: 'flex', flexDirection: 'column', flex: 1 }}>
-            {choosingWeapon
-              ? <WeaponGallery embedded guns={guns} selectedIds={[]} onPick={handleGunChange} />
-              : tabItems.find(i => i.key === activeTab)?.children}
+            {!dataReady ? (
+              <EmptyState
+                icon={<DisconnectOutlined />}
+                title={t('error.load_title')}
+                description={t('error.load_hint')}
+                buttonText={t('error.retry')}
+                buttonIcon={<ReloadOutlined />}
+                loading={false}
+                disabled={false}
+                onAction={() => { setLoaded(null); setLoadAttempt(n => n + 1) }}
+              />
+            ) : choosingWeapon ? (
+              <WeaponGallery embedded guns={guns} selectedIds={selectedGunId ? [selectedGunId] : []} onPick={handleGunChange} />
+            ) : (
+              <Fragment key={activeTab}>{tabItems.find(i => i.key === activeTab)?.children}</Fragment>
+            )}
           </div>
           {isMobile && footer}
         </Content>
@@ -1263,6 +1359,7 @@ function App() {
         components: {
           Button: { primaryColor: onPrimary },
           Checkbox: { colorWhite: onPrimary },
+          Segmented: segmentedTokens(paletteToken.colorPrimary ?? '#1677ff'),
         },
       }}
     >

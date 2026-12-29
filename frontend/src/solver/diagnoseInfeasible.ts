@@ -18,7 +18,8 @@ import type { PhysicalBuild, PhysicalBuildStats } from './physical/validate.ts';
 import { withDeadline } from './requestGuard.ts';
 import { guardStop } from './runtimeGuard.ts';
 import type { RuntimeGuard } from './runtimeGuard.ts';
-import type { InfeasibleDiagnosis, ModStats, Relaxation, SolveParams } from './types.ts';
+import { keyEntries } from './domainFields.ts';
+import type { DiagnosisLimits, InfeasibleDiagnosis, ModStats, Relaxation, SolveParams } from './types.ts';
 
 export const DIAGNOSIS_SOLVE_LIMIT_MS = 1_500;
 const MAX_TRADER_LEVEL = 4;
@@ -165,7 +166,13 @@ const PROBES: { [K in Relaxation['kind']]: Probe } = {
     (await closest(above(p.playerLevel!, MAX_PLAYER_LEVEL), level => attempt({ playerLevel: level }), stopped))?.candidate ?? null),
 };
 
+const ACQUISITION: ReadonlySet<string> = new Set(Object.keys(keyEntries({ weapon_id: '' }, 'acquisition')));
+
+const probesOf = (limits: DiagnosisLimits): Probe[] =>
+  Object.entries(PROBES).filter(([kind]) => limits === 'all' || ACQUISITION.has(kind)).map(([, probe]) => probe);
+
 export interface DiagnosisDeps {
+  limits?: DiagnosisLimits;
   solve?: (params: SolveParams, guard: RuntimeGuard) => Promise<Pick<FastResult, 'kind'> & { best?: Found }>;
   publishSnapshot?: (snapshot: InfeasibleDiagnosis) => void;
 }
@@ -193,7 +200,7 @@ export async function diagnoseInfeasible(request: SolveParams, guard: RuntimeGua
     return result.best ?? null;
   };
   const relaxations: Relaxation[] = [];
-  for (const probe of Object.values(PROBES)) {
+  for (const probe of probesOf(deps.limits ?? 'all')) {
     if (!probe.binds(base)) continue;
     if (stopped()) break;
     const relaxation = await probe.relax(base, attempt, stopped);

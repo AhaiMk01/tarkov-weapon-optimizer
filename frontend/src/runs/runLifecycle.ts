@@ -1,7 +1,8 @@
 /**
  * How a request runs and what the UI is told about it: the sequence every solve shares (busy, let the MOA floor settle, take the controller, call
  * the API, announce, classify a failure, release the controller) for Optimize and Gunsmith, the per-weapon Explore loop, and the MOA floor's
- * debounce, sequence guard and retry. An Optimize request that has no build is then diagnosed in the background (`diagnosis` in the state).
+ * debounce, sequence guard and retry. A request that has no build is then diagnosed in the background (`diagnosis` in the state): Optimize about every
+ * limit it set, Gunsmith about the acquisition limits only (the task's own requirements are not the player's to change).
  * State is `runState.ts`; this module only moves it between phases.
  *
  * Nothing here reaches for React, the worker or the DOM: the API client, the request controllers, the toast, the log and the clock are passed in
@@ -9,21 +10,24 @@
  * controls the request reads) and hands it over as a thunk, evaluated where the sequence needs it.
  */
 
-import type { ExploreRequest, GameMode, InfeasibleDiagnosis, MOAFloorRequest, OptimizeRequest, OptimizeResponse, computeMOAFloor, diagnose, explore, optimize } from '../api/client';
+import type { DiagnosisLimits, ExploreRequest, GameMode, GunsmithTask, InfeasibleDiagnosis, MOAFloorRequest, OptimizeRequest, computeMOAFloor, diagnose, explore, optimize } from '../api/client';
 import { classifyFailure } from '../components/common/failureView';
 import { retainedFloorOf, floorViewOf } from '../components/common/floorView';
 import { authorityOf, hasNoBuildUnderLimits, reasonViewOf, resultViewOf, toastOf } from '../components/common/resultView';
 import { asExploreSnapshot, exploreToastOf, retainedExploreOf } from '../components/explore/exploreView';
 import type { ExploreWeaponRun } from '../components/explore/exploreView';
 import { keyEntries } from '../solver/domainFields';
+import { askedKeyOf } from './askedKey';
 import { idleRuns, reduceExplore, reduceFloor, reduceRun } from './runState';
-import type { ExploreEvent, ExploreTradeoff, FloorEvent, RunEvent, RunsState } from './runState';
+import type { Answer, DiagnosisState, ExploreEvent, ExploreTradeoff, FloorEvent, RunEvent, RunsState, SingleKind } from './runState';
 
 export interface Toast {
   type: 'success' | 'info' | 'warning' | 'error';
   /** i18n key of the message. */
   key: string;
   params?: Record<string, string | number>;
+  /** The tab whose own result already says this. */
+  shownIn?: SingleKind | 'explore';
 }
 
 /** One cancellable request at a time (`components/common/useRequestController.ts` is the React implementation). */
@@ -45,13 +49,11 @@ export interface RunLifecycleDeps {
 /** A change of the MOA floor's inputs waits this long before it is asked, so dragging a slider does not start a solve per tick. */
 export const FLOOR_DEBOUNCE_MS = 400;
 
-type SingleKind = 'optimize' | 'gunsmith';
-
-/** What differs between the two single-request runs: the toast of a finished result, the failure toast and the log line. */
+/** What differs between the two single-request runs: the failure toast, the log line, and the limits a request with no build is diagnosed about. */
 const SINGLE = {
-  optimize: { toast: 'optimize', failedKey: 'toast.optimize_failed', failedLog: 'Optimization failed' },
-  gunsmith: { toast: 'gunsmith', failedKey: 'toast.gunsmith_failed', failedLog: 'Gunsmith optimization failed' },
-} as const;
+  optimize: { failedKey: 'toast.optimize_failed', failedLog: 'Optimization failed', diagnosed: 'all' },
+  gunsmith: { failedKey: 'toast.gunsmith_failed', failedLog: 'Gunsmith optimization failed', diagnosed: 'acquisition' },
+} as const satisfies Record<SingleKind, { failedKey: string; failedLog: string; diagnosed: DiagnosisLimits }>;
 
 /** Equal keys: the same builds are allowed (the objective, the model and the clock are left out). */
 const settingsKeyOf = (request: OptimizeRequest): string => JSON.stringify([keyEntries(request, 'constraints'), keyEntries(request, 'acquisition')]);
@@ -60,6 +62,8 @@ export interface ExplorePlan {
   /** The weapons to sweep, in order (repeats are dropped). Nothing runs for an empty list. */
   weaponIds: readonly string[];
   tradeoff: ExploreTradeoff;
+  /** `askedKeyOf` of the request, all its weapons included. */
+  askedKey: string;
   weaponName(weaponId: string): string;
   requestOf(weaponId: string): ExploreRequest;
   gameMode: GameMode;
@@ -72,8 +76,9 @@ export interface RunLifecycle {
   /**
    * Optimize and Gunsmith: the same request, shown in their own panels. The game mode is the one the run was started with. The request and the
    * language are read when the request is sent, after the floor has settled, so a language changed while the floor was cancelling is the one used.
+   * `task` is the task a Gunsmith request is for: the answer keeps it.
    */
-  run(kind: SingleKind, request: () => OptimizeRequest, gameMode: GameMode, lang: () => string): Promise<void>;
+  run(kind: SingleKind, request: () => OptimizeRequest, gameMode: GameMode, lang: () => string, task?: GunsmithTask): Promise<void>;
   explore(plan: ExplorePlan): Promise<void>;
   /**
    * Asks the MOA floor about `request` after a short pause, and returns what stops that: the pause, or the request already in flight (it is
@@ -84,8 +89,10 @@ export interface RunLifecycle {
   clearResults(): void;
   /** The Optimize weapon changed: its result no longer belongs to it, nor does the answer of a request still in flight. */
   clearOptimizeResult(): void;
-  /** The Optimize settings as they are now. A diagnosis of other settings is dropped, and an answer about other settings is not diagnosed. */
-  settingsAre(settings: OptimizeRequest): void;
+  /** The Gunsmith task changed: everything about the last one is dropped and a request still in flight is cancelled. */
+  clearGunsmithResult(): void;
+  /** The settings as they are now. A diagnosis of other settings is dropped, and an answer about other settings is not diagnosed. */
+  settingsAre(kind: SingleKind, settings: OptimizeRequest): void;
 }
 
 export function createRunLifecycle(deps: RunLifecycleDeps): RunLifecycle {
@@ -95,10 +102,10 @@ export function createRunLifecycle(deps: RunLifecycleDeps): RunLifecycle {
     state = next;
     for (const listener of [...listeners]) listener();
   };
-  const runEvent = (kind: SingleKind, event: RunEvent<OptimizeResponse>): void => {
+  const runEvent = (kind: SingleKind, event: RunEvent<Answer>): void => {
     const next = { ...state, [kind]: reduceRun(state[kind], event) };
     if (kind === 'optimize') {
-      if (event.type === 'done' && authorityOf(event.result).hasBuild) next.lastBuild = event.result;
+      if (event.type === 'done' && authorityOf(event.result.response).hasBuild) next.lastBuild = event.result.response;
       if (event.type === 'cleared' || event.type === 'resultCleared') next.lastBuild = null;
     }
     commit(next);
@@ -111,55 +118,63 @@ export function createRunLifecycle(deps: RunLifecycleDeps): RunLifecycle {
   let floorSeq = 0;
   let exploreSeq = 0;
 
-  let diagnosisSettled: Promise<unknown> = Promise.resolve();
-  let diagnosisAbort: AbortController | null = null;
-  let diagnosisSeq = 0;
-  let settingsKey: string | null = null;
-  let weaponEpoch = 0;
+  const diagnosisSettled: Record<SingleKind, Promise<unknown>> = { optimize: Promise.resolve(), gunsmith: Promise.resolve() };
+  const diagnosisAbort: Record<SingleKind, AbortController | null> = { optimize: null, gunsmith: null };
+  const diagnosisSeq: Record<SingleKind, number> = { optimize: 0, gunsmith: 0 };
+  const settingsKey: Record<SingleKind, string | null> = { optimize: null, gunsmith: null };
+  /** Raised when the weapon or the task changes: a run started before that belongs to the earlier one. */
+  const subjectEpoch: Record<SingleKind, number> = { optimize: 0, gunsmith: 0 };
+  const runSeq: Record<SingleKind, number> = { optimize: 0, gunsmith: 0 };
 
-  /** The floor and the diagnosis must not hold up another request: cancel them (softly) and wait until they have settled before it is sent. */
+  /** The floor and the diagnoses must not hold up another request: cancel them (softly) and wait until they have settled before it is sent. */
   const settleBackground = async (): Promise<void> => {
     deps.controllers.floor.cancel();
-    diagnosisAbort?.abort();
-    await Promise.all([floorSettled, diagnosisSettled]);
+    diagnosisAbort.optimize?.abort();
+    diagnosisAbort.gunsmith?.abort();
+    await Promise.all([floorSettled, diagnosisSettled.optimize, diagnosisSettled.gunsmith]);
   };
 
-  const dropDiagnosis = (): void => {
-    diagnosisSeq++;
-    diagnosisAbort?.abort();
-    if (state.diagnosis !== null) commit({ ...state, diagnosis: null });
+  const showDiagnosis = (kind: SingleKind, diagnosis: DiagnosisState | null): void => commit({ ...state, diagnosis: { ...state.diagnosis, [kind]: diagnosis } });
+
+  const dropDiagnosis = (kind: SingleKind): void => {
+    diagnosisSeq[kind]++;
+    diagnosisAbort[kind]?.abort();
+    if (state.diagnosis[kind] !== null) showDiagnosis(kind, null);
   };
 
-  const startDiagnosis = (request: OptimizeRequest, gameMode: GameMode, lang: string): void => {
-    const seq = ++diagnosisSeq;
+  const startDiagnosis = (kind: SingleKind, request: OptimizeRequest, gameMode: GameMode, lang: string): void => {
+    const seq = ++diagnosisSeq[kind];
     const controller = new AbortController();
-    diagnosisAbort = controller;
+    diagnosisAbort[kind] = controller;
     const show = (diagnosis: InfeasibleDiagnosis, running: boolean): void => {
-      if (seq === diagnosisSeq) commit({ ...state, diagnosis: { ...diagnosis, running } });
+      if (seq === diagnosisSeq[kind]) showDiagnosis(kind, { ...diagnosis, running });
     };
     let found: InfeasibleDiagnosis = { relaxations: [], complete: false };
     show(found, true);
-    diagnosisSettled = deps.api.diagnose(request, gameMode, lang, {
+    diagnosisSettled[kind] = deps.api.diagnose(request, gameMode, lang, {
       signal: controller.signal,
       onSnapshot: snapshot => {
         found = snapshot as InfeasibleDiagnosis;
         show(found, true);
       },
-    }).then(diagnosis => show(diagnosis, false)).catch(err => {
+    }, SINGLE[kind].diagnosed).then(diagnosis => show(diagnosis, false)).catch(err => {
       if (classifyFailure(err).kind !== 'cancelled') deps.logError('Failed to diagnose a request with no build', err);
       show(found, false);
     });
   };
 
-  const run: RunLifecycle['run'] = async (kind, request, gameMode, lang) => {
+  const run: RunLifecycle['run'] = async (kind, request, gameMode, lang, task) => {
     const spec = SINGLE[kind];
-    const askedEpoch = weaponEpoch;
-    const weaponChanged = (): boolean => kind === 'optimize' && askedEpoch !== weaponEpoch;
-    if (kind === 'optimize') dropDiagnosis();
+    const askedEpoch = subjectEpoch[kind];
+    const seq = ++runSeq[kind];
+    const current = (): boolean => seq === runSeq[kind];
+    const outdated = (): boolean => !current() || askedEpoch !== subjectEpoch[kind];
+    const abandon = (): void => { if (current()) runEvent(kind, { type: 'cancelled' }); };
+    dropDiagnosis(kind);
     runEvent(kind, { type: 'started' });
     await settleBackground();
-    if (weaponChanged()) {
-      runEvent(kind, { type: 'cancelled' });
+    if (outdated()) {
+      abandon();
       return;
     }
     const controller = deps.controllers[kind].begin();
@@ -167,24 +182,24 @@ export function createRunLifecycle(deps: RunLifecycleDeps): RunLifecycle {
       const asked = request();
       const askedLang = lang();
       const res = await deps.api.optimize(asked, gameMode, askedLang, { signal: controller.signal });
-      if (weaponChanged()) {
-        runEvent(kind, { type: 'cancelled' });
+      if (outdated()) {
+        abandon();
         return;
       }
-      runEvent(kind, { type: 'done', result: res });
-      deps.announce(toastOf(resultViewOf(res), spec.toast));
-      if (kind === 'optimize' && hasNoBuildUnderLimits(res) && settingsKeyOf(asked) === settingsKey) startDiagnosis(asked, gameMode, askedLang);
+      runEvent(kind, { type: 'done', result: { response: res, askedKey: askedKeyOf(asked, gameMode, askedLang), ...(task && { task }) } });
+      deps.announce({ ...toastOf(resultViewOf(res), kind), shownIn: kind });
+      if (hasNoBuildUnderLimits(res) && settingsKeyOf(asked) === settingsKey[kind]) startDiagnosis(kind, asked, gameMode, askedLang);
     } catch (err) {
       const failure = classifyFailure(err);
       if (failure.kind !== 'cancelled') deps.logError(spec.failedLog, err);
-      if (weaponChanged()) {
-        runEvent(kind, { type: 'cancelled' });
+      if (outdated()) {
+        abandon();
       } else if (failure.kind === 'cancelled') {
         runEvent(kind, { type: 'cancelled' });
         deps.announce({ type: 'info', key: 'toast.cancelled' });
       } else {
         runEvent(kind, { type: 'failed', failure });
-        deps.announce({ type: 'error', key: spec.failedKey });
+        deps.announce({ type: 'error', key: spec.failedKey, shownIn: kind });
       }
     } finally {
       deps.controllers[kind].end(controller);
@@ -205,7 +220,7 @@ export function createRunLifecycle(deps: RunLifecycleDeps): RunLifecycle {
       if (current()) exploreEvent({ type: 'weaponPatched', index, patch: change });
     };
 
-    exploreEvent({ type: 'started', weaponIds, tradeoff: plan.tradeoff });
+    exploreEvent({ type: 'started', weaponIds, tradeoff: plan.tradeoff, askedKey: plan.askedKey });
     await settleBackground();
     if (!current()) return;
     const controller = deps.controllers.explore.begin();
@@ -240,7 +255,8 @@ export function createRunLifecycle(deps: RunLifecycleDeps): RunLifecycle {
       if (current()) {
         deps.controllers.explore.end(controller);
         exploreEvent({ type: 'settled' });
-        deps.announce(exploreToastOf(state.explore.runs, weaponIds.length));
+        const toast = exploreToastOf(state.explore.runs, weaponIds.length);
+        deps.announce(controller.signal.aborted ? toast : { ...toast, shownIn: 'explore' });
       }
     }
   };
@@ -291,20 +307,27 @@ export function createRunLifecycle(deps: RunLifecycleDeps): RunLifecycle {
     explore: exploreWeapons,
     watchFloor,
     clearResults: () => {
-      dropDiagnosis();
+      dropDiagnosis('optimize');
+      dropDiagnosis('gunsmith');
       runEvent('optimize', { type: 'cleared' });
       runEvent('gunsmith', { type: 'cleared' });
     },
     clearOptimizeResult: () => {
-      weaponEpoch++;
-      dropDiagnosis();
+      subjectEpoch.optimize++;
+      dropDiagnosis('optimize');
       runEvent('optimize', { type: 'resultCleared' });
     },
-    settingsAre: settings => {
+    clearGunsmithResult: () => {
+      subjectEpoch.gunsmith++;
+      dropDiagnosis('gunsmith');
+      deps.controllers.gunsmith.cancel();
+      runEvent('gunsmith', { type: 'cleared' });
+    },
+    settingsAre: (kind, settings) => {
       const key = settingsKeyOf(settings);
-      if (key === settingsKey) return;
-      settingsKey = key;
-      dropDiagnosis();
+      if (key === settingsKey[kind]) return;
+      settingsKey[kind] = key;
+      dropDiagnosis(kind);
     },
   };
 }

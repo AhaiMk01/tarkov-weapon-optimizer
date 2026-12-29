@@ -1,0 +1,66 @@
+/**
+ * What the player set up (weapon, weights, limits, part filters, Explore form, Gunsmith task), kept across page reloads. Settings that already have a
+ * localStorage key of their own (levels, TrueErgo, precision, ...) are not repeated here. Pure: the caller owns the storage.
+ */
+
+import type { ExploreTradeoff } from '../../runs/runState';
+
+export interface StoredSetup {
+  weaponId: string;
+  exploreIds: string[];
+  ergoWeight: number;
+  recoilWeight: number;
+  priceWeight: number;
+  useBudget: boolean;
+  maxPrice: number;
+  minErgo: number;
+  useMinMag: boolean;
+  minMagCapacity: number;
+  useMOA: boolean;
+  maxMOA: number;
+  /** The weapon, game mode and language the part filters were chosen for. */
+  filterScope: string;
+  includedModIds: string[];
+  excludedModIds: string[];
+  includedCategories: string[];
+  excludedCategories: string[];
+  exploreTradeoff: ExploreTradeoff;
+  exploreSteps: number;
+  useExploreBudget: boolean;
+  exploreBudgetValue: number;
+  gunsmithTaskId: string;
+}
+
+export const SETUP_STORAGE_KEY = 'setup';
+
+export const DEFAULT_SETUP: Readonly<StoredSetup> = {
+  weaponId: '', exploreIds: [], ergoWeight: 33, recoilWeight: 34, priceWeight: 33, useBudget: false, maxPrice: 200_000, minErgo: 0, useMinMag: false,
+  minMagCapacity: 0, useMOA: false, maxMOA: 0, filterScope: '', includedModIds: [], excludedModIds: [], includedCategories: [], excludedCategories: [],
+  exploreTradeoff: 'price', exploreSteps: 10, useExploreBudget: false, exploreBudgetValue: 0, gunsmithTaskId: '',
+};
+
+type Check = (v: unknown) => boolean;
+const flag: Check = v => typeof v === 'boolean';
+const id: Check = v => typeof v === 'string';
+const ids: Check = v => Array.isArray(v) && v.every(id);
+const within = (min: number, max: number): Check => v => typeof v === 'number' && v >= min && v <= max;
+const amount = within(0, Number.MAX_SAFE_INTEGER);
+const upTo100 = within(0, 100);
+
+const VALID: Record<keyof StoredSetup, Check> = {
+  weaponId: id, exploreIds: ids, ergoWeight: upTo100, recoilWeight: upTo100, priceWeight: upTo100, useBudget: flag, maxPrice: amount, minErgo: upTo100,
+  useMinMag: flag, minMagCapacity: amount, useMOA: flag, maxMOA: amount, filterScope: id, includedModIds: ids, excludedModIds: ids,
+  includedCategories: ids, excludedCategories: ids, exploreTradeoff: v => v === 'price' || v === 'recoil' || v === 'ergo', exploreSteps: within(10, 81),
+  useExploreBudget: flag, exploreBudgetValue: amount, gunsmithTaskId: id,
+};
+
+export function readSetup(raw: string | null): StoredSetup {
+  let stored: Record<string, unknown> = {};
+  try {
+    stored = { ...JSON.parse(raw ?? '{}') };
+  } catch {
+    return { ...DEFAULT_SETUP };
+  }
+  const known = Object.entries(VALID).filter(([field, valid]) => valid(stored[field])).map(([field]) => [field, stored[field]]);
+  return { ...DEFAULT_SETUP, ...Object.fromEntries(known) };
+}

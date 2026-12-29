@@ -49,7 +49,9 @@
     "required_items": "Benötigte Gegenstände",
     "implicit_required_items": "Hilfs-Mods (automatisch mit Pflicht-Mods)",
     "required_categories": "Benötigte Kategorien",
-    "ready_description": "Wählen Sie eine Gunsmith-Aufgabe, um eine Build zu generieren"
+    "ready_description": "Wählen Sie eine Gunsmith-Aufgabe, um eine Build zu generieren",
+    "cannot_buy": "Du kannst die Teile für diese Aufgabe noch nicht kaufen.",
+    "no_build": "Mit deinen aktuellen Markt- und Händlereinstellungen erfüllt kein Build diese Aufgabe."
   },
   "explore": {
     "tradeoff_strategy": "Kompromiss-Strategie",
@@ -95,7 +97,8 @@
     "points_authority": "Punkte: {{proved}} bewiesen optimal, {{approximate}} näherungsweise, {{feasible}} zulässig",
     "notice_partial": "Einige Punkte konnten nicht rechtzeitig berechnet werden.",
     "notice_infeasible": "Kein Build erfüllt diese Einschränkungen.",
-    "status": "Status"
+    "status": "Status",
+    "settings_changed": "Einstellungen geändert — zum Aktualisieren die Analyse neu starten"
   },
   "optimize": {
     "header": "Gewichtsanpassung",
@@ -174,7 +177,8 @@
     "best_build": "Bester Build",
     "build_found": "Build gefunden",
     "details": "Details",
-    "previous_build": "Vorheriger Build, mit deinen früheren Einstellungen"
+    "previous_build": "Vorheriger Build, mit deinen früheren Einstellungen",
+    "settings_changed": "Einstellungen geändert — zum Aktualisieren neu optimieren"
   },
   "notice": {
     "feasible_time": "Beim Zeitlimit gestoppt — möglicherweise gibt es einen besseren Build.",
@@ -202,7 +206,6 @@
     "gunsmith_failed": "Gunsmith-Optimierung fehlgeschlagen",
     "copied": "Kopiert",
     "copy_failed": "Kopieren fehlgeschlagen",
-    "load_failed": "Spieldaten konnten nicht geladen werden",
     "explore_empty": "Keine Pareto-Punkte bei diesen Einschränkungen",
     "refresh_done": "Cache geleert, neu laden…",
     "refresh_failed": "Cache konnte nicht geleert werden",
@@ -333,7 +336,9 @@
   },
   "error": {
     "title": "Ein Fehler ist aufgetreten",
-    "retry": "Wiederholen"
+    "retry": "Wiederholen",
+    "load_title": "Spieldaten konnten nicht geladen werden",
+    "load_hint": "Prüfe deine Verbindung und versuche es erneut."
   },
   "item": {
     "ergo": "Ergo",

@@ -10,7 +10,7 @@ import { PUBLIC_REASONS } from '../../src/solver/physical/reasons';
 import { CancellationError, SolverError } from '../../src/solver/runtimeErrors';
 import { classifyFailure } from '../../src/components/common/failureView';
 import {
-  BADGE_KEY, NOTICE_IDS, adviceKey, allReasonKeys, authorityOf, authorityOfStep, boundsViewOf, headlineOf, levelOf, metaOf, noticeKey, noticeOf, qualifierKey, qualifiersOf,
+  BADGE_KEY, NOTICE_IDS, adviceKey, allReasonKeys, authorityOf, authorityOfStep, bannerOf, boundsViewOf, headlineOf, levelOf, metaOf, noticeKey, noticeOf, qualifierKey, qualifiersOf,
   reasonKey, reasonViewOf, resultViewOf, shownReason, toastOf,
 } from '../../src/components/common/resultView';
 import type { AuthorityInput, NoticeId } from '../../src/components/common/resultView';
@@ -455,4 +455,14 @@ test('Details keeps the full information the default view leaves out: authority 
   const proved = viewOf({});
   assert.equal(proved.authority.titleKey, 'results.authority_certified_optimal');
   assert.equal(proved.authority.proved, true);
+});
+
+test('once the settings change the banner says so, whatever the result was: no "Best build", no Retry', () => {
+  for (const view of [viewOf({}), viewOf({ status: 'feasible', physical_certificate: 'feasible' }, PUBLIC_REASONS.timeLimitReached)]) {
+    assert.equal(bannerOf(view, { stale: false, running: false }), view.headline);
+    assert.deepEqual(bannerOf(view, { stale: true, running: false }), { kind: 'notice', key: 'results.settings_changed', tone: 'info', retry: false });
+    assert.equal(bannerOf(view, { stale: true, running: true }).key, 'results.previous_build', 'the new request is already running');
+  }
+  const noBuild = viewOf({ status: 'infeasible', physical_certificate: 'certified_infeasible' });
+  assert.equal(bannerOf(noBuild, { stale: true, running: true }).key, 'results.settings_changed', 'there is no previous build to speak of');
 });

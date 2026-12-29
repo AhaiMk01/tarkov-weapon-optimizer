@@ -49,7 +49,9 @@
     "required_items": "Vyžadované položky",
     "implicit_required_items": "Podpůrné díly (automaticky spolu s povinnými)",
     "required_categories": "Vyžadované kategorie",
-    "ready_description": "Vyberte úkol gunsmithe pro vygenerování sestavy"
+    "ready_description": "Vyberte úkol gunsmithe pro vygenerování sestavy",
+    "cannot_buy": "Díly pro tento úkol zatím nemůžete koupit.",
+    "no_build": "S aktuálním nastavením trhu a obchodníků tento úkol nesplní žádná sestava."
   },
   "explore": {
     "tradeoff_strategy": "Strategie kompromisů",
@@ -95,7 +97,8 @@
     "points_authority": "Body: dokázaně optimální {{proved}}, přibližné {{approximate}}, proveditelné {{feasible}}",
     "notice_partial": "Některé body se nepodařilo spočítat včas.",
     "notice_infeasible": "Tato omezení nesplňuje žádná sestava.",
-    "status": "Stav"
+    "status": "Stav",
+    "settings_changed": "Nastavení se změnilo — pro aktualizaci spusťte analýzu znovu"
   },
   "optimize": {
     "header": "Úprava vah",
@@ -174,7 +177,8 @@
     "best_build": "Nejlepší sestava",
     "build_found": "Sestava nalezena",
     "details": "Podrobnosti",
-    "previous_build": "Předchozí sestava, podle dřívějších nastavení"
+    "previous_build": "Předchozí sestava, podle dřívějších nastavení",
+    "settings_changed": "Nastavení se změnilo — pro aktualizaci znovu optimalizujte"
   },
   "notice": {
     "feasible_time": "Zastaveno na časovém limitu — může existovat lepší sestava.",
@@ -202,7 +206,6 @@
     "gunsmith_failed": "Optimalizace gunsmithe selhala",
     "copied": "Zkopírováno",
     "copy_failed": "Kopírování selhalo",
-    "load_failed": "Nepodařilo se načíst herní data",
     "explore_empty": "Za současných omezení žádné body fronty",
     "refresh_done": "Mezipaměť vymazána, opětovné načtení...",
     "refresh_failed": "Nepodařilo se vymazat mezipaměť",
@@ -333,7 +336,9 @@
   },
   "error": {
     "title": "Došlo k chybě",
-    "retry": "Opakovat"
+    "retry": "Opakovat",
+    "load_title": "Nepodařilo se načíst herní data",
+    "load_hint": "Zkontrolujte připojení a zkuste to znovu."
   },
   "item": {
     "ergo": "Ergo",

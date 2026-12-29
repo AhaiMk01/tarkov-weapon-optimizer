@@ -49,7 +49,9 @@
     "required_items": "Itens Necessários",
     "implicit_required_items": "Mods de suporte (incluídos automaticamente com os obrigatórios)",
     "required_categories": "Categorias Necessárias",
-    "ready_description": "Selecione uma tarefa de armeiro para gerar uma configuração"
+    "ready_description": "Selecione uma tarefa de armeiro para gerar uma configuração",
+    "cannot_buy": "Você ainda não pode comprar as peças para esta tarefa.",
+    "no_build": "Nenhum build cumpre esta tarefa com suas configurações atuais de mercado e comerciantes."
   },
   "explore": {
     "tradeoff_strategy": "Estratégia de Compensação",
@@ -95,7 +97,8 @@
     "points_authority": "Pontos: {{proved}} ótimos comprovados, {{approximate}} aproximados, {{feasible}} viáveis",
     "notice_partial": "Alguns pontos não puderam ser calculados a tempo.",
     "notice_infeasible": "Nenhum build atende a essas restrições.",
-    "status": "Status"
+    "status": "Status",
+    "settings_changed": "Configurações alteradas — execute a análise de novo para atualizar"
   },
   "optimize": {
     "header": "Ajuste de Pesos",
@@ -174,7 +177,8 @@
     "best_build": "Melhor build",
     "build_found": "Build encontrado",
     "details": "Detalhes",
-    "previous_build": "Build anterior, feito com suas configurações de antes"
+    "previous_build": "Build anterior, feito com suas configurações de antes",
+    "settings_changed": "Configurações alteradas — re-otimize para atualizar"
   },
   "notice": {
     "feasible_time": "Parou no limite de tempo — pode existir um build melhor.",
@@ -202,7 +206,6 @@
     "gunsmith_failed": "Otimização de armeiro falhou",
     "copied": "Copiado",
     "copy_failed": "Falha ao copiar",
-    "load_failed": "Falha ao carregar dados do jogo",
     "explore_empty": "Sem pontos de fronteira com as restrições atuais",
     "refresh_done": "Cache limpo, recarregando…",
     "refresh_failed": "Falha ao limpar cache",
@@ -333,7 +336,9 @@
   },
   "error": {
     "title": "Ocorreu um erro",
-    "retry": "Tentar novamente"
+    "retry": "Tentar novamente",
+    "load_title": "Não foi possível carregar os dados do jogo",
+    "load_hint": "Verifique sua conexão e tente novamente."
   },
   "item": {
     "ergo": "Ergo",

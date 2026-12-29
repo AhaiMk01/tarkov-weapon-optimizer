@@ -7,7 +7,7 @@ import { BuildManifest } from '../common/BuildManifest'
 import { UsingPresetCard } from '../common/UsingPresetCard'
 import { CancelButton, FailureAlert, ResultStatusAlert } from '../common/ResultStatus'
 import type { OptimizeResponse } from '../../api/client'
-import type { DiagnosisState, OptimizeRun } from '../../runs/runState'
+import type { DiagnosisState, SingleRun } from '../../runs/runState'
 import type { TraderLevels } from '../../solver/types'
 import { InfeasibleHelp } from './InfeasibleHelp'
 import type { ControlPatch } from './relaxation'
@@ -16,7 +16,8 @@ import { partitionManifest, presetUsage } from '../common/manifest'
 
 interface OptimizeResultProps {
   /** The request's phase, its last accepted result, and its failure (a native solver failure or an unexpected error; a plain cancel is not one). */
-  run: OptimizeRun
+  run: SingleRun
+  stale: boolean
   /** The last build of this weapon, shown while the newest answer has none. */
   lastBuild: OptimizeResponse | null
   diagnosis: DiagnosisState | null
@@ -41,9 +42,10 @@ interface OptimizeResultProps {
   showTed?: boolean
 }
 
-export function OptimizeResult({ run, lastBuild, diagnosis, traderLevels, onRelax, viewMode, onViewModeChange, treeView, onTreeViewChange, onOptimize, onCancel, cancelling, onCopy, disabled, weaponId, weaponName, weaponImage, lockedIds, excludedIds, onToggleLock, onToggleExclude, showTed }: OptimizeResultProps) {
+export function OptimizeResult({ run, stale, lastBuild, diagnosis, traderLevels, onRelax, viewMode, onViewModeChange, treeView, onTreeViewChange, onOptimize, onCancel, cancelling, onCopy, disabled, weaponId, weaponName, weaponImage, lockedIds, excludedIds, onToggleLock, onToggleExclude, showTed }: OptimizeResultProps) {
   const { t } = useTranslation()
-  const { result, failure } = run
+  const { failure } = run
+  const result = run.result?.response
   const optimizing = run.phase === 'running'
   if (!result) {
     return (
@@ -71,6 +73,7 @@ export function OptimizeResult({ run, lastBuild, diagnosis, traderLevels, onRela
       <ResultStatusAlert
         result={result}
         running={optimizing}
+        stale={stale}
         onRun={onOptimize}
         onCancel={onCancel}
         cancelling={cancelling}

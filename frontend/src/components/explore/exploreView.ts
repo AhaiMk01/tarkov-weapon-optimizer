@@ -89,6 +89,7 @@ export interface ExploreWeaponRun {
   scheduled?: number;
   /** The message of a failure (a typed solver error or an unexpected one). */
   error?: string;
+  stale?: true;
 }
 
 /**
@@ -193,9 +194,10 @@ export function runLineOf(run: ExploreWeaponRun): ExploreLine | null {
 /**
  * The plain line of the whole request (one weapon or several), `null` when every weapon's sweep is complete. A running request shows the progress of
  * the weapon being computed; a cancel keeps and counts the points; a sweep with some points is "partial" whatever the weapons did; without any point
- * it is "no builds" when every weapon was proved empty, else the plain sentence of the first reason.
+ * it is "no builds" when every weapon was proved empty, else the plain sentence of the first reason. Once the settings have changed that is the line.
  */
 export function exploreLineOf(runs: readonly ExploreWeaponRun[], total: number): ExploreLine | null {
+  if (runs.some(r => r.stale)) return { key: 'explore.settings_changed', params: {}, tone: 'info' };
   if (total <= 1) return runs[0] === undefined ? null : runLineOf(runs[0]);
   const summary = summarizeRuns(runs, total);
   const live = runs.find(r => r.phase === 'running');

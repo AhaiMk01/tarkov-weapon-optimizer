@@ -49,7 +49,9 @@
     "required_items": "필수 아이템",
     "implicit_required_items": "지지 개조부품 (필수 아이템과 함께 자동 포함)",
     "required_categories": "필수 카테고리",
-    "ready_description": "건스미스 과제를 선택하여 빌드 생성"
+    "ready_description": "건스미스 과제를 선택하여 빌드 생성",
+    "cannot_buy": "아직 이 임무에 필요한 부품을 살 수 없습니다.",
+    "no_build": "현재 마켓 및 상인 설정으로는 이 임무를 통과하는 빌드가 없습니다."
   },
   "explore": {
     "tradeoff_strategy": "절충 전략",
@@ -95,7 +97,8 @@
     "points_authority": "지점: 최적 증명 {{proved}}개, 근사 {{approximate}}개, 실행 가능 {{feasible}}개",
     "notice_partial": "일부 지점은 제한 시간 안에 계산하지 못했습니다.",
     "notice_infeasible": "이 제약을 만족하는 빌드가 없습니다.",
-    "status": "상태"
+    "status": "상태",
+    "settings_changed": "설정이 바뀌었습니다 — 다시 분석하면 갱신됩니다"
   },
   "optimize": {
     "header": "가중치 조정",
@@ -174,7 +177,8 @@
     "best_build": "최고의 빌드",
     "build_found": "빌드를 찾았습니다",
     "details": "상세 정보",
-    "previous_build": "이전 빌드 (이전 설정으로 만듦)"
+    "previous_build": "이전 빌드 (이전 설정으로 만듦)",
+    "settings_changed": "설정이 바뀌었습니다 — 다시 최적화하면 갱신됩니다"
   },
   "notice": {
     "feasible_time": "시간 제한에서 멈췄습니다 — 더 나은 빌드가 있을 수 있습니다.",
@@ -202,7 +206,6 @@
     "gunsmith_failed": "건스미스 최적화 실패",
     "copied": "복사됨",
     "copy_failed": "복사 실패",
-    "load_failed": "게임 데이터를 불러오지 못했습니다",
     "explore_empty": "현재 제약으로는 프론티어 점이 없습니다",
     "refresh_done": "캐시 삭제 완료, 다시 로드 중…",
     "refresh_failed": "캐시를 삭제할 수 없습니다",
@@ -333,7 +336,9 @@
   },
   "error": {
     "title": "오류가 발생했습니다",
-    "retry": "재시도"
+    "retry": "재시도",
+    "load_title": "게임 데이터를 불러오지 못했습니다",
+    "load_hint": "연결을 확인한 뒤 다시 시도하세요."
   },
   "item": {
     "ergo": "에르고",

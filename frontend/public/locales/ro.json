@@ -49,7 +49,9 @@
     "required_items": "Obiecte Necesare",
     "implicit_required_items": "Moduri de suport (incluse automat cu cele obligatorii)",
     "required_categories": "Categorii Necesare",
-    "ready_description": "Selectează o sarcină de armurier pentru a genera o configurație"
+    "ready_description": "Selectează o sarcină de armurier pentru a genera o configurație",
+    "cannot_buy": "Încă nu poți cumpăra piesele pentru această sarcină.",
+    "no_build": "Niciun build nu îndeplinește această sarcină cu setările tale actuale de piață și comercianți."
   },
   "explore": {
     "tradeoff_strategy": "Strategie de Compromis",
@@ -95,7 +97,8 @@
     "points_authority": "Puncte: {{proved}} optime dovedite, {{approximate}} aproximative, {{feasible}} fezabile",
     "notice_partial": "Unele puncte nu au putut fi calculate la timp.",
     "notice_infeasible": "Niciun build nu respectă aceste constrângeri.",
-    "status": "Stare"
+    "status": "Stare",
+    "settings_changed": "Setările s-au schimbat — rulează din nou analiza pentru actualizare"
   },
   "optimize": {
     "header": "Ajustare Ponderi",
@@ -174,7 +177,8 @@
     "best_build": "Cel mai bun build",
     "build_found": "Build găsit",
     "details": "Detalii",
-    "previous_build": "Build-ul anterior, făcut cu setările de dinainte"
+    "previous_build": "Build-ul anterior, făcut cu setările de dinainte",
+    "settings_changed": "Setările s-au schimbat — re-optimizează pentru actualizare"
   },
   "notice": {
     "feasible_time": "Oprit la limita de timp — poate exista un build mai bun.",
@@ -202,7 +206,6 @@
     "gunsmith_failed": "Optimizare armurier eșuată",
     "copied": "Copiat",
     "copy_failed": "Copiere eșuată",
-    "load_failed": "Încărcarea datelor a eșuat",
     "explore_empty": "Niciun punct frontieră cu restricțiile curente",
     "refresh_done": "Cache șters, reîncarcă…",
     "refresh_failed": "Nu se poate șterge cache",
@@ -333,7 +336,9 @@
   },
   "error": {
     "title": "A apărut o eroare",
-    "retry": "Reîncearcă"
+    "retry": "Reîncearcă",
+    "load_title": "Datele jocului nu au putut fi încărcate",
+    "load_hint": "Verifică conexiunea și încearcă din nou."
   },
   "item": {
     "ergo": "Ergo",
