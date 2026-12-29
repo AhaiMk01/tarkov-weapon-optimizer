@@ -39,6 +39,7 @@ import { segmentedTokens } from './theme/segmented'
 import { lightPaletteTokens, type LightPaletteId } from './theme/lightPalettes'
 import { includeCategoryInModFilter } from './solver/modCategoryFilter'
 import { DEFAULT_TRADER_LEVELS, TRADER_DISABLED, type TraderLevels } from './solver/types'
+import { createViewLoader } from './lazyView'
 
 const { Header, Content, Footer } = Layout
 const { Text, Link } = Typography
@@ -49,9 +50,10 @@ const GITHUB_PROFILE_URL = 'https://github.com/AhaiMk01'
 const TARKOV_DEV_URL = 'https://tarkov.dev'
 const { useToken } = theme
 
-const ChangelogModal = lazy(() => import('./components/common/ChangelogModal').then(m => ({ default: m.ChangelogModal })))
-const MethodologyModal = lazy(() => import('./components/common/MethodologyModal').then(m => ({ default: m.MethodologyModal })))
-const ExploreResult = lazy(() => import('./components/explore/ExploreResult').then(m => ({ default: m.ExploreResult })))
+const viewLoader = createViewLoader({ storage: sessionStorage, reload: () => window.location.reload() })
+const ChangelogModal = lazy(() => viewLoader.load('changelog', () => import('./components/common/ChangelogModal')).then(m => ({ default: m.ChangelogModal })))
+const MethodologyModal = lazy(() => viewLoader.load('methodology', () => import('./components/common/MethodologyModal')).then(m => ({ default: m.MethodologyModal })))
+const ExploreResult = lazy(() => viewLoader.load('explore', () => import('./components/explore/ExploreResult')).then(m => ({ default: m.ExploreResult })))
 
 const Flag = ({ country, style, className }: { country: FlagCode; style?: CSSProperties; className?: string }) => (
   <img src={FLAGS[country]} width={20} height={15} alt="" className={className} style={{ width: '1.333333em', height: '1em', ...style }} />
@@ -310,7 +312,7 @@ function AppContent({
   /** Advanced menu: how long one Optimize, Explore (per weapon) or Gunsmith search may run. */
   const [timeLimitSec, setTimeLimitSec] = useState(() => readTimeLimitSec(localStorage.getItem(TIME_LIMIT_STORAGE_KEY)))
   const [traderLevels, setTraderLevels] = useState(initialLevelConfig.traderLevels)
-  const [activeTab, setActiveTab] = useState<string>('optimize')
+  const [activeTab, setActiveTab] = useState<string>(viewLoader.reopened === 'explore' ? 'explore' : 'optimize')
   const [viewMode, setViewMode] = useState<'detailed' | 'compact' | 'table'>(() => {
     const s = localStorage.getItem('viewMode')
     if (s === 'detailed' || s === 'compact' || s === 'table') return s
@@ -335,8 +337,8 @@ function AppContent({
   const [gunsmithGoal, setGunsmithGoal] = useState<GunsmithGoal>(() => localStorage.getItem('gunsmithGoal') === 'stats' ? 'stats' : 'cheapest')
   const modsRequestSeq = useRef(0)
   const optimizeResultRef = useRef<HTMLDivElement>(null)
-  const [changelogOpen, setChangelogOpen] = useState<boolean | null>(null)
-  const [methodologyOpen, setMethodologyOpen] = useState<boolean | null>(null)
+  const [changelogOpen, setChangelogOpen] = useState<boolean | null>(viewLoader.reopened === 'changelog' ? true : null)
+  const [methodologyOpen, setMethodologyOpen] = useState<boolean | null>(viewLoader.reopened === 'methodology' ? true : null)
   const [refreshing, setRefreshing] = useState(false)
   const messageApiRef = useRef(messageApi)
   const tRef = useRef(t)
