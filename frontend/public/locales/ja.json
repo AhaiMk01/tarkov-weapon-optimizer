@@ -297,7 +297,6 @@
     "ban_action_tooltip_add": "禁止 (次のビルドから除外)",
     "ban_action_tooltip_remove": "禁止解除 (除外から削除)",
     "changelog_title": "変更履歴",
-    "on": "オン",
     "off": "オフ",
     "reset": "デフォルトにリセット",
     "close": "閉じる",

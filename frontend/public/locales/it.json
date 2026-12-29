@@ -297,7 +297,6 @@
     "ban_action_tooltip_add": "Vieta (escludi dalla prossima build)",
     "ban_action_tooltip_remove": "Consenti (rimuovi dai vietati)",
     "changelog_title": "Registro modifiche",
-    "on": "Sì",
     "off": "No",
     "reset": "Ripristina valori predefiniti",
     "close": "Chiudi",

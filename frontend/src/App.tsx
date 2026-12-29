@@ -180,6 +180,7 @@ function AppContent({
   const { token } = useToken()
   const screens = Grid.useBreakpoint()
   const isMobile = !screens.md
+  const stacked = !screens.lg
   const [messageApi, contextHolder] = message.useMessage({ top: TOAST_TOP_CLEAR_OF_CONTROLS, maxCount: 1 })
   const [gameMode, setGameMode] = useState<GameMode>(() => readStoredGameMode())
   const [guns, setGuns] = useState<Gun[]>([])
@@ -924,7 +925,7 @@ function AppContent({
             />
           }
           right={
-            <div ref={optimizeResultRef}>
+            <div ref={optimizeResultRef} className="canvas-fill">
             <OptimizeResult
               run={optimizeRun}
               lastBuild={lastBuild}
@@ -937,8 +938,6 @@ function AppContent({
               action={optimizeAction}
               onCopy={copyBuild}
               weaponId={selectedGunId}
-              weaponName={selectedGun?.name}
-              weaponImage={selectedGun?.image}
               lockedIds={includedModIds}
               excludedIds={excludedModIds}
               onToggleLock={toggleLock}
@@ -1080,16 +1079,15 @@ function AppContent({
     <Footer
       style={{
         flexShrink: 0,
-        margin: isMobile ? '16px 0 0' : 0,
-        padding: '12px 16px',
+        padding: stacked ? '12px 16px' : '5px 16px',
         background: token.colorBgContainer,
         borderTop: `1px solid ${token.colorBorderSecondary}`,
       }}
     >
-      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: '8px 16px', fontSize: 13, color: token.colorTextSecondary }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: stacked ? '8px 16px' : '4px 12px', fontSize: 12, color: token.colorTextSecondary }}>
         <span>{t('ui.footer_copyright', { year: new Date().getFullYear() })}</span>
         <span style={{ opacity: 0.3 }}>•</span>
-        <Link href={GITHUB_PROFILE_URL} target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+        <Link href={GITHUB_PROFILE_URL} target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 'inherit' }}>
           <GithubOutlined aria-hidden />
           {t('ui.footer_github')}
         </Link>
@@ -1104,7 +1102,7 @@ function AppContent({
         <span style={{ opacity: 0.3 }}>•</span>
         <span>
           {t('ui.footer_data_from')}{' '}
-          <Link href={TARKOV_DEV_URL} target="_blank" rel="noopener noreferrer">
+          <Link href={TARKOV_DEV_URL} target="_blank" rel="noopener noreferrer" style={{ fontSize: 'inherit' }}>
             Tarkov.dev
           </Link>
         </span>
@@ -1124,9 +1122,9 @@ function AppContent({
         </div>
       ) : (
       <Layout style={{ display: 'flex', flexDirection: 'column', height: '100dvh', overflow: 'hidden' }}>
-        <Header style={{ flexShrink: 0, display: 'flex', flexDirection: 'column', gap: isMobile ? 8 : 10, padding: isMobile ? '8px 16px' : '12px 24px', height: 'auto', lineHeight: 'normal', background: token.colorBgContainer, borderBottom: `1px solid ${token.colorBorderSecondary}` }}>
-          <div style={{ display: 'flex', flexWrap: isMobile ? 'nowrap' : 'wrap', alignItems: 'center', gap: isMobile ? 8 : '8px 16px', width: '100%' }}>
-            <div className="app-brand" style={{ '--app-brand-muted': token.colorTextTertiary } as CSSProperties}>
+        <Header style={{ boxSizing: 'border-box', flexShrink: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 8, minHeight: 52, padding: '8px 16px', height: 'auto', lineHeight: 'normal', background: token.colorBgContainer, borderBottom: `1px solid ${token.colorBorderSecondary}` }}>
+          <div style={{ display: 'flex', flexWrap: isMobile || !stacked ? 'nowrap' : 'wrap', alignItems: 'center', gap: isMobile ? 8 : '8px 16px', width: '100%' }}>
+            <div className="app-brand" style={{ '--app-brand-muted': token.colorTextTertiary, flex: stacked ? undefined : '0 1 calc(var(--rail-width) - 16px)' } as CSSProperties}>
               <img src={import.meta.env.BASE_URL + 'favicon.svg'} alt="" width={30} height={30} draggable={false} />
               <div className="app-brand-line">
                 <h1>
@@ -1137,7 +1135,7 @@ function AppContent({
               <span className="app-tagline" lang="en">LOADOUT SOLVER · EFT</span>
             </div>
             {!isMobile && (
-              <Segmented className="app-main-mode-nav" aria-label={t('ui.main_mode')} value={activeTab} onChange={openTab} options={mainModeNavOptions} />
+              <Segmented className="app-main-mode-nav" style={{ flexShrink: 0 }} aria-label={t('ui.main_mode')} value={activeTab} onChange={openTab} options={mainModeNavOptions} />
             )}
             <div style={{ marginLeft: 'auto', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 4 }}>
             {isMobile ? (
@@ -1214,10 +1212,9 @@ function AppContent({
         </Header>
         <Content
           ref={contentRef}
-          className={isMobile ? 'main-content' : undefined}
-          style={{ flex: 1, minHeight: 0, padding: isMobile ? '16px 0 0' : 16, overflowX: 'hidden', overflowY: isMobile ? 'auto' : 'hidden', background: token.colorBgLayout, display: 'flex', flexDirection: 'column' }}
+          style={{ flex: 1, minHeight: 0, overflowX: 'hidden', overflowY: stacked ? 'auto' : 'hidden', background: token.colorBgLayout, display: 'flex', flexDirection: 'column' }}
         >
-          <div style={{ padding: isMobile ? '0 16px' : 0, height: isMobile && !choosingWeapon ? 'auto' : '100%', display: 'flex', flexDirection: 'column', flex: 1 }}>
+          <div style={{ height: stacked && !choosingWeapon ? 'auto' : '100%', display: 'flex', flexDirection: 'column', flex: stacked && !choosingWeapon ? '1 0 auto' : '1 1 0', minHeight: stacked && !choosingWeapon ? undefined : 0 }}>
             {!dataReady ? (
               <EmptyState
                 icon={<DisconnectOutlined />}
@@ -1231,9 +1228,9 @@ function AppContent({
               <Fragment key={activeTab}>{tabItems.find(i => i.key === activeTab)?.children}</Fragment>
             )}
           </div>
-          {isMobile && footer}
+          {stacked && footer}
         </Content>
-        {!isMobile && footer}
+        {!stacked && footer}
         <Suspense fallback={null}>
           {changelogOpen !== null && <ChangelogModal open={changelogOpen} onClose={() => setChangelogOpen(false)} />}
           {methodologyOpen !== null && <MethodologyModal open={methodologyOpen} onClose={() => setMethodologyOpen(false)} />}

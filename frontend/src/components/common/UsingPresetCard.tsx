@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
-import { Card, Tag, Typography, message, Grid, Tooltip, Collapse, Space, Table } from 'antd'
+import { Tag, Typography, message, Grid, Tooltip, Collapse, Table } from 'antd'
+import { DownOutlined } from '@ant-design/icons'
 import { CopyName } from './CopyName'
-import { PanelLabel } from './PanelLabel'
 import { TraderIcon, ItemRow, ItemNameCell } from '../ItemRow'
 import type { OptimizeResponse, ItemDetail } from '../../api/client'
 import { FocusTooltip } from './FocusTooltip'
@@ -29,9 +29,10 @@ interface UsingPresetCardProps {
   /** Units the preset supplies (the sum of its component counts) against occurrences installed from it; the difference is stripped stock. */
   usage?: { supplied: number; installed: number }
   viewMode: ManifestView
+  aside?: boolean
 }
 
-export function UsingPresetCard({ preset, retainedItems, usage, viewMode }: UsingPresetCardProps) {
+export function UsingPresetCard({ preset, retainedItems, usage, viewMode, aside = false }: UsingPresetCardProps) {
   const { t } = useTranslation()
   const screens = Grid.useBreakpoint()
   const isMobile = !screens.md
@@ -57,112 +58,122 @@ export function UsingPresetCard({ preset, retainedItems, usage, viewMode }: Usin
   const isFactoryPreset = preset.id !== preset.receiver_id
   // The player's own receiver: nothing could be bought as a base, so it costs nothing and has no seller.
   const ownedReceiver = preset.acquisition.source === 'owned'
-  return (
-    <Card size="small" style={{ overflow: 'hidden' }}>
-      {contextHolder}
-      <div style={{ display: 'flex', gap: isMobile ? 10 : 14, alignItems: 'center', flexWrap: 'wrap' }}>
-        {preset.icon && (
-          <Tooltip title={tooltipContent} styles={{ root: { maxWidth: 340 } }}>
-            <img
-              className="media-stage"
-              src={preset.icon}
-              alt=""
-              style={{ width: isMobile ? 80 : 100, height: isMobile ? 50 : 60, objectFit: 'contain', flexShrink: 0 }}
-            />
-          </Tooltip>
-        )}
-        <div style={{ flex: 1, minWidth: 150 }}>
-          <FocusTooltip title={tooltipContent} styles={{ root: { maxWidth: 340 } }}>
-            <CopyName name={preset.name} copy={copyText} style={{ display: 'block', fontSize: 13, lineHeight: 1.3 }} />
-          </FocusTooltip>
-          {ownedReceiver ? (
-            <FocusTooltip title={t('ui.owned_receiver_tooltip')}>
-              <Text type="secondary" tabIndex={0} style={{ fontSize: 11, cursor: 'help' }}>{t('ui.owned_receiver', { name: preset.name })}</Text>
-            </FocusTooltip>
-          ) : (
-            <Text type="secondary" style={{ fontSize: 11 }}>{isFactoryPreset ? t('ui.base_preset_used') : t('ui.naked_receiver')}</Text>
-          )}
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
-          {ownedReceiver ? (
-            <FocusTooltip title={t('ui.owned_receiver_tooltip')}>
-              <Tag tabIndex={0} style={{ margin: 0 }}>{t('ui.acq_owned')}</Tag>
-            </FocusTooltip>
-          ) : (
-            <>
-              <TraderIcon source={preset.source} traderLevel={preset.trader_level} barterRequirements={preset.barter_requirements} size={isMobile ? 28 : 64} />
-              <Stat kind="price" value={preset.price} />
-            </>
-          )}
-        </div>
-      </div>
-      {retainedItems && retainedItems.length > 0 && (
-        <Collapse
-          size="small"
-          style={{ marginTop: 8 }}
-          items={[{
-            key: 'retained',
-            label: (
-              <Space style={{ userSelect: 'none' }}>
-                <PanelLabel title={t('ui.retained_from_preset_short')} />
-                <Tag style={{ fontVariantNumeric: 'tabular-nums' }} title={usage ? t('ui.preset_usage_tooltip', { installed: usage.installed, supplied: usage.supplied }) : undefined}>
-                  {usage ? `${usage.installed}/${usage.supplied}` : retainedItems.length}
-                </Tag>
-              </Space>
-            ),
-            children: viewMode === 'table' ? (
-              <Table
-                dataSource={retainedItems}
-                rowKey="instanceId"
-                pagination={false}
-                size="small"
-                scroll={{ x: 'max-content' }}
-                columns={[
-                  {
-                    title: t('ui.table_item'),
-                    key: 'name',
-                    render: (_: unknown, record: ItemDetail) => <ItemNameCell item={record} />,
-                  },
-                  {
-                    title: t('sidebar.ergonomics'),
-                    dataIndex: 'ergonomics',
-                    key: 'ergonomics',
-                    width: 100,
-                    align: 'right' as const,
-                    render: (val: number) => val !== 0 && <Stat kind="partErgo" value={val} />,
-                  },
-                  {
-                    title: t('item.recoil'),
-                    dataIndex: 'recoil_modifier',
-                    key: 'recoil',
-                    width: 100,
-                    align: 'right' as const,
-                    render: (val: number) => val !== 0 && <Stat kind="partRecoil" value={val} />,
-                  },
-                  {
-                    title: t('ui.weight_label'),
-                    dataIndex: 'weight',
-                    key: 'weight',
-                    width: 100,
-                    align: 'right' as const,
-                    render: (val?: number) => val ? <Stat kind="weight" value={val} /> : null,
-                  },
-                  {
-                    title: t('ui.table_category'),
-                    dataIndex: 'category',
-                    key: 'category',
-                    render: (_: string, record: ItemDetail) => <Text type="secondary" style={{ fontSize: 12 }}>{record.handbook_categories?.[0] ?? record.category?.split(/->|>|\//).pop()?.trim()}</Text>,
-                  },
-                ]}
-              />
-            ) : (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 480px), 1fr))', gap: 8 }}>
-                {retainedItems.map(item => <ItemRow key={item.instanceId} item={item} hidePrice />)}
-              </div>
-            ),
-          }]}
-        />
+  const summary = (
+    <div style={{ display: 'flex', gap: '6px 12px', alignItems: 'center', flexWrap: 'wrap' }}>
+      {preset.icon && (
+        <Tooltip title={tooltipContent} styles={{ root: { maxWidth: 340 } }}>
+          <img
+            className="media-stage"
+            src={preset.icon}
+            alt=""
+            style={{ width: 64, height: 32, objectFit: 'contain', flexShrink: 0 }}
+          />
+        </Tooltip>
       )}
-    </Card>
+      <div style={{ flex: 1, minWidth: 150 }}>
+        <FocusTooltip title={tooltipContent} styles={{ root: { maxWidth: 340 } }}>
+          <CopyName name={preset.name} copy={copyText} style={{ display: 'block', fontSize: 13, lineHeight: 1.3 }} />
+        </FocusTooltip>
+        {ownedReceiver ? (
+          <FocusTooltip title={t('ui.owned_receiver_tooltip')}>
+            <Text type="secondary" tabIndex={0} style={{ fontSize: 11, cursor: 'help' }}>{t('ui.owned_receiver', { name: preset.name })}</Text>
+          </FocusTooltip>
+        ) : (
+          <Text type="secondary" style={{ fontSize: 11 }}>{isFactoryPreset ? t('ui.base_preset_used') : t('ui.naked_receiver')}</Text>
+        )}
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
+        {ownedReceiver ? (
+          <FocusTooltip title={t('ui.owned_receiver_tooltip')}>
+            <Tag tabIndex={0} style={{ margin: 0 }}>{t('ui.acq_owned')}</Tag>
+          </FocusTooltip>
+        ) : (
+          <>
+            <TraderIcon source={preset.source} traderLevel={preset.trader_level} barterRequirements={preset.barter_requirements} size={28} />
+            <Stat kind="price" value={preset.price} />
+          </>
+        )}
+      </div>
+    </div>
+  )
+  if (!retainedItems?.length) return <div className="band band-raised">{contextHolder}{summary}</div>
+  return (
+    <div className="band-raised">
+      {contextHolder}
+      <Collapse
+        ghost
+        className="section section-flush"
+        defaultActiveKey={aside ? ['retained'] : []}
+        collapsible="icon"
+        expandIconPlacement="end"
+        expandIcon={({ isActive }) => (
+          <Text type="secondary" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12 }}>
+            <span className={isMobile || aside ? 'visually-hidden' : undefined}>{t('ui.retained_from_preset_short')}</span>
+            <span style={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }} title={usage ? t('ui.preset_usage_tooltip', { installed: usage.installed, supplied: usage.supplied }) : undefined}>
+              {usage ? `${usage.installed}/${usage.supplied}` : retainedItems.length}
+            </span>
+            <DownOutlined rotate={isActive ? 180 : 0} />
+          </Text>
+        )}
+        items={[{
+          key: 'retained',
+          label: summary,
+          children: (
+            <div className="band-rows">
+              {viewMode === 'table' && !aside ? (
+                <Table
+                  dataSource={retainedItems}
+                  rowKey="instanceId"
+                  pagination={false}
+                  size="small"
+                  scroll={{ x: 'max-content' }}
+                  columns={[
+                    {
+                      title: t('ui.table_item'),
+                      key: 'name',
+                      render: (_: unknown, record: ItemDetail) => <ItemNameCell item={record} />,
+                    },
+                    {
+                      title: t('sidebar.ergonomics'),
+                      dataIndex: 'ergonomics',
+                      key: 'ergonomics',
+                      width: 100,
+                      align: 'right' as const,
+                      render: (val: number) => val !== 0 && <Stat kind="partErgo" value={val} />,
+                    },
+                    {
+                      title: t('item.recoil'),
+                      dataIndex: 'recoil_modifier',
+                      key: 'recoil',
+                      width: 100,
+                      align: 'right' as const,
+                      render: (val: number) => val !== 0 && <Stat kind="partRecoil" value={val} />,
+                    },
+                    {
+                      title: t('ui.weight_label'),
+                      dataIndex: 'weight',
+                      key: 'weight',
+                      width: 100,
+                      align: 'right' as const,
+                      render: (val?: number) => val ? <Stat kind="weight" value={val} /> : null,
+                    },
+                    {
+                      title: t('ui.table_category'),
+                      dataIndex: 'category',
+                      key: 'category',
+                      render: (_: string, record: ItemDetail) => <Text type="secondary" style={{ fontSize: 12 }}>{record.handbook_categories?.[0] ?? record.category?.split(/->|>|\//).pop()?.trim()}</Text>,
+                    },
+                  ]}
+                />
+              ) : (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 480px), 1fr))' }}>
+                  {retainedItems.map(item => <ItemRow key={item.instanceId} item={item} hidePrice />)}
+                </div>
+              )}
+            </div>
+          ),
+        }]}
+      />
+    </div>
   )
 }

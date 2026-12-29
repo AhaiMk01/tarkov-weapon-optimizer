@@ -1,9 +1,11 @@
 import { useTranslation } from 'react-i18next'
-import { Collapse, Segmented, Space, Typography } from 'antd'
+import { Segmented, Space, Typography } from 'antd'
 import { HelpTip } from './HelpTip'
 import type { PrecisionRequest } from '../../api/client'
 import { ResetButton } from './ResetButton'
 import { PanelLabel } from './PanelLabel'
+import { CollapsibleSection } from './Section'
+import { SwitchRow } from './SwitchRow'
 import { advancedSummary } from './panelSummary'
 import { ADVANCED_DEFAULTS, isAdvancedDefault, repeatedPartsApply, TIME_LIMIT_CHOICES_SEC } from './advancedDefaults'
 import type { TimeLimitSec } from './advancedDefaults'
@@ -41,8 +43,6 @@ export function AdvancedOptions({
 }: AdvancedOptionsProps) {
   const { t, i18n } = useTranslation()
   const seconds = new Intl.NumberFormat(i18n.language || 'en', { style: 'unit', unit: 'second', unitDisplay: 'narrow' })
-  const hint = (title: string) => <HelpTip tone="tertiary" title={title} />
-  const onOff = [{ label: t('ui.on'), value: 'on' }, { label: t('ui.off'), value: 'off' }]
   const showSweetSpot = useTchebycheff !== undefined && onUseTchebycheffChange !== undefined
   const current = { solverPrecision, allowRepeatedParts, timeLimitSec, useTchebycheff }
   const atDefaults = isAdvancedDefault(current)
@@ -53,69 +53,52 @@ export function AdvancedOptions({
     if (showSweetSpot) onUseTchebycheffChange(ADVANCED_DEFAULTS.useTchebycheff)
   }
   return (
-    <Collapse size="small" items={[
-      {
-        key: 'advanced',
-        label: <PanelLabel title={t('advanced.title')} summary={advancedSummary(current, t)} />,
-        extra: <ResetButton onReset={reset} disabled={atDefaults} />,
-        children: (
-          <Space orientation="vertical" style={{ width: '100%' }}>
-            <div style={rowStyle}>
-              <Space size={4}>
-                <Text type="secondary" style={labelStyle}>{t('advanced.solver_precision')}</Text>
-                {hint(t('sidebar.solver_precision_tooltip'))}
-              </Space>
-              <Segmented
-                size="small"
-                aria-label={t('advanced.solver_precision')}
-                value={solverPrecision}
-                onChange={(v) => onSolverPrecisionChange(v as PrecisionRequest)}
-                options={[
-                  { label: t('sidebar.auto'), value: 'auto' },
-                  { label: t('sidebar.fast'), value: 'fast' },
-                  { label: t('sidebar.precise'), value: 'precise' },
-                ]}
-              />
-            </div>
-            <div style={rowStyle}>
-              <Space size={4}>
-                <Text type="secondary" style={labelStyle}>{t('advanced.allow_repeated_parts')}</Text>
-                {hint(t('advanced.allow_repeated_parts_tooltip'))}
-              </Space>
-              <Segmented
-                size="small"
-                aria-label={t('advanced.allow_repeated_parts')}
-                disabled={!repeatedPartsApply(solverPrecision)}
-                value={allowRepeatedParts ? 'on' : 'off'}
-                onChange={(v) => onAllowRepeatedPartsChange(v === 'on')}
-                options={onOff}
-              />
-            </div>
-            <div style={rowStyle}>
-              <Space size={4}>
-                <Text type="secondary" style={labelStyle}>{t('advanced.time_limit')}</Text>
-                {hint(t('advanced.time_limit_tooltip'))}
-              </Space>
-              <Segmented
-                size="small"
-                aria-label={t('advanced.time_limit')}
-                value={timeLimitSec}
-                onChange={onTimeLimitSecChange}
-                options={TIME_LIMIT_CHOICES_SEC.map(sec => ({ label: seconds.format(sec), value: sec }))}
-              />
-            </div>
-            {showSweetSpot && (
-              <div style={rowStyle}>
-                <Space size={4}>
-                  <Text type="secondary" style={labelStyle}>{t('optimize.tchebycheff')}</Text>
-                  {hint(t('optimize.tchebycheff_tooltip'))}
-                </Space>
-                <Segmented size="small" aria-label={t('optimize.tchebycheff')} value={useTchebycheff ? 'on' : 'off'} onChange={(v) => onUseTchebycheffChange(v === 'on')} options={onOff} />
-              </div>
-            )}
+    <CollapsibleSection
+      label={<PanelLabel title={t('advanced.title')} summary={advancedSummary(current, t)} />}
+      extra={<ResetButton onReset={reset} disabled={atDefaults} />}
+    >
+      <Space orientation="vertical" style={{ width: '100%' }}>
+        <div style={rowStyle}>
+          <Space size={4}>
+            <Text style={labelStyle}>{t('advanced.solver_precision')}</Text>
+            <HelpTip title={t('sidebar.solver_precision_tooltip')} />
           </Space>
-        ),
-      },
-    ]} />
+          <Segmented
+            size="small"
+            aria-label={t('advanced.solver_precision')}
+            value={solverPrecision}
+            onChange={(v) => onSolverPrecisionChange(v as PrecisionRequest)}
+            options={[
+              { label: t('sidebar.auto'), value: 'auto' },
+              { label: t('sidebar.fast'), value: 'fast' },
+              { label: t('sidebar.precise'), value: 'precise' },
+            ]}
+          />
+        </div>
+        <SwitchRow
+          label={t('advanced.allow_repeated_parts')}
+          help={t('advanced.allow_repeated_parts_tooltip')}
+          disabled={!repeatedPartsApply(solverPrecision)}
+          checked={allowRepeatedParts}
+          onChange={onAllowRepeatedPartsChange}
+        />
+        <div style={rowStyle}>
+          <Space size={4}>
+            <Text style={labelStyle}>{t('advanced.time_limit')}</Text>
+            <HelpTip title={t('advanced.time_limit_tooltip')} />
+          </Space>
+          <Segmented
+            size="small"
+            aria-label={t('advanced.time_limit')}
+            value={timeLimitSec}
+            onChange={onTimeLimitSecChange}
+            options={TIME_LIMIT_CHOICES_SEC.map(sec => ({ label: seconds.format(sec), value: sec }))}
+          />
+        </div>
+        {showSweetSpot && (
+          <SwitchRow label={t('optimize.tchebycheff')} help={t('optimize.tchebycheff_tooltip')} checked={useTchebycheff} onChange={onUseTchebycheffChange} />
+        )}
+      </Space>
+    </CollapsibleSection>
   )
 }

@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button, Card, Space, Typography, theme } from 'antd'
+import { Button, Space, Typography, theme } from 'antd'
 import { CloseOutlined, PlusOutlined, SwapOutlined } from '@ant-design/icons'
 import type { Gun } from '../../api/client'
 import { WeaponGallery } from './WeaponGallery'
 import { caliberLabel } from './caliberLabels'
 import { FocusTooltip } from './FocusTooltip'
 import { galleryVars } from './galleryEffects'
+import { PanelLabel } from './PanelLabel'
+import { Section } from './Section'
 import { weaponShortLabel } from './weaponShortLabel'
 
 const { useToken } = theme
@@ -200,9 +202,8 @@ export function WeaponSelector({
   const open = () => setGalleryOpen(true)
 
   return (
-    <Card
-      title={<span style={{ userSelect: 'none' }}>{t('sidebar.select_weapon')}</span>}
-      size="small"
+    <Section
+      label={<PanelLabel title={t('sidebar.select_weapon')} />}
       extra={
         selectedGuns.length > 0 ? (
           <Space size={4}>
@@ -262,6 +263,6 @@ export function WeaponSelector({
         onClearAll={clearAll}
         maxCount={maxCount}
       />
-    </Card>
+    </Section>
   )
 }

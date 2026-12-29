@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Table, Card, Space, Segmented, Button, Typography, Tooltip, Grid, theme } from 'antd'
+import { Table, Space, Segmented, Button, Typography, Tooltip, Grid, theme } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import {
   CopyOutlined,
@@ -17,6 +17,7 @@ import { partitionManifest } from './manifest'
 import { buildManifestTree, collectExpandableKeys } from './manifestTree'
 import { MANIFEST_VIEWS, type ManifestView } from './manifestView'
 import { ManifestTree } from './ManifestTreeView'
+import { PanelLabel } from './PanelLabel'
 import type { OptimizeResponse, ItemDetail } from '../../api/client'
 import { isShownTedDelta } from '../../solver/trueErgo'
 
@@ -25,7 +26,7 @@ const EMPTY_SET: ReadonlySet<string> = new Set()
 
 const MOBILE_WIDTH = { item: 148, price: 92, trader: 116 }
 const DESKTOP_WIDTH = { item: undefined, price: 110, trader: 140 }
-const DESKTOP_ITEM_MIN_WIDTH = 240
+const FLEXIBLE_COLUMN_MIN_WIDTH = 240
 
 interface BuildManifestProps {
   result: OptimizeResponse
@@ -39,12 +40,7 @@ interface BuildManifestProps {
   onToggleExclude?: (id: string) => void
   /** The build was asked for with TrueErgo: the table shows what each part does to TED. */
   showTed?: boolean
-}
-
-const GRID_STYLE: React.CSSProperties = {
-  display: 'grid',
-  gridTemplateColumns: 'repeat(auto-fit, minmax(max(calc(50% - 4px), min(100%, 640px)), 1fr))',
-  gap: 8,
+  roomy?: boolean
 }
 
 /**
@@ -64,6 +60,7 @@ export function BuildManifest({
   onToggleLock,
   onToggleExclude,
   showTed = false,
+  roomy = false,
 }: BuildManifestProps) {
   const { t } = useTranslation()
   const { token } = theme.useToken()
@@ -192,16 +189,20 @@ export function BuildManifest({
     {
       title: t('ui.table_category'),
       key: 'category',
-      width: 130,
-      render: (_, record) => <Text type="secondary" style={{ fontSize: 12 }}>{record.handbook_categories?.[0] ?? record.category?.split(/->|>|\//).pop()?.trim()}</Text>,
+      width: roomy ? '20%' : 130,
+      render: (_, { handbook_categories: path, category }) => (
+        <Text type="secondary" style={{ fontSize: 12 }}>
+          {roomy && path && path.length > 1 ? path.slice(0, -1).toReversed().join(' > ') : path?.[0] ?? category?.split(/->|>|\//).pop()?.trim()}
+        </Text>
+      ),
     },
-  ], [t, token, width, showTed, lockedIds, excludedIds, onToggleLock, onToggleExclude])
-  const tableWidth = columns.reduce((sum, column) => sum + Number(column.width ?? DESKTOP_ITEM_MIN_WIDTH), 0)
+  ], [t, token, width, roomy, showTed, lockedIds, excludedIds, onToggleLock, onToggleExclude])
+  const tableWidth = columns.reduce((sum, column) => sum + (typeof column.width === 'number' ? column.width : FLEXIBLE_COLUMN_MIN_WIDTH), 0)
 
   const viewLabel: Record<ManifestView, string> = { detailed: t('ui.detailed'), tree: t('ui.tree_view'), table: t('ui.table_view') }
-  const titleContent = (
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', flexWrap: 'wrap', gap: 8 }}>
-      <span style={{ userSelect: 'none' }}>{t('ui.build_manifest')}</span>
+  const toolbar = (
+    <div className="band band-raised" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+      <PanelLabel title={t('ui.build_manifest')} />
       <Space wrap size="small">
         <EftforgeButton weaponId={weaponId} placements={result.slot_pairs} />
         {onCopy && <Button size="small" icon={<CopyOutlined />} onClick={onCopy}>{t('ui.copy_btn')}</Button>}
@@ -254,7 +255,7 @@ export function BuildManifest({
       )
     }
     return (
-      <div style={GRID_STYLE}>
+      <div className="part-grid">
         {listedItems.map(item => (
           <ItemRow
             key={item.instanceId}
@@ -272,11 +273,11 @@ export function BuildManifest({
   const isEmpty = isTreeView ? treeNodes.length === 0 : listedItems.length === 0
 
   return (
-    <Card title={titleContent} size="small" styles={{ body: { padding: viewMode === 'table' ? 0 : undefined } }}>
-      <div>
-        {!isEmpty && renderContent()}
-        {isEmpty && <Text type="secondary" style={{ padding: '16px 24px', display: 'block' }}>{t('ui.none')}</Text>}
+    <>
+      {toolbar}
+      <div className="band-rows">
+        {isEmpty ? <Text type="secondary" style={{ display: 'block', padding: '12px 16px' }}>{t('ui.none')}</Text> : renderContent()}
       </div>
-    </Card>
+    </>
   )
 }

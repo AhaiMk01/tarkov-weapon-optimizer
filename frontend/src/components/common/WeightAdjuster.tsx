@@ -1,6 +1,6 @@
-import { useState, useEffect, useId, useMemo } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Collapse, Button, ConfigProvider, Slider, InputNumber, Space, Switch, Typography, Segmented, Spin, theme } from 'antd'
+import { Button, ConfigProvider, Slider, InputNumber, Space, Typography, Segmented, Spin, theme } from 'antd'
 import { ReloadOutlined } from '@ant-design/icons'
 import { TernaryPlot } from '../TernaryPlot'
 import { CancelButton } from './ResultStatus'
@@ -8,6 +8,8 @@ import { ResetButton } from './ResetButton'
 import { FocusTooltip } from './FocusTooltip'
 import { HelpTip } from './HelpTip'
 import { PanelLabel } from './PanelLabel'
+import { CollapsibleSection } from './Section'
+import { SwitchRow } from './SwitchRow'
 import { floorLineOf } from './floorView'
 import { groupedNumber } from './groupedNumber'
 import { defaultMinMag, labelledCapacities } from './magCapacity'
@@ -123,7 +125,6 @@ function WeightPanel({ weights, onChange, useTrueErgo, onUseTrueErgoChange }: {
 }) {
   const { t } = useTranslation()
   const { token } = theme.useToken()
-  const trueErgoId = useId()
   const [slidersMode, setSlidersMode] = useState(() => localStorage.getItem('weightUiSliders') === 'true')
   useEffect(() => { localStorage.setItem('weightUiSliders', String(slidersMode)) }, [slidersMode])
   const shares = weightShares(weights)
@@ -186,12 +187,8 @@ function WeightPanel({ weights, onChange, useTrueErgo, onUseTrueErgoChange }: {
             )) : <TernaryPlot weights={weights} onChange={onChange} />}
           </div>
         </div>
-        <div style={{ ...toggleRowStyle, gap: 8, paddingTop: 12, borderTop: hairline }}>
-          <Space size={4}>
-            <label htmlFor={trueErgoId} style={{ ...labelStyle, color: token.colorText, cursor: 'pointer' }}>{t('optimize.true_ergo')}</label>
-            <HelpTip title={t('optimize.true_ergo_tooltip')} />
-          </Space>
-          <Switch id={trueErgoId} size="small" checked={useTrueErgo} onChange={onUseTrueErgoChange} />
+        <div style={{ paddingTop: 12, borderTop: hairline }}>
+          <SwitchRow label={t('optimize.true_ergo')} help={t('optimize.true_ergo_tooltip')} checked={useTrueErgo} onChange={onUseTrueErgoChange} />
         </div>
       </div>
     </ConfigProvider>
@@ -250,184 +247,156 @@ export function WeightAdjuster({
 
   return (
     <>
-      <Collapse size="small" defaultActiveKey={['weight']} items={[
-        {
-          key: 'weight',
-          label: <PanelLabel title={t('optimize.header')} />,
-          extra: <ResetButton onReset={() => changeWeights(BALANCED)} />,
-          children: (
-            <WeightPanel
-              weights={{ ergo: ergoWeight, recoil: recoilWeight, price: priceWeight }}
-              onChange={changeWeights}
-              useTrueErgo={useTrueErgo}
-              onUseTrueErgoChange={onUseTrueErgoChange}
-            />
-          ),
-        },
-      ]} />
-      <Collapse size="small" defaultActiveKey={['constraints']} items={[
-        {
-          key: 'constraints',
-          label: <PanelLabel title={t('constraints.header')} />,
-          extra: <ResetButton onReset={() => { onUseBudgetChange(false); onMaxPriceChange(200000); onMinErgoChange(0); onUseMinMagChange(false); onMinMagCapacityChange(0); onUseMOAChange(false); onMaxMOAChange(0); onPreventOverswingChange(false); onEquipErgoPenaltyChange(0) }} />,
-          children: (
-            <Space orientation="vertical" style={{ width: '100%' }}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <div style={toggleRowStyle}>
+      <CollapsibleSection defaultOpen label={<PanelLabel title={t('optimize.header')} />} extra={<ResetButton onReset={() => changeWeights(BALANCED)} />}>
+        <WeightPanel
+          weights={{ ergo: ergoWeight, recoil: recoilWeight, price: priceWeight }}
+          onChange={changeWeights}
+          useTrueErgo={useTrueErgo}
+          onUseTrueErgoChange={onUseTrueErgoChange}
+        />
+      </CollapsibleSection>
+      <CollapsibleSection
+        defaultOpen
+        label={<PanelLabel title={t('constraints.header')} />}
+        extra={<ResetButton onReset={() => { onUseBudgetChange(false); onMaxPriceChange(200000); onMinErgoChange(0); onUseMinMagChange(false); onMinMagCapacityChange(0); onUseMOAChange(false); onMaxMOAChange(0); onPreventOverswingChange(false); onEquipErgoPenaltyChange(0) }} />}
+      >
+        <Space orientation="vertical" style={{ width: '100%' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <SwitchRow label={t('constraints.prevent_overswing')} help={t('constraints.prevent_overswing_tooltip')} checked={preventOverswing} onChange={onPreventOverswingChange} />
+            {(useTrueErgo || preventOverswing) && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 4, margin: '0 4px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Space size={4}>
-                    <Text type="secondary" style={labelStyle}>{t('constraints.prevent_overswing')}</Text>
-                    <HelpTip title={t('constraints.prevent_overswing_tooltip')} />
+                    <Text type="secondary" style={{ fontSize: 12 }}>{t('constraints.equip_ergo_penalty')}</Text>
+                    <HelpTip title={t('constraints.equip_ergo_penalty_tooltip')} size={11} />
                   </Space>
-                  <Segmented size="small" aria-label={t('constraints.prevent_overswing')} value={preventOverswing ? 'on' : 'off'} onChange={(v) => onPreventOverswingChange(v === 'on')} options={[{ label: t('ui.on'), value: 'on' }, { label: t('ui.off'), value: 'off' }]} />
+                  <InputNumber
+                    size="small"
+                    aria-label={t('constraints.equip_ergo_penalty')}
+                    style={{ width: 75 }}
+                    min={-50}
+                    max={0}
+                    step={1}
+                    value={equipErgoPenalty}
+                    onChange={(v) => onEquipErgoPenaltyChange(v ?? 0)}
+                    formatter={(v) => `${v}%`}
+                    parser={(v) => Number(v?.replace('%', '') || 0)}
+                  />
                 </div>
-                {(useTrueErgo || preventOverswing) && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4, margin: '0 4px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <Space size={4}>
-                        <Text type="secondary" style={{ fontSize: 12 }}>{t('constraints.equip_ergo_penalty')}</Text>
-                        <HelpTip title={t('constraints.equip_ergo_penalty_tooltip')} size={11} />
-                      </Space>
-                      <InputNumber
-                        size="small"
-                        aria-label={t('constraints.equip_ergo_penalty')}
-                        style={{ width: 75 }}
-                        min={-50}
-                        max={0}
-                        step={1}
-                        value={equipErgoPenalty}
-                        onChange={(v) => onEquipErgoPenaltyChange(v ?? 0)}
-                        formatter={(v) => `${v}%`}
-                        parser={(v) => Number(v?.replace('%', '') || 0)}
-                      />
-                    </div>
-                    <Slider
-                      ariaLabelForHandle={t('constraints.equip_ergo_penalty')}
-                      style={{ margin: '4px 6px 18px 6px' }}
-                      min={-40}
-                      max={0}
-                      step={1}
-                      value={equipErgoPenalty}
-                      onChange={onEquipErgoPenaltyChange}
-                      marks={{
-                        [-40]: { label: '-40%', style: { fontSize: 11 } },
-                        [-30]: { label: '-30%', style: { fontSize: 11 } },
-                        [-20]: { label: '-20%', style: { fontSize: 11 } },
-                        [-10]: { label: '-10%', style: { fontSize: 11 } },
-                        0: { label: '0%', style: { fontSize: 11 } },
-                      }}
-                      tooltip={{ formatter: (v) => `${v}%` }}
+                <Slider
+                  ariaLabelForHandle={t('constraints.equip_ergo_penalty')}
+                  style={{ margin: '4px 6px 18px 6px' }}
+                  min={-40}
+                  max={0}
+                  step={1}
+                  value={equipErgoPenalty}
+                  onChange={onEquipErgoPenaltyChange}
+                  marks={{
+                    [-40]: { label: '-40%', style: { fontSize: 11 } },
+                    [-30]: { label: '-30%', style: { fontSize: 11 } },
+                    [-20]: { label: '-20%', style: { fontSize: 11 } },
+                    [-10]: { label: '-10%', style: { fontSize: 11 } },
+                    0: { label: '0%', style: { fontSize: 11 } },
+                  }}
+                  tooltip={{ formatter: (v) => `${v}%` }}
+                />
+              </div>
+            )}
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <SwitchRow label={t('constraints.budget_limit')} checked={useBudget} onChange={onUseBudgetChange} />
+            {useBudget && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <Slider ariaLabelForHandle={t('constraints.budget_limit')} style={{ flex: 1, margin: '0 8px' }} value={maxPrice} onChange={onMaxPriceChange} min={10000} max={1000000} step={10000} tooltip={{ formatter: v => `₽${budget.format(v)}` }} />
+                <InputNumber size="small" aria-label={t('constraints.budget_limit')} style={{ width: 110 }} value={maxPrice} onChange={(v) => onMaxPriceChange(v || 10000)} min={10000} step={10000} prefix="₽" formatter={budget.format} parser={budget.parse} />
+              </div>
+            )}
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <SwitchRow label={t('constraints.min_ergo')} checked={minErgo > 0} onChange={checked => onMinErgoChange(checked ? 40 : 0)} />
+            {minErgo > 0 && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <Slider ariaLabelForHandle={t('constraints.min_ergo')} style={{ flex: 1, margin: '0 8px' }} value={minErgo} onChange={onMinErgoChange} min={1} max={100} />
+                <InputNumber size="small" aria-label={t('constraints.min_ergo')} style={{ width: 60 }} min={1} max={100} value={minErgo} onChange={(v) => onMinErgoChange(v || 1)} />
+              </div>
+            )}
+          </div>
+          {availableMagCapacities.length > 0 && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <SwitchRow
+                label={t('constraints.min_mag_capacity')}
+                checked={minMagCapacity > 0}
+                onChange={checked => {
+                  onMinMagCapacityChange(checked ? defaultMinMag(availableMagCapacities) : 0)
+                  onUseMinMagChange(checked)
+                }}
+              />
+              {minMagCapacity > 0 && (
+                availableMagCapacities.length > 1 ? (
+                  <Slider
+                    ariaLabelForHandle={t('constraints.min_mag_capacity')}
+                    style={{ margin: '4px 8px 24px 8px' }}
+                    value={minMagCapacity}
+                    onChange={(v) => { onMinMagCapacityChange(v); onUseMinMagChange(true); }}
+                    min={availableMagCapacities[0]}
+                    max={availableMagCapacities[availableMagCapacities.length - 1]}
+                    marks={Object.fromEntries(availableMagCapacities.map(c => [c, { label: `${c}`, style: { fontSize: 12, visibility: labelledMags.has(c) ? 'visible' : 'hidden' } }] as const))}
+                    step={null}
+                  />
+                ) : (
+                  <div style={{ margin: '0 8px' }}>
+                    <Typography.Text type="secondary" style={labelStyle}>
+                      {availableMagCapacities[0]}
+                    </Typography.Text>
+                  </div>
+                )
+              )}
+            </div>
+          )}
+          {moaRange.base > 0 && sliderMin !== sliderMax && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <SwitchRow
+                label={t('constraints.max_moa')}
+                checked={useMOA}
+                onChange={checked => {
+                  onUseMOAChange(checked)
+                  if (checked && maxMOA === 0) onMaxMOAChange(moaRange.base)
+                }}
+              />
+              {useMOA && (
+                <>
+                  <SwitchRow label={t('constraints.exact_moa_floor')} help={t('constraints.exact_moa_floor_tooltip')} checked={useExactMOAFloor} onChange={onUseExactMOAFloorChange}>
+                    {floor.computing && <Spin size="small" />}
+                  </SwitchRow>
+                  {useExactMOAFloor && (
+                    <MoaFloorStatus
+                      computing={floor.computing}
+                      view={floor.view}
+                      error={floor.error}
+                      onCancel={onCancelMOAFloor}
+                      cancelling={cancellingMOAFloor}
+                      onRetry={onRetryMOAFloor}
                     />
-                  </div>
-                )}
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <div style={toggleRowStyle}>
-                  <Text type="secondary" style={labelStyle}>{t('constraints.budget_limit')}</Text>
-                  <Segmented size="small" aria-label={t('constraints.budget_limit')} value={useBudget ? 'on' : 'off'} onChange={(v) => onUseBudgetChange(v === 'on')} options={[{ label: t('ui.on'), value: 'on' }, { label: t('ui.off'), value: 'off' }]} />
-                </div>
-                {useBudget && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                    <Slider ariaLabelForHandle={t('constraints.budget_limit')} style={{ flex: 1, margin: '0 8px' }} value={maxPrice} onChange={onMaxPriceChange} min={10000} max={1000000} step={10000} tooltip={{ formatter: v => `₽${budget.format(v)}` }} />
-                    <InputNumber size="small" aria-label={t('constraints.budget_limit')} style={{ width: 110 }} value={maxPrice} onChange={(v) => onMaxPriceChange(v || 10000)} min={10000} step={10000} prefix="₽" formatter={budget.format} parser={budget.parse} />
-                  </div>
-                )}
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <div style={toggleRowStyle}>
-                  <Text type="secondary" style={labelStyle}>{t('constraints.min_ergo')}</Text>
-                  <Segmented size="small" aria-label={t('constraints.min_ergo')} value={minErgo > 0 ? 'on' : 'off'} onChange={(v) => onMinErgoChange(v === 'on' ? 40 : 0)} options={[{ label: t('ui.on'), value: 'on' }, { label: t('ui.off'), value: 'off' }]} />
-                </div>
-                {minErgo > 0 && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                    <Slider ariaLabelForHandle={t('constraints.min_ergo')} style={{ flex: 1, margin: '0 8px' }} value={minErgo} onChange={onMinErgoChange} min={1} max={100} />
-                    <InputNumber size="small" aria-label={t('constraints.min_ergo')} style={{ width: 60 }} min={1} max={100} value={minErgo} onChange={(v) => onMinErgoChange(v || 1)} />
-                  </div>
-                )}
-              </div>
-              {availableMagCapacities.length > 0 && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <div style={toggleRowStyle}>
-                    <Text type="secondary" style={labelStyle}>{t('constraints.min_mag_capacity')}</Text>
-                    <Segmented size="small" aria-label={t('constraints.min_mag_capacity')} value={minMagCapacity > 0 ? 'on' : 'off'} onChange={(v) => {
-                      const checked = v === 'on'
-                      const initial = checked ? defaultMinMag(availableMagCapacities) : 0
-                      onMinMagCapacityChange(initial)
-                      onUseMinMagChange(checked)
-                    }} options={[{ label: t('ui.on'), value: 'on' }, { label: t('ui.off'), value: 'off' }]} />
-                  </div>
-                  {minMagCapacity > 0 && (
-                    availableMagCapacities.length > 1 ? (
-                      <Slider
-                        ariaLabelForHandle={t('constraints.min_mag_capacity')}
-                        style={{ margin: '4px 8px 24px 8px' }}
-                        value={minMagCapacity}
-                        onChange={(v) => { onMinMagCapacityChange(v); onUseMinMagChange(true); }}
-                        min={availableMagCapacities[0]}
-                        max={availableMagCapacities[availableMagCapacities.length - 1]}
-                        marks={Object.fromEntries(availableMagCapacities.map(c => [c, { label: `${c}`, style: { fontSize: 12, visibility: labelledMags.has(c) ? 'visible' : 'hidden' } }] as const))}
-                        step={null}
-                      />
-                    ) : (
-                      <div style={{ margin: '0 8px' }}>
-                        <Typography.Text type="secondary" style={labelStyle}>
-                          {availableMagCapacities[0]}
-                        </Typography.Text>
-                      </div>
-                    )
                   )}
-                </div>
-              )}
-              {moaRange.base > 0 && sliderMin !== sliderMax && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <div style={toggleRowStyle}>
-                    <Text type="secondary" style={labelStyle}>{t('constraints.max_moa')}</Text>
-                    <Segmented size="small" aria-label={t('constraints.max_moa')} value={useMOA ? 'on' : 'off'} onChange={(v) => {
-                       const checked = v === 'on'
-                       onUseMOAChange(checked)
-                       if (checked && maxMOA === 0) onMaxMOAChange(moaRange.base)
-                    }} options={[{ label: t('ui.on'), value: 'on' }, { label: t('ui.off'), value: 'off' }]} />
+                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
+                    <Slider
+                      ariaLabelForHandle={t('constraints.max_moa')}
+                      style={{ flex: 1, margin: '4px 8px 24px 8px' }}
+                      value={maxMOA}
+                      onChange={onMaxMOAChange}
+                      min={sliderMin}
+                      max={sliderMax}
+                      step={0.01}
+                      marks={moaMarks}
+                    />
+                    <InputNumber size="small" aria-label={t('constraints.max_moa')} style={{ width: 70 }} min={sliderMin} max={sliderMax} step={0.01} value={maxMOA} onChange={(v) => onMaxMOAChange(v || sliderMin)} />
                   </div>
-                  {useMOA && (
-                    <>
-                      <div style={toggleRowStyle}>
-                        <Space size={4}>
-                          <Text type="secondary" style={labelStyle}>{t('constraints.exact_moa_floor')}</Text>
-                          <HelpTip title={t('constraints.exact_moa_floor_tooltip')} />
-                          {floor.computing && <Spin size="small" />}
-                        </Space>
-                        <Segmented size="small" aria-label={t('constraints.exact_moa_floor')} value={useExactMOAFloor ? 'on' : 'off'} onChange={(v) => onUseExactMOAFloorChange(v === 'on')} options={[{ label: t('ui.on'), value: 'on' }, { label: t('ui.off'), value: 'off' }]} />
-                      </div>
-                      {useExactMOAFloor && (
-                        <MoaFloorStatus
-                          computing={floor.computing}
-                          view={floor.view}
-                          error={floor.error}
-                          onCancel={onCancelMOAFloor}
-                          cancelling={cancellingMOAFloor}
-                          onRetry={onRetryMOAFloor}
-                        />
-                      )}
-                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-                        <Slider
-                          ariaLabelForHandle={t('constraints.max_moa')}
-                          style={{ flex: 1, margin: '4px 8px 24px 8px' }}
-                          value={maxMOA}
-                          onChange={onMaxMOAChange}
-                          min={sliderMin}
-                          max={sliderMax}
-                          step={0.01}
-                          marks={moaMarks}
-                        />
-                        <InputNumber size="small" aria-label={t('constraints.max_moa')} style={{ width: 70 }} min={sliderMin} max={sliderMax} step={0.01} value={maxMOA} onChange={(v) => onMaxMOAChange(v || sliderMin)} />
-                      </div>
-                    </>
-                  )}
-                </div>
+                </>
               )}
-            </Space>
-          ),
-        },
-      ]} />
+            </div>
+          )}
+        </Space>
+      </CollapsibleSection>
     </>
   )
 }

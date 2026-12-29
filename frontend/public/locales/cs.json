@@ -297,7 +297,6 @@
     "ban_action_tooltip_add": "Zakázat (vyloučit z příštího buildu)",
     "ban_action_tooltip_remove": "Povolit (odebrat ze zakázaných)",
     "changelog_title": "Protokol změn",
-    "on": "Zap.",
     "off": "Vyp.",
     "reset": "Obnovit výchozí",
     "close": "Zavřít",

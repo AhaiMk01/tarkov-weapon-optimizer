@@ -8,10 +8,19 @@
  */
 
 .wg-root {
+  --wg-card-min: 150px;
+  --wg-media-height: 60px;
   display: flex;
   flex-direction: column;
   gap: 12px;
   min-height: 0;
+}
+
+@media (min-width: 1920px) {
+  .wg-root {
+    --wg-card-min: 260px;
+    --wg-media-height: 96px;
+  }
 }
 
 .wg-toolbar {
@@ -50,6 +59,20 @@
   padding: 0 var(--wg-room-right) 8px var(--wg-room-left);
 }
 
+.wg-embedded {
+  gap: 0;
+}
+.wg-embedded .wg-toolbar {
+  gap: 8px 16px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--wg-border);
+  background: var(--ant-color-bg-container);
+}
+.wg-embedded .wg-scroll {
+  --wg-room-left: 16px;
+  --wg-room-right: 16px;
+}
+
 .wg-group-header {
   grid-column: 1 / -1;
   position: sticky;
@@ -85,7 +108,7 @@
 
 .wg-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(150px, calc(50% - 5px)), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(var(--wg-card-min), calc(50% - 5px)), 1fr));
   gap: 10px;
 }
 .wg-grid + .wg-grid {
@@ -151,7 +174,7 @@
   position: relative;
   z-index: 1;
   align-self: stretch;
-  height: 60px;
+  height: var(--wg-media-height);
   margin-bottom: 6px;
 }
 .wg-card img {
@@ -193,7 +216,7 @@
 .wg-card-shadow {
   position: absolute;
   left: 14%;
-  top: 54px;
+  top: calc(var(--wg-media-height) - 6px);
   width: 72%;
   height: 12px;
   opacity: 0.5;

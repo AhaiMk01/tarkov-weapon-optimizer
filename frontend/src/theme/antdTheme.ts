@@ -57,11 +57,13 @@ export function antdTheme(id: ThemeId): ThemeConfig {
       colorPrimaryActive: palette.colorLinkActive,
       colorTextPlaceholder: palette.colorTextTertiary,
       borderRadiusLG: 10,
+      screenMDMax: 1023,
+      screenLGMin: 1024,
+      screenLG: 1024,
     },
     components: {
       Button: { primaryColor: onAccent, dangerColor: onColor(palette.colorError), borderRadiusLG: 6 },
       Checkbox: { colorWhite: onAccent },
-      Collapse: { headerBg: palette.colorBgContainer, colorBorder: palette.colorBorderSecondary, headerPaddingSM: '7px 12px 7px 8px' },
       Segmented: { itemSelectedBg: accent, itemSelectedColor: onAccent },
       Slider: {
         railBg: palette.colorFill,
@@ -71,6 +73,7 @@ export function antdTheme(id: ThemeId): ThemeConfig {
         handleColor: accent,
         dotActiveBorderColor: accent,
       },
+      Table: { headerBorderRadius: 0 },
       Tag: { borderRadiusSM: 6 },
     },
   }

@@ -290,7 +290,7 @@ export function ItemRow({ item, hidePrice = false, fromPreset = false, lockedIds
 
   if (isMobile) {
     return (
-      <div style={{ padding: '10px 12px', borderBottom: `1px solid ${token.colorBorderSecondary}`, display: 'flex', gap: 12, background: fromPreset ? token.colorFillAlter : 'transparent', alignItems: 'flex-start' }}>
+      <div style={{ padding: '10px 16px', borderBottom: `1px solid ${token.colorBorderSecondary}`, display: 'flex', gap: 12, background: fromPreset ? token.colorFillAlter : 'transparent', alignItems: 'flex-start' }}>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, flexShrink: 0 }}>
           <ItemTooltip item={item}>
             <div style={{ position: 'relative', width: 48, height: 48, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', background: token.colorFillQuaternary, borderRadius: 2 }}>
@@ -337,7 +337,7 @@ export function ItemRow({ item, hidePrice = false, fromPreset = false, lockedIds
   }
 
   return (
-    <div style={{ border: `1px ${fromPreset ? 'dashed' : 'solid'} ${token.colorBorderSecondary}`, borderRadius: 8, padding: '8px 12px', background: token.colorFillQuaternary, display: 'flex', gap: 10, alignItems: 'center' }}>
+    <div style={{ borderBottom: `1px solid ${token.colorBorderSecondary}`, padding: '8px 16px', background: fromPreset ? token.colorFillAlter : undefined, display: 'flex', gap: 10, alignItems: 'center' }}>
       {actionBtns}
       <ItemTooltip item={item}>
         <div style={{ position: 'relative', width: 64, height: 64, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', flexShrink: 0, background: token.colorFillQuaternary, borderRadius: 2 }}>
@@ -358,10 +358,12 @@ export function ItemRow({ item, hidePrice = false, fromPreset = false, lockedIds
         <ItemStats item={item} style={{ marginTop: 4 }} />
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexShrink: 0 }}>
-        <div style={{ width: 92, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-          <TraderIcon source={item.source} traderLevel={item.trader_level} barterRequirements={item.barter_requirements} />
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6, minWidth: 80, flexShrink: 0 }}>
+        {!hidePrice && (
+          <div style={{ width: 92, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <TraderIcon source={item.source} traderLevel={item.trader_level} barterRequirements={item.barter_requirements} />
+          </div>
+        )}
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6, minWidth: hidePrice ? undefined : 80, flexShrink: 0 }}>
           {!hidePrice && <PartPrice item={item} style={{ whiteSpace: 'nowrap' }} />}
           {item.weight ? <span style={{ fontSize: 12 }}><Stat kind="weight" value={item.weight} /></span> : null}
         </div>

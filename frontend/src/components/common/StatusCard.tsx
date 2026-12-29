@@ -44,15 +44,15 @@ export function StatusCard({ tone, icon, headline, facts = [], action, details }
   const drawerId = useId()
   const failed = tone === 'error'
   const color = { success: token.colorSuccess, info: token.colorPrimary, warning: token.colorWarning, error: token.colorError }[tone]
-  const border = `1px solid ${failed ? token.colorErrorBorder : token.colorBorderSecondary}`
+  const hairline = `1px solid ${failed ? token.colorErrorBorder : token.colorBorderSecondary}`
   const subtitle = facts.filter(Boolean).join(' · ')
   const toggle = () => {
     setOpen(!open)
     writeDetailsOpen(!open)
   }
   return (
-    <section style={{ overflow: 'hidden', border, borderRadius: token.borderRadiusLG, background: failed ? token.colorErrorBg : token.colorBgContainer }}>
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 12px', padding: '10px 14px' }}>
+    <section style={{ borderBottom: hairline, background: failed ? token.colorErrorBg : token.colorBgContainer }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 12px', minHeight: 32, padding: '8px 16px' }}>
         <div role={failed ? 'alert' : 'status'} style={{ flex: '1 1 200px', minWidth: 0, display: 'flex', alignItems: 'baseline', gap: 10 }}>
           {cloneElement(icon ?? TONE_ICON[tone], { style: { color, fontSize: 16, position: 'relative', top: 2 } })}
           <div style={{ minWidth: 0, display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '0 10px' }}>
@@ -66,13 +66,13 @@ export function StatusCard({ tone, icon, headline, facts = [], action, details }
               {t('results.details')}
             </Button>
           )}
-          {action && <RunButton {...action} />}
+          {action && <RunButton {...action} secondary />}
         </div>
       </div>
       {details && (
         <div id={drawerId} className="status-drawer" data-open={open} inert={!open}>
           <div style={{ minHeight: 0, overflow: 'hidden' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '10px 14px', borderTop: border, background: token.colorFillQuaternary }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '10px 16px 12px', borderTop: hairline, background: token.colorFillQuaternary }}>
               {details}
             </div>
           </div>

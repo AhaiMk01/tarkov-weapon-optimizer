@@ -297,7 +297,6 @@
     "ban_action_tooltip_add": "Banir (excluir da próxima build)",
     "ban_action_tooltip_remove": "Desbanir (remover dos excluídos)",
     "changelog_title": "Registro de alterações",
-    "on": "Sim",
     "off": "Não",
     "reset": "Redefinir para padrão",
     "close": "Fechar",

@@ -82,8 +82,11 @@ for (const id of Object.keys(themes) as ThemeId[]) {
     assertContrast('hairline', token.colorBorderSecondary, surfaces.panel, 1.2);
   });
 
-  test(`${id}: chart series reach 3:1 on the panel`, () => {
+  test(`${id}: chart series reach 3:1 on the canvas and on a panel`, () => {
     const count = scheme === 'light' ? 20 : 6;
-    for (const color of seriesPalette(token, count)) assertContrast('series', color, surfaces.panel, 3);
+    for (const color of seriesPalette(token, count)) {
+      assertContrast('series on the canvas', color, surfaces.page, 3);
+      assertContrast('series on a panel', color, surfaces.panel, 3);
+    }
   });
 }
