@@ -25,6 +25,7 @@ const lookup: ItemLookup = lookupOf(
   ['mag20', modWith('mag20', { capacity: 20, offers: [trader('prapor', 1, 100)] })],
 );
 
+Object.assign(lookup[WEAPON].data, { shortName: 'M4' });
 Object.assign(lookup.good.stats, { category_id: 'tactical', category: 'Functional mod > Comb. tact. device', handbook_categories: ['Flashlights'] });
 
 /** The attributes the source always sends; 0 with ">=" is its "no requirement". */
@@ -95,6 +96,7 @@ test('the live quests are the task list: every weapon of a quest, all of its req
   const { tasks, saved } = await withFetch('regular', LIVE, () => tasksOf());
   assert.equal(saved, false);
   assert.deepEqual(tasks.map(t => [t.id, t.task_name]), [['o2a', 'Gunsmith - Part 2'], ['o2b', 'Gunsmith - Part 2'], ['o10', 'Gunsmith - Part 10']]);
+  assert.ok(tasks.every(t => t.weapon_short_name === 'M4'));
   const [first, second, last] = tasks;
   assert.deepEqual(first.constraints, { min_ergonomics: 49, max_recoil_sum: 350, min_mag_capacity: 73, min_sighting_range: 800, max_weight: 3.8 });
   assert.deepEqual(first.unchecked, [{ attribute: 'height', compare: '<=', value: 1 }, { attribute: 'width', compare: '<=', value: 4 }]);
