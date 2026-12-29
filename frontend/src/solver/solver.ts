@@ -368,6 +368,7 @@ const preciseOptimization = (summary: PreciseSummary, outcome: OptimizeOutcome, 
   tolerance: summary.tolerance,
   nodes: summary.nodes,
   termination: outcome.termination,
+  engine: 'milp',
   ...(summary.transfer === undefined ? {} : { transfer: summary.transfer }),
   ...(fallback === undefined ? {} : { frontier_fallback: fallback }),
 });
@@ -380,6 +381,7 @@ const preciseOptimization = (summary: PreciseSummary, outcome: OptimizeOutcome, 
 const fastOptimization = (summary: FastSummary, outcome: OptimizeOutcome, scoreLower: number | null): OptimizationMetadata => ({
   ...unknownOptimization(summary.tolerance, summary.nodes, outcome.termination),
   lower_bound: scoreLower,
+  engine: 'milp',
 });
 
 /** The fields every response takes from the classified outcome. */
@@ -468,7 +470,7 @@ async function solveExact(params: SolveParams, guard: RuntimeGuard, assembly: As
 
 function closureResponse(params: SolveParams, assembly: Assembly, answer: ClosureAnswer): Detailed {
   const facts = { mode: 'precise', authority: 'frontier_dp_closure', moaDependent: isMoaDependent(params), searchFinished: true } as const;
-  const proved = { tolerance: 0, nodes: 0, termination: 'optimal' } as const;
+  const proved = { tolerance: 0, nodes: 0, termination: 'optimal', engine: 'dp' } as const;
   if (answer.kind === 'empty') {
     return noBuildResponse(assembly, classifyOptimize({ ...facts, end: 'empty', witness: false }), { ...proved, lower_bound: null, upper_bound: null, absolute_gap: null });
   }

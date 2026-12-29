@@ -427,12 +427,14 @@ test('a cancel wins over everything: it is informational, says what the user did
 });
 
 test('the quiet facts: whole milliseconds, and the mode the request ran in (auto resolves per request)', () => {
-  assert.deepEqual(metaOf({ solve_time_ms: 366.7, precision_request: 'auto', precision_resolved: 'fast' }), { ms: 367, request: 'auto', mode: 'fast' });
-  assert.deepEqual(metaOf({ solve_time_ms: 12, precision_request: 'precise', precision_resolved: 'precise' }), { ms: 12, request: 'precise', mode: 'precise' });
-  assert.deepEqual(metaOf({ solve_time_ms: 0, precision_request: 'fast', precision_resolved: null }), { ms: null, request: 'fast', mode: null }, 'a zero time is not shown');
-  assert.deepEqual(metaOf({ solve_time_ms: Number.NaN }), { ms: null, request: null, mode: null });
-  assert.deepEqual(metaOf({}), { ms: null, request: null, mode: null });
-  assert.deepEqual(viewOf({}).meta, { ms: null, request: null, mode: 'precise' });
+  assert.deepEqual(metaOf({ solve_time_ms: 366.7, precision_request: 'auto', precision_resolved: 'fast' }), { ms: 367, request: 'auto', mode: 'fast', engines: [] });
+  assert.deepEqual(metaOf({ solve_time_ms: 12, precision_request: 'precise', precision_resolved: 'precise' }), { ms: 12, request: 'precise', mode: 'precise', engines: [] });
+  assert.deepEqual(metaOf({ solve_time_ms: 0, precision_request: 'fast', precision_resolved: null }), { ms: null, request: 'fast', mode: null, engines: [] }, 'a zero time is not shown');
+  assert.deepEqual(metaOf({ solve_time_ms: Number.NaN }), { ms: null, request: null, mode: null, engines: [] });
+  assert.deepEqual(metaOf({}), { ms: null, request: null, mode: null, engines: [] });
+  assert.deepEqual(viewOf({}).meta, { ms: null, request: null, mode: 'precise', engines: [] });
+  const dp = { ...LIMIT_META, engine: 'dp' as const };
+  assert.deepEqual(metaOf({ optimization: dp }).engines, ['dp'], 'the solver that answered');
 });
 
 test('Details keeps the full information the default view leaves out: authority wording, model notes, reason with advice, bounds ("unknown", never 0)', () => {
@@ -459,8 +461,13 @@ test('Details keeps the full information the default view leaves out: authority 
 
 test('once the settings change the banner says so, whatever the result was: no "Best build", no Retry', () => {
   for (const view of [viewOf({}), viewOf({ status: 'feasible', physical_certificate: 'feasible' }, PUBLIC_REASONS.timeLimitReached)]) {
-    assert.equal(bannerOf(view, { stale: false, running: false }), view.headline);
-    assert.deepEqual(bannerOf(view, { stale: true, running: false }), { kind: 'notice', key: 'results.settings_changed', tone: 'info', retry: false });
+    const { kind, key, tone, retry } = view.headline;
+    assert.deepEqual(bannerOf(view, { stale: false, running: false }), {
+      kind, key, tone, retry, noteKey: kind === 'badge' ? 'results.authority_certified_optimal' : null, showsMeta: true,
+    });
+    assert.deepEqual(bannerOf(view, { stale: true, running: false }), {
+      kind: 'notice', key: 'results.settings_changed', tone: 'warning', retry: false, noteKey: 'results.settings_changed_hint', showsMeta: false,
+    });
     assert.equal(bannerOf(view, { stale: true, running: true }).key, 'results.previous_build', 'the new request is already running');
   }
   const noBuild = viewOf({ status: 'infeasible', physical_certificate: 'certified_infeasible' });

@@ -30,7 +30,7 @@ after(() => server.close());
 const headers = (html: string): string[] => [...html.matchAll(/<th\b[^>]*>(.*?)<\/th>/gs)].map(m => m[1].replace(/<[^>]*>/g, ''));
 
 test('price and trader follow the part, the category is last, and TED is left out unless it was asked for', () => {
-  const plain = ['ui.table_item', 'sidebar.price', 'ui.table_trader', 'sidebar.ergonomics', 'ui.vert_recoil', 'ui.weight_label', 'ui.table_category'];
+  const plain = ['ui.table_item', 'sidebar.price', 'ui.table_trader', 'sidebar.ergonomics', 'item.recoil', 'ui.weight_label', 'ui.table_category'];
   assert.deepEqual(headers(render()), plain);
   assert.deepEqual(headers(render({ showTed: true })), plain.toSpliced(5, 0, 'ui.ted_part_label'));
 });

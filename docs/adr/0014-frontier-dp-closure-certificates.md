@@ -88,14 +88,16 @@ Rules:
 Running the closure twice would prove nothing, because it is deterministic and would repeat its own mistake. Two seeds guard against native numerical faults. A
 closure has to be guarded by independent checks before release, which is Decision 4.
 
-**What the player sees.** The main view does not change: "Proved optimal", "Proved infeasible". The player does not need to know which solver ran. The Details pane
-shows the difference in one plain line:
+**What the player sees.** The status line says "Proved optimal" or "Proved infeasible" for both solvers, then the time and which solver answered: `DP` or `MILP`
+(owner decision 2026-12-29; until then the player was not told). The name comes from `optimization.engine`, never from the certificate, because a build without a
+proof has a solver too. An Explore comparison whose weapons were answered by different solvers says `DP + MILP`, and its Details list the weapons of each. The
+Details pane also shows the difference between the proofs:
 
 - Closure: "Every combination was compared. No build scores higher." The gap is shown as 0, without a tolerance.
 - Two seeds: the current text, "the proved optimum within the solver tolerance", with the bounds, gap and tolerance.
 
-The current detail string says "The Precise search finished". It needs a second version for closures, in all 16 languages. The words "frontier", "closure", "DP" and
-"label" do not appear in player text.
+The current detail string says "The Precise search finished". It needs a second version for closures, in all 16 languages. The words "frontier", "closure" and
+"label" do not appear in player text, and "DP" only as the name of the solver.
 
 ### 2. Ties: the same score, and one solver per curve
 

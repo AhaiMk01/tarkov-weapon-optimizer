@@ -166,7 +166,7 @@ export function BuildManifest({
       render: (val: number) => val !== 0 && <Stat kind="partErgo" value={val} />,
     },
     {
-      title: t('ui.vert_recoil'),
+      title: t('item.recoil'),
       dataIndex: 'recoil_modifier',
       key: 'recoil',
       width: 100,

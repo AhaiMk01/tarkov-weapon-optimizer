@@ -55,7 +55,7 @@
     "ted_axis_hint": "TrueErgo je zapnuté, takže táto krivka používa TED namiesto ergonómie. TED započítava aj hmotnosť zbrane; pod 0 znamená prekmit mierenia.",
     "ready_description": "Vyberte jednu alebo viac zbraní a stratégiu, preskúmajte Pareto hranicu. Ďalšie zbrane sa prekryjú na tom istom grafe.",
     "limit_price": "Max. cena",
-    "limit_recoil": "Max. spätný ráz V",
+    "limit_recoil": "Max. vertikálny spätný ráz",
     "limit_ergo": "Min. ergo",
     "compare_hint": "Galéria slúži na pridanie zbraní. Jedna zbraň je jedna hranica; ďalšie sa prekryjú na tom istom grafe. Obchodníci, rozpočet, kompromis a zahrnutie/vylúčenie módov sa zdieľajú.",
     "comparing": "Preskúmavam {{name}} ({{current}}/{{total}})",
@@ -104,7 +104,7 @@
     "recover_hint": "Zrušte niektorý limit alebo sprístupnite trh a obchodníkov a spustite analýzu znova.",
     "remove_limit": "Zrušiť {{limit}}",
     "open_in_optimize": "Otvoriť v Optimalizácii",
-    "settings_changed": "Nastavenia sa zmenili — na aktualizáciu spustite analýzu znova"
+    "settings_changed_hint": "Na aktualizáciu spustite analýzu znova"
   },
   "optimize": {
     "header": "Úprava váh",
@@ -150,8 +150,11 @@
   },
   "results": {
     "optimization_status": "Stav optimalizácie",
-    "optimization_bounds": "Hranice cieľa [{{lower}}, {{upper}}]; absolútna medzera {{gap}}; tolerancia {{tolerance}}",
-    "optimization_score_exact": "Skóre cieľa {{score}}; medzera 0",
+    "solver": "Riešič",
+    "objective_score": "Skóre cieľa",
+    "objective_bounds": "Hranice cieľa",
+    "absolute_gap": "Absolútna medzera",
+    "gap_tolerance": "Absolútna medzera / tolerancia",
     "precision_auto_ran": "Auto → {{mode}}",
     "authority_certified_optimal": "Dokázane optimálne",
     "authority_certified_optimal_short": "Dokázané",
@@ -184,7 +187,8 @@
     "build_found": "Zostava nájdená",
     "details": "Podrobnosti",
     "previous_build": "Predchádzajúca zostava, podľa skorších nastavení",
-    "settings_changed": "Nastavenia sa zmenili — na aktualizáciu znovu optimalizujte"
+    "settings_changed": "Nastavenia sa zmenili",
+    "settings_changed_hint": "Na aktualizáciu znovu optimalizujte"
   },
   "notice": {
     "feasible_time": "Zastavené na časovom limite — môže existovať lepšia zostava.",
@@ -225,11 +229,8 @@
     "weapon_category": "Kategória zbrane",
     "caliber_type": "Kaliber",
     "fire_mode": "Režim streľby",
-    "vert_recoil": "Vert. spätný ráz",
-    "horiz_recoil": "Horiz. spätný ráz",
     "total_cost": "Celková cena",
     "weight_label": "Hmotnosť",
-    "recoil_sum": "Spätný ráz",
     "base_preset_used": "Použitý preset",
     "naked_receiver": "Holý rám",
     "preset_purchase_at": "Kúpiť preset u",
@@ -246,7 +247,6 @@
     "table_items": "Položky",
     "chart_ergonomics": "Ergo",
     "chart_ted": "TED",
-    "chart_recoil_v": "Spätný ráz V",
     "chart_price": "Cena",
     "pvp": "PvP",
     "pvp_season": "PvP sezóna",

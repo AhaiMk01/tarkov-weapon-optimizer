@@ -104,7 +104,7 @@
     "recover_hint": "Bir sınırı kaldırın ya da pazar ve tüccar erişimini açın, ardından analizi yeniden başlatın.",
     "remove_limit": "{{limit}} sınırını kaldır",
     "open_in_optimize": "Optimize Et’te aç",
-    "settings_changed": "Ayarlar değişti — güncellemek için analizi yeniden başlatın"
+    "settings_changed_hint": "Güncellemek için analizi yeniden başlatın"
   },
   "optimize": {
     "header": "Ağırlık Ayarı",
@@ -150,8 +150,11 @@
   },
   "results": {
     "optimization_status": "Optimizasyon Durumu",
-    "optimization_bounds": "Amaç sınırları [{{lower}}, {{upper}}]; mutlak fark {{gap}}; tolerans {{tolerance}}",
-    "optimization_score_exact": "Hedef puanı {{score}}; fark 0",
+    "solver": "Çözücü",
+    "objective_score": "Hedef puanı",
+    "objective_bounds": "Amaç sınırları",
+    "absolute_gap": "Mutlak fark",
+    "gap_tolerance": "Mutlak fark / tolerans",
     "precision_auto_ran": "Oto → {{mode}}",
     "authority_certified_optimal": "Optimum olduğu kanıtlandı",
     "authority_certified_optimal_short": "Kanıtlandı",
@@ -184,7 +187,8 @@
     "build_found": "Build bulundu",
     "details": "Ayrıntılar",
     "previous_build": "Önceki build, eski ayarlarınızla yapıldı",
-    "settings_changed": "Ayarlar değişti — güncellemek için yeniden optimize edin"
+    "settings_changed": "Ayarlar değişti",
+    "settings_changed_hint": "Güncellemek için yeniden optimize edin"
   },
   "notice": {
     "feasible_time": "Süre sınırında durdu — daha iyi bir build olabilir.",
@@ -225,11 +229,8 @@
     "weapon_category": "Silah Kategorisi",
     "caliber_type": "Kalibre",
     "fire_mode": "Atış modu",
-    "vert_recoil": "Dikey Geri Tepme",
-    "horiz_recoil": "Yatay Geri Tepme",
     "total_cost": "Toplam Maliyet",
     "weight_label": "Ağırlık",
-    "recoil_sum": "Geri Tepme",
     "base_preset_used": "Kullanılan Ön Ayar",
     "naked_receiver": "Çıplak gövde",
     "preset_purchase_at": "Ön ayarı satın al",
@@ -246,7 +247,6 @@
     "table_items": "Öğeler",
     "chart_ergonomics": "Ergo",
     "chart_ted": "TED",
-    "chart_recoil_v": "Geri Tepme V",
     "chart_price": "Fiyat",
     "pvp": "PvP",
     "pvp_season": "PvP Sezon",

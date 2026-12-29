@@ -55,7 +55,7 @@
     "ted_axis_hint": "TrueErgo is on, so this curve uses TED instead of ergonomics. TED also counts the weapon’s weight; below 0 means overswing.",
     "ready_description": "Select one or more weapons and an analysis strategy, then explore the Pareto frontier. Extra guns overlay on the same chart.",
     "limit_price": "Max Price",
-    "limit_recoil": "Max Recoil V",
+    "limit_recoil": "Max Vertical Recoil",
     "limit_ergo": "Min Ergo",
     "compare_hint": "Open the gallery to add weapons. One weapon is a single frontier; extras overlay on the same chart. Trader, budget, trade-off, and mod include/exclude settings are shared.",
     "comparing": "Exploring {{name}} ({{current}}/{{total}})",
@@ -104,7 +104,7 @@
     "recover_hint": "Remove a limit or open up market and trader access, then run the analysis again.",
     "remove_limit": "Remove {{limit}}",
     "open_in_optimize": "Open in Optimize",
-    "settings_changed": "Settings changed — run the analysis again to update"
+    "settings_changed_hint": "Run the analysis again to update"
   },
   "optimize": {
     "header": "Weight Adjustment",
@@ -150,8 +150,11 @@
   },
   "results": {
     "optimization_status": "Optimization Status",
-    "optimization_bounds": "Objective bounds [{{lower}}, {{upper}}]; absolute gap {{gap}}; tolerance {{tolerance}}",
-    "optimization_score_exact": "Objective score {{score}}; gap 0",
+    "solver": "Solver",
+    "objective_score": "Objective score",
+    "objective_bounds": "Objective bounds",
+    "absolute_gap": "Absolute gap",
+    "gap_tolerance": "Absolute gap / tolerance",
     "precision_auto_ran": "Auto → {{mode}}",
     "authority_certified_optimal": "Proved optimal",
     "authority_certified_optimal_short": "Proved",
@@ -184,7 +187,8 @@
     "build_found": "Build found",
     "details": "Details",
     "previous_build": "Previous build, made with your earlier settings",
-    "settings_changed": "Settings changed — re-optimize to update"
+    "settings_changed": "Settings changed",
+    "settings_changed_hint": "Re-optimize to update"
   },
   "notice": {
     "feasible_time": "Stopped at the time limit — a better build may exist.",
@@ -225,11 +229,8 @@
     "weapon_category": "Weapon Category",
     "caliber_type": "Caliber",
     "fire_mode": "Fire Mode",
-    "vert_recoil": "Vert. Recoil",
-    "horiz_recoil": "Horiz. Recoil",
     "total_cost": "Total Cost",
     "weight_label": "Weight",
-    "recoil_sum": "Recoil",
     "base_preset_used": "Using Preset",
     "naked_receiver": "Naked Receiver",
     "preset_purchase_at": "Buy preset at",
@@ -246,7 +247,6 @@
     "table_items": "Items",
     "chart_ergonomics": "Ergo",
     "chart_ted": "TED",
-    "chart_recoil_v": "Recoil V",
     "chart_price": "Price",
     "pvp": "PvP",
     "pvp_season": "PvP Season",

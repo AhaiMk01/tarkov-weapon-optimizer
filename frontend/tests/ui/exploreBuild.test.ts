@@ -46,8 +46,8 @@ test('a proved point opened in Optimize is a build that meets the limits, not th
 });
 
 test('every figure of a point is named, and TED is given only when the curve has it', async () => {
-  const t = (key: string) => ({ 'ui.chart_ted': 'TED', 'ui.chart_ergonomics': 'Ergo', 'item.recoil': 'Recoil' })[key]!;
+  const t = (key: string) => ({ 'ui.chart_ted': 'TED', 'ui.chart_ergonomics': 'Ergo', 'sidebar.recoil_v': 'Vertical Recoil' })[key]!;
   const point = { ...explorePointOf(await solved(), 0), weapon_name: 'M4A1', ergo: 68.84, recoil_v: 51.1, price: 705 };
-  assert.equal(pointLabelOf(point, t), 'M4A1 · Ergo 68.8 · Recoil 51.1 · ₽705');
-  assert.equal(pointLabelOf({ ...point, ted: -3 }, t), 'M4A1 · TED -3.0 · Ergo 68.8 · Recoil 51.1 · ₽705');
+  assert.equal(pointLabelOf(point, t), 'M4A1 · Ergo 68.8 · Vertical Recoil 51.1 · ₽705');
+  assert.equal(pointLabelOf({ ...point, ted: -3 }, t), 'M4A1 · TED -3.0 · Ergo 68.8 · Vertical Recoil 51.1 · ₽705');
 });

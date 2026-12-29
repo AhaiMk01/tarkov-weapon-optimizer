@@ -90,7 +90,7 @@ test('the response carries unique instances, placements, the installed multiset,
   // Every combination was compared: both bounds are the exact optimum, with no gap, no tolerance and no search node.
   assert.equal(response.proof_authority, 'frontier_dp_closure');
   assert.deepEqual(response.optimization, {
-    lower_bound: response.objective_value, upper_bound: response.objective_value, absolute_gap: 0, tolerance: 0, nodes: 0, termination: 'optimal',
+    lower_bound: response.objective_value, upper_bound: response.objective_value, absolute_gap: 0, tolerance: 0, nodes: 0, termination: 'optimal', engine: 'dp',
   });
 });
 
@@ -131,6 +131,7 @@ test('Precise emptiness without a MOA cap is infeasible with no reason; with a M
 
 test('Fast emptiness is incomplete: approximate model infeasible, or the Fast provisional MOA reason under a MOA cap', async () => {
   const plain = await solve(paramsOf(small(), { preciseMode: false, maxPrice: 10 }));
+  assert.equal(plain.optimization.engine, 'milp', 'Fast runs on HiGHS');
   assert.equal(plain.status, 'incomplete');
   assert.equal(plain.reason, 'Approximate model infeasible');
   const moa = await solve(paramsOf(small(), { preciseMode: false, maxPrice: 10, maxMOA: 100 }));

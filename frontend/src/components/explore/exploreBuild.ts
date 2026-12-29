@@ -56,7 +56,7 @@ export function pointFiguresOf(point: Pick<ExplorePoint, 'ted' | 'ergo' | 'recoi
   return [
     ...(point.ted === undefined ? [] : [{ kind: 'ted' as const, label: t('ui.chart_ted'), value: point.ted }]),
     { kind: 'ergo', label: t('ui.chart_ergonomics'), value: point.ergo },
-    { kind: 'recoil', label: t('item.recoil'), value: point.recoil_v },
+    { kind: 'recoil', label: t('sidebar.recoil_v'), value: point.recoil_v },
     { kind: 'price', value: point.price },
   ];
 }

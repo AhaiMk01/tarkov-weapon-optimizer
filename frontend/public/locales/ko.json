@@ -104,7 +104,7 @@
     "recover_hint": "제한을 해제하거나 시장 및 상인 이용 범위를 넓힌 다음 다시 분석하세요.",
     "remove_limit": "{{limit}} 해제",
     "open_in_optimize": "최적화에서 열기",
-    "settings_changed": "설정이 바뀌었습니다 — 다시 분석하면 갱신됩니다"
+    "settings_changed_hint": "다시 분석하면 갱신됩니다"
   },
   "optimize": {
     "header": "가중치 조정",
@@ -150,8 +150,11 @@
   },
   "results": {
     "optimization_status": "최적화 상태",
-    "optimization_bounds": "목표 범위 [{{lower}}, {{upper}}]; 절대 간격 {{gap}}; 허용 오차 {{tolerance}}",
-    "optimization_score_exact": "목표 점수 {{score}}, 격차 0",
+    "solver": "솔버",
+    "objective_score": "목표 점수",
+    "objective_bounds": "목표 범위",
+    "absolute_gap": "절대 간격",
+    "gap_tolerance": "절대 간격 / 허용 오차",
     "precision_auto_ran": "자동 → {{mode}}",
     "authority_certified_optimal": "최적임이 증명됨",
     "authority_certified_optimal_short": "증명됨",
@@ -184,7 +187,8 @@
     "build_found": "빌드를 찾았습니다",
     "details": "상세 정보",
     "previous_build": "이전 빌드 (이전 설정으로 만듦)",
-    "settings_changed": "설정이 바뀌었습니다 — 다시 최적화하면 갱신됩니다"
+    "settings_changed": "설정이 바뀌었습니다",
+    "settings_changed_hint": "다시 최적화하면 갱신됩니다"
   },
   "notice": {
     "feasible_time": "시간 제한에서 멈췄습니다 — 더 나은 빌드가 있을 수 있습니다.",
@@ -225,11 +229,8 @@
     "weapon_category": "무기 카테고리",
     "caliber_type": "구경",
     "fire_mode": "발사 모드",
-    "vert_recoil": "수직 반동",
-    "horiz_recoil": "수평 반동",
     "total_cost": "총 비용",
     "weight_label": "무게",
-    "recoil_sum": "반동",
     "base_preset_used": "사용된 프리셋",
     "naked_receiver": "기본 리시버",
     "preset_purchase_at": "프리셋 구매처",
@@ -246,7 +247,6 @@
     "table_items": "아이템",
     "chart_ergonomics": "에르고",
     "chart_ted": "TED",
-    "chart_recoil_v": "반동V",
     "chart_price": "가격",
     "pvp": "PvP",
     "pvp_season": "PvP 시즌",

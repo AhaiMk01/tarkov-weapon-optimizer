@@ -104,7 +104,7 @@
     "recover_hint": "Törölj egy korlátot, vagy tedd elérhetővé a piacot és a kereskedőket, majd futtasd újra az elemzést.",
     "remove_limit": "Törlés: {{limit}}",
     "open_in_optimize": "Megnyitás az Optimalizálásban",
-    "settings_changed": "A beállítások megváltoztak — a frissítéshez futtasd újra az elemzést"
+    "settings_changed_hint": "A frissítéshez futtasd újra az elemzést"
   },
   "optimize": {
     "header": "Súlyok beállítása",
@@ -150,8 +150,11 @@
   },
   "results": {
     "optimization_status": "Optimalizálás állapota",
-    "optimization_bounds": "Célfüggvény-korlátok [{{lower}}, {{upper}}]; abszolút rés {{gap}}; tűrés {{tolerance}}",
-    "optimization_score_exact": "Célpontszám {{score}}; rés 0",
+    "solver": "Megoldó",
+    "objective_score": "Célpontszám",
+    "objective_bounds": "Célfüggvény-korlátok",
+    "absolute_gap": "Abszolút rés",
+    "gap_tolerance": "Abszolút rés / tűrés",
     "precision_auto_ran": "Auto → {{mode}}",
     "authority_certified_optimal": "Bizonyítottan optimális",
     "authority_certified_optimal_short": "Bizonyított",
@@ -184,7 +187,8 @@
     "build_found": "Build megtalálva",
     "details": "Részletek",
     "previous_build": "Előző build, a korábbi beállításaiddal",
-    "settings_changed": "A beállítások megváltoztak — a frissítéshez optimalizálj újra"
+    "settings_changed": "A beállítások megváltoztak",
+    "settings_changed_hint": "A frissítéshez optimalizálj újra"
   },
   "notice": {
     "feasible_time": "Az időkorlátnál leállt — létezhet jobb build.",
@@ -225,11 +229,8 @@
     "weapon_category": "Fegyver kategória",
     "caliber_type": "Kaliber",
     "fire_mode": "Tüzelési mód",
-    "vert_recoil": "Függ. visszarúgás",
-    "horiz_recoil": "Vízsz. visszarúgás",
     "total_cost": "Teljes költség",
     "weight_label": "Súly",
-    "recoil_sum": "Visszarúgás",
     "base_preset_used": "Használt preset",
     "naked_receiver": "Csupasz váz",
     "preset_purchase_at": "Preset vásárlása",
@@ -246,7 +247,6 @@
     "table_items": "Tárgyak",
     "chart_ergonomics": "Ergo",
     "chart_ted": "TED",
-    "chart_recoil_v": "Visszarúgás V",
     "chart_price": "Ár",
     "pvp": "PvP",
     "pvp_season": "PvP Szezon",

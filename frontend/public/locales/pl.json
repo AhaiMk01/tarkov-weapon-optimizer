@@ -55,7 +55,7 @@
     "ted_axis_hint": "TrueErgo jest włączone, więc ta krzywa używa TED zamiast ergonomii. TED uwzględnia też wagę broni; poniżej 0 oznacza bezwładność celowania.",
     "ready_description": "Wybierz jedną lub więcej broni i strategię, eksploruj granicę Pareto. Dodatkowe bronie nakładają się na ten sam wykres.",
     "limit_price": "Maks. cena",
-    "limit_recoil": "Maks. odrzut V",
+    "limit_recoil": "Maks. odrzut pionowy",
     "limit_ergo": "Min. ergo",
     "compare_hint": "Otwórz galerię, aby dodać broń. Jedna broń to jedna granica Pareto; kolejne nakładają się na ten sam wykres. Handlarze, budżet, kompromis oraz włączanie/wyłączanie modów są wspólne.",
     "comparing": "Eksploracja {{name}} ({{current}}/{{total}})",
@@ -104,7 +104,7 @@
     "recover_hint": "Usuń limit lub otwórz dostęp do rynku i handlarzy, a potem uruchom analizę ponownie.",
     "remove_limit": "Usuń {{limit}}",
     "open_in_optimize": "Otwórz w Optymalizacji",
-    "settings_changed": "Ustawienia zmienione — uruchom analizę ponownie, aby odświeżyć"
+    "settings_changed_hint": "Uruchom analizę ponownie, aby odświeżyć"
   },
   "optimize": {
     "header": "Dostosowanie Wag",
@@ -150,8 +150,11 @@
   },
   "results": {
     "optimization_status": "Status Optymalizacji",
-    "optimization_bounds": "Granice celu [{{lower}}, {{upper}}]; luka bezwzględna {{gap}}; tolerancja {{tolerance}}",
-    "optimization_score_exact": "Wynik celu {{score}}; luka 0",
+    "solver": "Solwer",
+    "objective_score": "Wynik celu",
+    "objective_bounds": "Granice celu",
+    "absolute_gap": "Luka bezwzględna",
+    "gap_tolerance": "Luka bezwzględna / tolerancja",
     "precision_auto_ran": "Auto → {{mode}}",
     "authority_certified_optimal": "Udowodnione optimum",
     "authority_certified_optimal_short": "Udowodnione",
@@ -184,7 +187,8 @@
     "build_found": "Znaleziono build",
     "details": "Szczegóły",
     "previous_build": "Poprzedni build, z wcześniejszych ustawień",
-    "settings_changed": "Ustawienia zmienione — zoptymalizuj ponownie, aby odświeżyć"
+    "settings_changed": "Ustawienia zmienione",
+    "settings_changed_hint": "Zoptymalizuj ponownie, aby odświeżyć"
   },
   "notice": {
     "feasible_time": "Zatrzymano po limicie czasu — może istnieć lepszy build.",
@@ -225,11 +229,8 @@
     "weapon_category": "Kategoria Broni",
     "caliber_type": "Kaliber",
     "fire_mode": "Tryb ognia",
-    "vert_recoil": "Odrzut Pion.",
-    "horiz_recoil": "Odrzut Poz.",
     "total_cost": "Całkowity Koszt",
     "weight_label": "Waga",
-    "recoil_sum": "Odrzut",
     "base_preset_used": "Użyty Preset",
     "naked_receiver": "Goła komora",
     "preset_purchase_at": "Kup preset u",
@@ -246,7 +247,6 @@
     "table_items": "Przedmioty",
     "chart_ergonomics": "Ergo",
     "chart_ted": "TED",
-    "chart_recoil_v": "Odrzut V",
     "chart_price": "Cena",
     "pvp": "PvP",
     "pvp_season": "PvP Sezon",

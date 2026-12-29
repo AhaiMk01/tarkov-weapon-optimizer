@@ -55,7 +55,7 @@
     "ted_axis_hint": "TrueErgo ist an, daher nutzt diese Kurve TED statt Ergonomie. TED berücksichtigt auch das Waffengewicht; unter 0 bedeutet Überschwingen.",
     "ready_description": "Wähle eine oder mehrere Waffen und eine Strategie, erkunde die Pareto-Grenze. Weitere Waffen liegen auf demselben Diagramm.",
     "limit_price": "Max. Preis",
-    "limit_recoil": "Max. Rückstoß V",
+    "limit_recoil": "Max. vertikaler Rückstoß",
     "limit_ergo": "Min. Ergo",
     "compare_hint": "Öffne die Galerie, um Waffen hinzuzufügen. Eine Waffe ist eine einzelne Frontier; weitere liegen auf demselben Diagramm. Händler, Budget, Trade-off und Mod-Ein-/Ausschluss gelten gemeinsam.",
     "comparing": "Untersuche {{name}} ({{current}}/{{total}})",
@@ -104,7 +104,7 @@
     "recover_hint": "Entferne ein Limit oder gib Markt und Händler frei und starte die Analyse erneut.",
     "remove_limit": "{{limit}} entfernen",
     "open_in_optimize": "In „Optimieren“ öffnen",
-    "settings_changed": "Einstellungen geändert — zum Aktualisieren die Analyse neu starten"
+    "settings_changed_hint": "Zum Aktualisieren die Analyse neu starten"
   },
   "optimize": {
     "header": "Gewichtsanpassung",
@@ -150,8 +150,11 @@
   },
   "results": {
     "optimization_status": "Optimierungsstatus",
-    "optimization_bounds": "Zielschranken [{{lower}}, {{upper}}]; absolute Lücke {{gap}}; Toleranz {{tolerance}}",
-    "optimization_score_exact": "Zielwertung {{score}}; Lücke 0",
+    "solver": "Solver",
+    "objective_score": "Zielwertung",
+    "objective_bounds": "Zielschranken",
+    "absolute_gap": "Absolute Lücke",
+    "gap_tolerance": "Absolute Lücke / Toleranz",
     "precision_auto_ran": "Auto → {{mode}}",
     "authority_certified_optimal": "Optimum bewiesen",
     "authority_certified_optimal_short": "Bewiesen",
@@ -184,7 +187,8 @@
     "build_found": "Build gefunden",
     "details": "Details",
     "previous_build": "Vorheriger Build, mit deinen früheren Einstellungen",
-    "settings_changed": "Einstellungen geändert — zum Aktualisieren neu optimieren"
+    "settings_changed": "Einstellungen geändert",
+    "settings_changed_hint": "Zum Aktualisieren neu optimieren"
   },
   "notice": {
     "feasible_time": "Beim Zeitlimit gestoppt — möglicherweise gibt es einen besseren Build.",
@@ -225,11 +229,8 @@
     "weapon_category": "Waffenkategorie",
     "caliber_type": "Kaliber",
     "fire_mode": "Feuermodus",
-    "vert_recoil": "Vert. Rückstoß",
-    "horiz_recoil": "Horiz. Rückstoß",
     "total_cost": "Gesamtkosten",
     "weight_label": "Gewicht",
-    "recoil_sum": "Rückstoß",
     "base_preset_used": "Verwendetes Preset",
     "naked_receiver": "Nackter Empfänger",
     "preset_purchase_at": "Preset kaufen bei",
@@ -246,7 +247,6 @@
     "table_items": "Gegenstände",
     "chart_ergonomics": "Ergo",
     "chart_ted": "TED",
-    "chart_recoil_v": "Rückstoß V",
     "chart_price": "Preis",
     "pvp": "PvP",
     "pvp_season": "PvP-Saison",

@@ -55,7 +55,7 @@
     "ted_axis_hint": "O TrueErgo está ativado, então esta curva usa TED em vez de ergonomia. O TED também conta o peso da arma; abaixo de 0 há inércia de mira.",
     "ready_description": "Selecione uma ou mais armas e uma estratégia, explore a fronteira de Pareto. Armas extras se sobrepõem no mesmo gráfico.",
     "limit_price": "Preço máx.",
-    "limit_recoil": "Recuo V máx.",
+    "limit_recoil": "Recuo vertical máx.",
     "limit_ergo": "Ergo mín.",
     "compare_hint": "Abra a galeria para adicionar armas. Uma arma é uma fronteira; extras se sobrepõem no mesmo gráfico. Comerciantes, orçamento, trade-off e inclusão/exclusão de mods são compartilhados.",
     "comparing": "Explorando {{name}} ({{current}}/{{total}})",
@@ -104,7 +104,7 @@
     "recover_hint": "Remova um limite ou libere o mercado e os comerciantes e inicie a análise novamente.",
     "remove_limit": "Remover {{limit}}",
     "open_in_optimize": "Abrir em Otimizar",
-    "settings_changed": "Configurações alteradas — execute a análise de novo para atualizar"
+    "settings_changed_hint": "Execute a análise de novo para atualizar"
   },
   "optimize": {
     "header": "Ajuste de Pesos",
@@ -150,8 +150,11 @@
   },
   "results": {
     "optimization_status": "Estado de Otimização",
-    "optimization_bounds": "Limites do objetivo [{{lower}}, {{upper}}]; diferença absoluta {{gap}}; tolerância {{tolerance}}",
-    "optimization_score_exact": "Pontuação do objetivo {{score}}; diferença 0",
+    "solver": "Solucionador",
+    "objective_score": "Pontuação do objetivo",
+    "objective_bounds": "Limites do objetivo",
+    "absolute_gap": "Diferença absoluta",
+    "gap_tolerance": "Diferença absoluta / tolerância",
     "precision_auto_ran": "Auto → {{mode}}",
     "authority_certified_optimal": "Ótimo comprovado",
     "authority_certified_optimal_short": "Comprovado",
@@ -184,7 +187,8 @@
     "build_found": "Build encontrado",
     "details": "Detalhes",
     "previous_build": "Build anterior, feito com suas configurações de antes",
-    "settings_changed": "Configurações alteradas — re-otimize para atualizar"
+    "settings_changed": "Configurações alteradas",
+    "settings_changed_hint": "Re-otimize para atualizar"
   },
   "notice": {
     "feasible_time": "Parou no limite de tempo — pode existir um build melhor.",
@@ -225,11 +229,8 @@
     "weapon_category": "Categoria de Arma",
     "caliber_type": "Calibre",
     "fire_mode": "Modo de disparo",
-    "vert_recoil": "Recuo Vert.",
-    "horiz_recoil": "Recuo Horiz.",
     "total_cost": "Custo Total",
     "weight_label": "Peso",
-    "recoil_sum": "Recuo",
     "base_preset_used": "Preset Usado",
     "naked_receiver": "Receptor básico",
     "preset_purchase_at": "Comprar preset em",
@@ -246,7 +247,6 @@
     "table_items": "Itens",
     "chart_ergonomics": "Ergo",
     "chart_ted": "TED",
-    "chart_recoil_v": "Recuo V",
     "chart_price": "Preço",
     "pvp": "PvP",
     "pvp_season": "Temporada PvP",

@@ -14,7 +14,7 @@
  * the collapsed Details; they are computed here too (`coverageOf`, `authorityCounts`, `runQualifiers`, `curveStatusKey`).
  */
 
-import type { ExplorePoint, ExploreResponse, ExploreSnapshot, ExploreStepOutcome } from '../../api/client';
+import type { ExplorePoint, ExploreResponse, ExploreSnapshot, ExploreStepOutcome, SolverEngine } from '../../api/client';
 import { levelOf, noticeKey, noticeOf, qualifiersOf, reasonViewOf } from '../common/resultView';
 import type { AuthorityInput, AuthorityLevel, MetaView, Qualifier, ReasonView, Tone } from '../common/resultView';
 import { PUBLIC_REASONS } from '../../solver/physical/reasons';
@@ -197,7 +197,7 @@ export function runLineOf(run: ExploreWeaponRun): ExploreLine | null {
  * it is "no builds" when every weapon was proved empty, else the plain sentence of the first reason. Once the settings have changed that is the line.
  */
 export function exploreLineOf(runs: readonly ExploreWeaponRun[], total: number): ExploreLine | null {
-  if (runs.some(r => r.stale)) return { key: 'explore.settings_changed', params: {}, tone: 'info' };
+  if (runs.some(r => r.stale)) return { key: 'results.settings_changed', params: {}, tone: 'warning' };
   if (runs.length === 0) return null;
   if (total <= 1) return runLineOf(runs[0]);
   const summary = summarizeRuns(runs, total);
@@ -212,7 +212,19 @@ export function exploreLineOf(runs: readonly ExploreWeaponRun[], total: number):
   return invalidLineOf(runs.find(r => r.response?.reason !== undefined)?.response?.reason);
 }
 
-/** The quiet facts of an Explore request ("12345 ms · Fast"): the total time, and the mode every weapon ran in (`null` when they differ or it is unknown). */
+const ENGINES: readonly SolverEngine[] = ['dp', 'milp'];
+
+export function enginesOfRuns(runs: readonly Pick<ExploreWeaponRun, 'response'>[]): SolverEngine[] {
+  const found = new Set(runs.flatMap(r => r.response?.step_outcomes ?? []).map(step => step.optimization.engine));
+  return ENGINES.filter(e => found.has(e));
+}
+
+export function weaponsByEngine(runs: readonly ExploreWeaponRun[]): { engine: SolverEngine; weapons: string[] }[] {
+  const engines = enginesOfRuns(runs);
+  if (engines.length < 2) return [];
+  return engines.map(engine => ({ engine, weapons: runs.filter(r => enginesOfRuns([r]).includes(engine)).map(r => r.weaponName) }));
+}
+
 export function exploreMetaOf(runs: readonly ExploreWeaponRun[], solveTimeMs: number | undefined): MetaView {
   const modes = new Set<'fast' | 'precise'>();
   for (const run of runs) {
@@ -222,7 +234,7 @@ export function exploreMetaOf(runs: readonly ExploreWeaponRun[], solveTimeMs: nu
   const first = runs.find(r => r.response !== null)?.response ?? null;
   const request = first !== null && (first.precision_request === 'auto' || first.precision_request === 'fast' || first.precision_request === 'precise') ? first.precision_request : null;
   const only = modes.size === 1 ? [...modes][0] : null;
-  return { ms: solveTimeMs !== undefined && Number.isFinite(solveTimeMs) && solveTimeMs > 0 ? Math.round(solveTimeMs) : null, request, mode: only };
+  return { ms: solveTimeMs !== undefined && Number.isFinite(solveTimeMs) && solveTimeMs > 0 ? Math.round(solveTimeMs) : null, request, mode: only, engines: enginesOfRuns(runs) };
 }
 
 // ---------------------------------------------------------------------------------------------
