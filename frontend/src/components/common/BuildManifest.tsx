@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Table, Card, Space, Segmented, Button, Typography, Tag, Checkbox, Tooltip, theme } from 'antd'
+import { Table, Card, Space, Segmented, Button, Typography, Tag, Checkbox, Tooltip, Grid, theme } from 'antd'
+import type { ColumnsType } from 'antd/es/table'
 import {
   CopyOutlined,
   LockOutlined,
@@ -10,7 +11,7 @@ import {
   PlusSquareOutlined,
   MinusSquareOutlined,
 } from '@ant-design/icons'
-import { ItemRow, ItemTooltip, TraderIcon } from '../ItemRow'
+import { ItemRow, ItemNameCell, TraderIcon } from '../ItemRow'
 import { priceCell } from '../priceCell'
 import { TedTag } from '../TedTag'
 import { EftforgeButton } from './EftforgeButton'
@@ -22,6 +23,10 @@ import type { OptimizeResponse, ItemDetail } from '../../api/client'
 
 const { Text } = Typography
 const EMPTY_SET: ReadonlySet<string> = new Set()
+
+const MOBILE_WIDTH = { item: 150, price: 96, trader: 110 }
+const DESKTOP_WIDTH = { item: undefined, price: 110, trader: 120 }
+const DESKTOP_ITEM_MIN_WIDTH = 240
 
 interface BuildManifestProps {
   result: OptimizeResponse
@@ -35,6 +40,8 @@ interface BuildManifestProps {
   excludedIds?: string[]
   onToggleLock?: (id: string) => void
   onToggleExclude?: (id: string) => void
+  /** The build was asked for with TrueErgo: the table shows what each part does to TED. */
+  showTed?: boolean
 }
 
 type ManifestTableRow = ItemDetail & {
@@ -66,9 +73,11 @@ export function BuildManifest({
   excludedIds,
   onToggleLock,
   onToggleExclude,
+  showTed = false,
 }: BuildManifestProps) {
   const { t } = useTranslation()
   const { token } = theme.useToken()
+  const isMobile = !Grid.useBreakpoint().md
   const [internalTreeView, setInternalTreeView] = useState(false)
   const isTreeView = treeView ?? internalTreeView
   const setTreeView = onTreeViewChange ?? setInternalTreeView
@@ -117,97 +126,109 @@ export function BuildManifest({
     })
   }, [result, allCollapsed, expandableKeys])
 
-  const columns = useMemo(() => [
+  const width = isMobile ? MOBILE_WIDTH : DESKTOP_WIDTH
+  const columns = useMemo<ColumnsType<ManifestTableRow>>(() => [
     {
       title: t('ui.table_item'),
-      dataIndex: 'name',
       key: 'name',
-      render: (text: string, record: ManifestTableRow) => (
-        <Space size={8} wrap>
-          <div style={{ display: 'flex', gap: 4 }}>
-            <Button
-              size="small"
-              type="text"
-              icon={lockedIds?.includes(record.id) ? <LockOutlined style={{ color: token.colorPrimary }} /> : <UnlockOutlined style={{ opacity: 0.3 }} />}
-              onClick={() => onToggleLock?.(record.id)}
-              title={t('ui.lock_tooltip')}
-              aria-label={`${t(lockedIds?.includes(record.id) ? 'ui.lock_action_tooltip_remove' : 'ui.lock_action_tooltip_add')}: ${record.name}`}
-              aria-pressed={!!lockedIds?.includes(record.id)}
-            />
-            <Button
-              size="small"
-              type="text"
-              danger={excludedIds?.includes(record.id)}
-              icon={<StopOutlined style={excludedIds?.includes(record.id) ? undefined : { opacity: 0.3 }} />}
-              onClick={() => onToggleExclude?.(record.id)}
-              title={t('ui.exclude_tooltip')}
-              aria-label={`${t(excludedIds?.includes(record.id) ? 'ui.ban_action_tooltip_remove' : 'ui.ban_action_tooltip_add')}: ${record.name}`}
-              aria-pressed={!!excludedIds?.includes(record.id)}
-            />
+      fixed: 'left',
+      width: width.item,
+      render: (_, record) => {
+        const locked = lockedIds?.includes(record.id) ?? false
+        const banned = excludedIds?.includes(record.id) ?? false
+        return (
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 8px' }}>
+            {(onToggleLock || onToggleExclude) && (
+              <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
+                {onToggleLock && (
+                  <Button
+                    size="small"
+                    type="text"
+                    icon={locked ? <LockOutlined style={{ color: token.colorPrimary }} /> : <UnlockOutlined style={{ opacity: 0.3 }} />}
+                    onClick={() => onToggleLock(record.id)}
+                    title={t('ui.lock_tooltip')}
+                    aria-label={`${t(locked ? 'ui.lock_action_tooltip_remove' : 'ui.lock_action_tooltip_add')}: ${record.name}`}
+                    aria-pressed={locked}
+                  />
+                )}
+                {onToggleExclude && (
+                  <Button
+                    size="small"
+                    type="text"
+                    danger={banned}
+                    icon={<StopOutlined style={banned ? undefined : { opacity: 0.3 }} />}
+                    onClick={() => onToggleExclude(record.id)}
+                    title={t('ui.exclude_tooltip')}
+                    aria-label={`${t(banned ? 'ui.ban_action_tooltip_remove' : 'ui.ban_action_tooltip_add')}: ${record.name}`}
+                    aria-pressed={banned}
+                  />
+                )}
+              </div>
+            )}
+            <div style={{ flex: '1 1 120px', minWidth: 0, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '2px 8px' }}>
+              <ItemNameCell item={record} />
+              {record.fromPreset && (
+                <Tag color="blue" title={t('ui.acq_preset_tooltip')} style={{ margin: 0, fontSize: 11, lineHeight: '18px' }}>
+                  {t('ui.acq_preset')}
+                </Tag>
+              )}
+            </div>
           </div>
-          <ItemTooltip item={record}>
-            <Text strong style={{ fontSize: 13, cursor: 'pointer' }}>{text}</Text>
-          </ItemTooltip>
-          {record.fromPreset && (
-            <Tag color="blue" title={t('ui.acq_preset_tooltip')} style={{ margin: 0, fontSize: 11, lineHeight: '18px' }}>
-              {t('ui.acq_preset')}
-            </Tag>
-          )}
-        </Space>
-      )
+        )
+      },
     },
     {
-      title: t('ui.table_category'),
-      dataIndex: 'category',
-      key: 'category',
-      render: (_: string, record: ManifestTableRow) => <Text type="secondary" style={{ fontSize: 12 }}>{record.handbook_categories?.[0] ?? record.category?.split(/->|>|\//).pop()?.trim()}</Text>
+      title: t('sidebar.price'),
+      key: 'price',
+      width: width.price,
+      align: 'right',
+      render: (_, record) => <Tag color="gold" style={{ margin: 0, fontWeight: 600, whiteSpace: 'normal' }}>{priceCell(record)}</Tag>,
+    },
+    {
+      title: t('ui.table_trader'),
+      key: 'trader',
+      width: width.trader,
+      render: (_, record) => <TraderIcon source={record.source} traderLevel={record.trader_level} compact barterRequirements={record.barter_requirements} />,
     },
     {
       title: t('sidebar.ergonomics'),
       dataIndex: 'ergonomics',
       key: 'ergonomics',
       width: 100,
-      align: 'right' as const,
-      render: (val: number) => val !== 0 ? <Tag color={val > 0 ? 'blue' : 'red'} style={{ margin: 0 }}>{val > 0 ? '+' : ''}{val}</Tag> : null
-    },
-    {
-      title: t('ui.ted_part_label'),
-      key: 'ted_delta',
-      width: 100,
-      align: 'right' as const,
-      render: (_: unknown, record: ManifestTableRow) => <TedTag item={record} style={{ margin: 0 }} />
+      align: 'right',
+      render: (val: number) => val !== 0 ? <Tag color={val > 0 ? 'blue' : 'red'} style={{ margin: 0 }}>{val > 0 ? '+' : ''}{val}</Tag> : null,
     },
     {
       title: t('ui.vert_recoil'),
       dataIndex: 'recoil_modifier',
       key: 'recoil',
       width: 100,
+      align: 'right',
+      render: (val: number) => val !== 0 ? <Tag color={val < 0 ? 'green' : 'red'} style={{ margin: 0 }}>{(val * 100).toFixed(1)}%</Tag> : null,
+    },
+    ...(showTed ? [{
+      title: t('ui.ted_part_label'),
+      key: 'ted_delta',
+      width: 80,
       align: 'right' as const,
-      render: (val: number) => val !== 0 ? <Tag color={val < 0 ? 'green' : 'red'} style={{ margin: 0 }}>{(val * 100).toFixed(1)}%</Tag> : null
-    },
-    {
-      title: t('ui.table_trader'),
-      dataIndex: 'source',
-      key: 'trader',
-      width: 120,
-      render: (source: string, record: ManifestTableRow) => <TraderIcon source={source} traderLevel={record.trader_level} compact barterRequirements={record.barter_requirements} />
-    },
-    {
-      title: t('ui.total_cost'),
-      key: 'price',
-      width: 140,
-      align: 'right' as const,
-      render: (_: unknown, record: ManifestTableRow) => <Tag color="gold" style={{ margin: 0, fontWeight: 600 }}>{priceCell(record)}</Tag>
-    },
+      render: (_: unknown, record: ManifestTableRow) => <TedTag item={record} style={{ margin: 0 }} />,
+    }] : []),
     {
       title: t('ui.weight_label'),
       dataIndex: 'weight',
       key: 'weight',
-      width: 100,
-      align: 'right' as const,
-      render: (val: number) => val ? <Tag color="cyan" style={{ margin: 0 }}>{val.toFixed(2)}kg</Tag> : null
-    }
-  ], [t, token, lockedIds, excludedIds, onToggleLock, onToggleExclude])
+      width: 90,
+      align: 'right',
+      render: (val: number) => val ? <Tag color="cyan" style={{ margin: 0 }}>{val.toFixed(2)}kg</Tag> : null,
+    },
+    {
+      title: t('ui.table_category'),
+      key: 'category',
+      width: 130,
+      render: (_, record) => <Text type="secondary" style={{ fontSize: 12 }}>{record.handbook_categories?.[0] ?? record.category?.split(/->|>|\//).pop()?.trim()}</Text>,
+    },
+  ], [t, token, width, showTed, lockedIds, excludedIds, onToggleLock, onToggleExclude])
+  const tableWidth = columns.reduce((sum, column) => sum + Number(column.width ?? DESKTOP_ITEM_MIN_WIDTH), 0)
 
   const titleContent = (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', flexWrap: 'wrap', gap: 8 }}>
@@ -262,11 +283,11 @@ export function BuildManifest({
           rowKey="instanceId"
           pagination={false}
           size="small"
-          scroll={{ x: 'max-content' }}
+          scroll={{ x: tableWidth }}
           expandable={isTreeView ? {
             expandedRowKeys,
             onExpand: handleTableExpand,
-            indentSize: 20,
+            indentSize: isMobile ? 6 : 20,
           } : undefined}
         />
       )

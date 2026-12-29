@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Card, Tag, Typography, message, Grid, Tooltip, Collapse, Space, Table } from 'antd'
 import { CopyName } from './CopyName'
-import { TraderIcon, ItemRow, ItemTooltip } from '../ItemRow'
+import { TraderIcon, ItemRow, ItemNameCell } from '../ItemRow'
 import type { OptimizeResponse, ItemDetail } from '../../api/client'
 import { FocusTooltip } from './FocusTooltip'
 
@@ -87,7 +87,7 @@ export function UsingPresetCard({ preset, retainedItems, usage, compactMode, vie
             </FocusTooltip>
           ) : (
             <>
-              <TraderIcon source={preset.source} traderLevel={preset.trader_level} barterRequirements={preset.barter_requirements} />
+              <TraderIcon source={preset.source} traderLevel={preset.trader_level} barterRequirements={preset.barter_requirements} size={isMobile ? 28 : 64} />
               <Tag color="gold" style={{ margin: 0, fontWeight: 600 }}>₽{preset.price.toLocaleString()}</Tag>
             </>
           )}
@@ -117,21 +117,8 @@ export function UsingPresetCard({ preset, retainedItems, usage, compactMode, vie
                 columns={[
                   {
                     title: t('ui.table_item'),
-                    dataIndex: 'name',
                     key: 'name',
-                    render: (text: string, record: ItemDetail) => (
-                      <Space size={6}>
-                        <ItemTooltip item={record}>
-                          <Text strong style={{ fontSize: 13, cursor: 'pointer' }}>{text}</Text>
-                        </ItemTooltip>
-                      </Space>
-                    ),
-                  },
-                  {
-                    title: t('ui.table_category'),
-                    dataIndex: 'category',
-                    key: 'category',
-                    render: (_: string, record: ItemDetail) => <Text type="secondary" style={{ fontSize: 12 }}>{record.handbook_categories?.[0] ?? record.category?.split(/->|>|\//).pop()?.trim()}</Text>,
+                    render: (_: unknown, record: ItemDetail) => <ItemNameCell item={record} />,
                   },
                   {
                     title: t('sidebar.ergonomics'),
@@ -156,6 +143,12 @@ export function UsingPresetCard({ preset, retainedItems, usage, compactMode, vie
                     width: 100,
                     align: 'right' as const,
                     render: (val: number) => val ? <Tag color="cyan" style={{ margin: 0 }}>{val.toFixed(2)}kg</Tag> : null,
+                  },
+                  {
+                    title: t('ui.table_category'),
+                    dataIndex: 'category',
+                    key: 'category',
+                    render: (_: string, record: ItemDetail) => <Text type="secondary" style={{ fontSize: 12 }}>{record.handbook_categories?.[0] ?? record.category?.split(/->|>|\//).pop()?.trim()}</Text>,
                   },
                 ]}
               />

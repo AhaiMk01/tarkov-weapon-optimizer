@@ -10,6 +10,7 @@
     "price": "価格",
     "player_trader_access": "マーケットとトレーダー",
     "player_level": "プレイヤーレベル",
+    "all_traders": "全トレーダー",
     "flea_market_access": "フリーマーケット",
     "barter_available": "物々交換",
     "barter_exclude_dogtags": "ドッグタグ交換を除外",
@@ -119,12 +120,12 @@
     "header": "ハード制約",
     "budget_limit": "予算制限",
     "min_ergo": "最小エルゴ",
-    "min_ergo_tag": "エルゴ >=",
-    "max_recoil_sum_tag": "反動合計 <=",
-    "min_mag_capacity_tag": "マガジン >=",
-    "max_mag_capacity_tag": "マガジン <=",
-    "min_sighting_range_tag": "照準距離 >=",
-    "max_weight_tag": "重量 <=",
+    "min_ergo_tag": "エルゴ ≥",
+    "max_recoil_sum_tag": "反動合計 ≤",
+    "min_mag_capacity_tag": "マガジン ≥",
+    "max_mag_capacity_tag": "マガジン ≤",
+    "min_sighting_range_tag": "照準距離 ≥",
+    "max_weight_tag": "重量 ≤",
     "inventory_width": "インベントリでの幅",
     "inventory_height": "インベントリでの高さ",
     "min_mag_capacity": "最小マガジン容量",
@@ -513,5 +514,14 @@
     "barter_available": "物々交換を許可",
     "barter_exclude_dogtags": "ドッグタグ交換を許可",
     "player_level": "プレイヤーレベルを {{value}} に上げる"
+  },
+  "summary": {
+    "flea_on": "フリマ オン",
+    "flea_off": "フリマ オフ",
+    "barter_on": "物々交換 オン",
+    "traders_off": "オフのトレーダー: {{count}}",
+    "locked": "必須 {{count}}",
+    "banned": "禁止 {{count}}",
+    "seconds": "{{count}}秒"
   }
 }

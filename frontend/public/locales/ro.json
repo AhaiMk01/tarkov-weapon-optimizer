@@ -10,6 +10,7 @@
     "price": "Preț",
     "player_trader_access": "Piață și comercianți",
     "player_level": "Nivel Jucător",
+    "all_traders": "Toți comercianții",
     "flea_market_access": "Flea Market",
     "barter_available": "Schimburi",
     "barter_exclude_dogtags": "Exclude schimburi cu plăcuțe",
@@ -119,12 +120,12 @@
     "header": "Restricții",
     "budget_limit": "Limită Buget",
     "min_ergo": "Ergonomie Min.",
-    "min_ergo_tag": "Ergo >=",
-    "max_recoil_sum_tag": "Sumă Recul <=",
-    "min_mag_capacity_tag": "Încărcător >=",
-    "max_mag_capacity_tag": "Încărcător <=",
-    "min_sighting_range_tag": "Rază Vizare >=",
-    "max_weight_tag": "Greutate <=",
+    "min_ergo_tag": "Ergo ≥",
+    "max_recoil_sum_tag": "Sumă Recul ≤",
+    "min_mag_capacity_tag": "Încărcător ≥",
+    "max_mag_capacity_tag": "Încărcător ≤",
+    "min_sighting_range_tag": "Rază Vizare ≥",
+    "max_weight_tag": "Greutate ≤",
     "inventory_width": "Lățime în inventar",
     "inventory_height": "Înălțime în inventar",
     "min_mag_capacity": "Capacitate min. încărcător",
@@ -513,5 +514,14 @@
     "barter_available": "Permite schimburile",
     "barter_exclude_dogtags": "Permite schimburile cu plăcuțe",
     "player_level": "Crește nivelul jucătorului la {{value}}"
+  },
+  "summary": {
+    "flea_on": "Flea pornit",
+    "flea_off": "Flea oprit",
+    "barter_on": "Schimburi pornite",
+    "traders_off": "Comercianți opriți: {{count}}",
+    "locked": "Cerute: {{count}}",
+    "banned": "Interzise: {{count}}",
+    "seconds": "{{count}} s"
   }
 }

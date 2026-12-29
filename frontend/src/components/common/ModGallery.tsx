@@ -4,6 +4,7 @@ import { Button, Empty, Input, Modal, Select, Space, Typography, theme } from 'a
 import { SearchOutlined } from '@ant-design/icons'
 import type { ModInfo } from '../../api/client'
 import { GalleryCard } from './GalleryCard'
+import { searchMatcher } from './searchMatch'
 import { galleryVars, useCardProximityEffect } from './galleryEffects'
 import './WeaponGallery.css'
 
@@ -133,7 +134,7 @@ export function ModGallery({
   const activeZoom = zoomFilter != null && zoomOptions.some(o => o.value === zoomFilter) ? zoomFilter : null
 
   const groups = useMemo(() => {
-    const q = deferredSearch.trim().toLowerCase()
+    const matches = searchMatcher(deferredSearch)
     const matched = mods.filter(m => {
       if (activeGroup && groupKeyOf(m) !== activeGroup) return false
       if (activeZoom) {
@@ -152,8 +153,7 @@ export function ModGallery({
           if (!(lo <= want && want <= hi)) return false
         }
       }
-      if (!q) return true
-      return m.name.toLowerCase().includes(q)
+      return matches(m.name)
     })
 
     const byGroup = new Map<string, ModInfo[]>()

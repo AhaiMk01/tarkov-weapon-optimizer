@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Collapse, Button, Slider, InputNumber, Space, Typography, Segmented, Spin } from 'antd'
 import { ReloadOutlined } from '@ant-design/icons'
@@ -7,6 +7,8 @@ import { CancelButton } from './ResultStatus'
 import { ResetButton } from './ResetButton'
 import { HelpTip } from './HelpTip'
 import { floorLineOf } from './floorView'
+import { groupedNumber } from './groupedNumber'
+import { defaultMinMag, labelledCapacities } from './magCapacity'
 import type { FloorView } from './floorView'
 import { shownReason } from './resultView'
 import type { FloorState } from '../../runs/runState'
@@ -136,7 +138,10 @@ export function WeightAdjuster({
   cancellingMOAFloor,
   onRetryMOAFloor,
 }: WeightAdjusterProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  // InputNumber rewrites a half-typed value whenever its formatter is a new function.
+  const budget = useMemo(() => groupedNumber(i18n.language), [i18n.language])
+  const labelledMags = labelledCapacities(availableMagCapacities, minMagCapacity)
   const [slidersMode, setSlidersMode] = useState(() => localStorage.getItem('weightUiSliders') === 'true')
   useEffect(() => { localStorage.setItem('weightUiSliders', String(slidersMode)) }, [slidersMode])
 
@@ -282,8 +287,8 @@ export function WeightAdjuster({
                 </div>
                 {useBudget && (
                   <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                    <Slider ariaLabelForHandle={t('constraints.budget_limit')} style={{ flex: 1, margin: '0 8px' }} value={maxPrice} onChange={onMaxPriceChange} min={10000} max={1000000} step={10000} tooltip={{ formatter: v => `₽${v}` }} />
-                    <InputNumber size="small" aria-label={t('constraints.budget_limit')} style={{ width: 90 }} value={maxPrice} onChange={(v) => onMaxPriceChange(v || 10000)} min={10000} step={10000} prefix="₽" />
+                    <Slider ariaLabelForHandle={t('constraints.budget_limit')} style={{ flex: 1, margin: '0 8px' }} value={maxPrice} onChange={onMaxPriceChange} min={10000} max={1000000} step={10000} tooltip={{ formatter: v => `₽${budget.format(v)}` }} />
+                    <InputNumber size="small" aria-label={t('constraints.budget_limit')} style={{ width: 110 }} value={maxPrice} onChange={(v) => onMaxPriceChange(v || 10000)} min={10000} step={10000} prefix="₽" formatter={budget.format} parser={budget.parse} />
                   </div>
                 )}
               </div>
@@ -305,7 +310,7 @@ export function WeightAdjuster({
                     <Text type="secondary" style={labelStyle}>{t('constraints.min_mag_capacity')}</Text>
                     <Segmented size="small" aria-label={t('constraints.min_mag_capacity')} value={minMagCapacity > 0 ? 'on' : 'off'} onChange={(v) => {
                       const checked = v === 'on'
-                      const initial = checked ? availableMagCapacities[0] : 0
+                      const initial = checked ? defaultMinMag(availableMagCapacities) : 0
                       onMinMagCapacityChange(initial)
                       onUseMinMagChange(checked)
                     }} options={[{ label: t('ui.on'), value: 'on' }, { label: t('ui.off'), value: 'off' }]} />
@@ -319,7 +324,7 @@ export function WeightAdjuster({
                         onChange={(v) => { onMinMagCapacityChange(v); onUseMinMagChange(true); }}
                         min={availableMagCapacities[0]}
                         max={availableMagCapacities[availableMagCapacities.length - 1]}
-                        marks={Object.fromEntries(availableMagCapacities.map(c => [c, { label: `${c}`, style: { fontSize: 12 } }] as const))}
+                        marks={Object.fromEntries(availableMagCapacities.map(c => [c, { label: `${c}`, style: { fontSize: 12, visibility: labelledMags.has(c) ? 'visible' : 'hidden' } }] as const))}
                         step={null}
                       />
                     ) : (

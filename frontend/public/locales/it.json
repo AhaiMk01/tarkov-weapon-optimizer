@@ -10,6 +10,7 @@
     "price": "Prezzo",
     "player_trader_access": "Mercato e commercianti",
     "player_level": "Livello Giocatore",
+    "all_traders": "Tutti i commercianti",
     "flea_market_access": "Mercato Pulci",
     "barter_available": "Baratti",
     "barter_exclude_dogtags": "Escludi baratti con piastrine",
@@ -119,12 +120,12 @@
     "header": "Vincoli",
     "budget_limit": "Limite Budget",
     "min_ergo": "Ergonomia Min.",
-    "min_ergo_tag": "Ergo >=",
-    "max_recoil_sum_tag": "Somma Rinculo <=",
-    "min_mag_capacity_tag": "Caricatore >=",
-    "max_mag_capacity_tag": "Caricatore <=",
-    "min_sighting_range_tag": "Portata Mira >=",
-    "max_weight_tag": "Peso <=",
+    "min_ergo_tag": "Ergo ≥",
+    "max_recoil_sum_tag": "Somma Rinculo ≤",
+    "min_mag_capacity_tag": "Caricatore ≥",
+    "max_mag_capacity_tag": "Caricatore ≤",
+    "min_sighting_range_tag": "Portata Mira ≥",
+    "max_weight_tag": "Peso ≤",
     "inventory_width": "Larghezza nell'inventario",
     "inventory_height": "Altezza nell'inventario",
     "min_mag_capacity": "Capacità min. caricatore",
@@ -513,5 +514,14 @@
     "barter_available": "Consenti i baratti",
     "barter_exclude_dogtags": "Consenti i baratti con piastrine",
     "player_level": "Alza il livello giocatore a {{value}}"
+  },
+  "summary": {
+    "flea_on": "Mercato Pulci: sì",
+    "flea_off": "Mercato Pulci: no",
+    "barter_on": "Baratti: sì",
+    "traders_off": "Commercianti disattivati: {{count}}",
+    "locked": "Richieste: {{count}}",
+    "banned": "Vietate: {{count}}",
+    "seconds": "{{count}} s"
   }
 }

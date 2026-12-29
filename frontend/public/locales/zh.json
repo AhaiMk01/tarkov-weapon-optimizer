@@ -10,6 +10,7 @@
     "price": "价格",
     "player_trader_access": "市场与商人",
     "player_level": "玩家等级",
+    "all_traders": "全部商人",
     "flea_market_access": "跳蚤市场",
     "barter_available": "以物换物",
     "barter_exclude_dogtags": "排除狗牌交易",
@@ -100,9 +101,9 @@
     "header": "属性权重",
     "preset_recoil": "纯后坐",
     "preset_ergo": "纯人机",
-    "preset_balanced": "性价比",
+    "preset_balanced": "均衡",
     "preset_price": "最低可用",
-    "preset_performance": "均衡性能",
+    "preset_performance": "性能",
     "preset_recoil_focus": "后坐优先",
     "preset_ergo_focus": "人机优先",
     "weight_ui_label": "权重调节",
@@ -513,5 +514,14 @@
     "barter_available": "允许以物换物",
     "barter_exclude_dogtags": "允许狗牌交易",
     "player_level": "将玩家等级提高到 {{value}}"
+  },
+  "summary": {
+    "flea_on": "跳蚤开",
+    "flea_off": "跳蚤关",
+    "barter_on": "以物换物开",
+    "traders_off": "已关闭商人：{{count}}",
+    "locked": "必选 {{count}}",
+    "banned": "禁用 {{count}}",
+    "seconds": "{{count}} 秒"
   }
 }

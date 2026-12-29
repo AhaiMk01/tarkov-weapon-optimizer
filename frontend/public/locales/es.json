@@ -10,6 +10,7 @@
     "price": "Precio",
     "player_trader_access": "Mercado y comerciantes",
     "player_level": "Nivel de Jugador",
+    "all_traders": "Todos los comerciantes",
     "flea_market_access": "Mercadillo",
     "barter_available": "Intercambios",
     "barter_exclude_dogtags": "Excluir trueques con chapas",
@@ -119,12 +120,12 @@
     "header": "Restricciones",
     "budget_limit": "Límite de Presupuesto",
     "min_ergo": "Ergonomía Mínima",
-    "min_ergo_tag": "Ergo >=",
-    "max_recoil_sum_tag": "Suma Retroceso <=",
-    "min_mag_capacity_tag": "Cargador >=",
-    "max_mag_capacity_tag": "Cargador <=",
-    "min_sighting_range_tag": "Alcance Mira >=",
-    "max_weight_tag": "Peso <=",
+    "min_ergo_tag": "Ergo ≥",
+    "max_recoil_sum_tag": "Suma Retroceso ≤",
+    "min_mag_capacity_tag": "Cargador ≥",
+    "max_mag_capacity_tag": "Cargador ≤",
+    "min_sighting_range_tag": "Alcance Mira ≥",
+    "max_weight_tag": "Peso ≤",
     "inventory_width": "Ancho en el inventario",
     "inventory_height": "Alto en el inventario",
     "min_mag_capacity": "Capacidad mín. de cargador",
@@ -513,5 +514,14 @@
     "barter_available": "Permitir intercambios",
     "barter_exclude_dogtags": "Permitir trueques con chapas",
     "player_level": "Subir el nivel de jugador a {{value}}"
+  },
+  "summary": {
+    "flea_on": "Mercadillo: sí",
+    "flea_off": "Mercadillo: no",
+    "barter_on": "Intercambios: sí",
+    "traders_off": "Comerciantes desactivados: {{count}}",
+    "locked": "Exigidas: {{count}}",
+    "banned": "Prohibidas: {{count}}",
+    "seconds": "{{count}} s"
   }
 }

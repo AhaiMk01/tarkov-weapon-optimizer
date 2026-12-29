@@ -15,7 +15,7 @@ interface TernaryPlotProps {
 const width = 300
 const paddingX = 50
 const paddingTop = 38
-const paddingBottom = 25
+const paddingBottom = 34
 const sideLength = width - paddingX * 2
 const triangleHeight = sideLength * (Math.sqrt(3) / 2)
 const height = paddingTop + triangleHeight + paddingBottom
@@ -140,16 +140,16 @@ export function TernaryPlot({ ergoWeight, recoilWeight, priceWeight, onChange }:
           <text x={topX} y={topY - 6} textAnchor="middle" fill={token.colorPrimary}>
             {t('sidebar.ergonomics')}
           </text>
-          <text x={rightX + 15} y={rightY + 4} fill={token.colorSuccess}>
+          <text x={rightX} y={rightY + 16} textAnchor="middle" fill={token.colorSuccess}>
             {t('item.recoil')}
           </text>
-          <text x={rightX + 15} y={rightY + 18} fill={token.colorSuccess} style={{ fontSize: 10, opacity: 0.7 }}>
+          <text x={rightX} y={rightY + 29} textAnchor="middle" fill={token.colorSuccess} style={{ fontSize: 10, opacity: 0.7 }}>
             {pctRecoil}%
           </text>
-          <text x={leftX - 15} y={leftY + 4} textAnchor="end" fill={token.colorWarning}>
+          <text x={leftX} y={leftY + 16} textAnchor="middle" fill={token.colorWarning}>
             {t('sidebar.price')}
           </text>
-          <text x={leftX - 15} y={leftY + 18} textAnchor="end" fill={token.colorWarning} style={{ fontSize: 10, opacity: 0.7 }}>
+          <text x={leftX} y={leftY + 29} textAnchor="middle" fill={token.colorWarning} style={{ fontSize: 10, opacity: 0.7 }}>
             {pctPrice}%
           </text>
         </g>

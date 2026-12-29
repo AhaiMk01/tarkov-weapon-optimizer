@@ -10,6 +10,7 @@
     "price": "Preis",
     "player_trader_access": "Markt & Händler",
     "player_level": "Spielerstufe",
+    "all_traders": "Alle Händler",
     "flea_market_access": "Flohmarkt",
     "barter_available": "Tauschhandel",
     "barter_exclude_dogtags": "Hundemarken-Tausch ausschließen",
@@ -119,12 +120,12 @@
     "header": "Einschränkungen",
     "budget_limit": "Budgetlimit",
     "min_ergo": "Min. Ergonomie",
-    "min_ergo_tag": "Ergo >=",
-    "max_recoil_sum_tag": "Rückstoßsumme <=",
-    "min_mag_capacity_tag": "Magazin >=",
-    "max_mag_capacity_tag": "Magazin <=",
-    "min_sighting_range_tag": "Visierreichweite >=",
-    "max_weight_tag": "Gewicht <=",
+    "min_ergo_tag": "Ergo ≥",
+    "max_recoil_sum_tag": "Rückstoßsumme ≤",
+    "min_mag_capacity_tag": "Magazin ≥",
+    "max_mag_capacity_tag": "Magazin ≤",
+    "min_sighting_range_tag": "Visierreichweite ≥",
+    "max_weight_tag": "Gewicht ≤",
     "inventory_width": "Breite im Inventar",
     "inventory_height": "Höhe im Inventar",
     "min_mag_capacity": "Min. Magazinkapazität",
@@ -513,5 +514,14 @@
     "barter_available": "Tauschhandel erlauben",
     "barter_exclude_dogtags": "Hundemarken-Tausch erlauben",
     "player_level": "Spielerstufe auf {{value}} erhöhen"
+  },
+  "summary": {
+    "flea_on": "Flohmarkt an",
+    "flea_off": "Flohmarkt aus",
+    "barter_on": "Tauschhandel an",
+    "traders_off": "Händler aus: {{count}}",
+    "locked": "{{count}} erzwungen",
+    "banned": "{{count}} verboten",
+    "seconds": "{{count}} s"
   }
 }
