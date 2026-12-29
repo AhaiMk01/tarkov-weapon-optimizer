@@ -1,5 +1,5 @@
 import { memo, useState } from 'react'
-import { CheckOutlined, CloseOutlined, MinusOutlined } from '@ant-design/icons'
+import { CheckIcon, CloseIcon, MinusIcon } from '../icons'
 import type { CardState } from './galleryEffects'
 import './WeaponGallery.css'
 
@@ -100,12 +100,12 @@ export const GalleryCard = memo(function GalleryCard({
           aria-pressed={state === 'off'}
           onClick={() => onAction(itemId)}
         >
-          <MinusOutlined />
+          <MinusIcon />
         </button>
       )}
       {showBadge && state !== 'none' && (
         <span className={`wg-check${state === 'off' ? ' wg-check-danger' : ''}`}>
-          {state === 'off' ? <CloseOutlined /> : <CheckOutlined />}
+          {state === 'off' ? <CloseIcon /> : <CheckIcon />}
         </span>
       )}
     </div>

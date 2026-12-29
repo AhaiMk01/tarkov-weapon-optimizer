@@ -1,7 +1,8 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, ConfigProvider, Slider, InputNumber, Space, Typography, Segmented, Spin, theme } from 'antd'
-import { ReloadOutlined } from '@ant-design/icons'
+import { ReloadIcon } from '../icons'
+import { stepperIcons } from '../icons/antdIcons'
 import { TernaryPlot } from '../TernaryPlot'
 import { CancelButton } from './ResultStatus'
 import { ResetButton } from './ResetButton'
@@ -106,7 +107,7 @@ function MoaFloorStatus({ computing, view, error, onCancel, cancelling, onRetry 
         </Text>
         <HelpTip icon="info" tone="tertiary" title={tooltip} />
       </Space>
-      {line.retry && <Button size="small" icon={<ReloadOutlined />} onClick={onRetry}>{t('moa_floor.retry')}</Button>}
+      {line.retry && <Button size="small" icon={<ReloadIcon />} onClick={onRetry}>{t('moa_floor.retry')}</Button>}
     </div>
   )
 }
@@ -272,6 +273,7 @@ export function WeightAdjuster({
                   </Space>
                   <InputNumber
                     size="small"
+                    controls={stepperIcons}
                     aria-label={t('constraints.equip_ergo_penalty')}
                     style={{ width: 75 }}
                     min={-50}
@@ -308,7 +310,7 @@ export function WeightAdjuster({
             {useBudget && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                 <Slider ariaLabelForHandle={t('constraints.budget_limit')} style={{ flex: 1, margin: '0 8px' }} value={maxPrice} onChange={onMaxPriceChange} min={10000} max={1000000} step={10000} tooltip={{ formatter: v => `₽${budget.format(v)}` }} />
-                <InputNumber size="small" aria-label={t('constraints.budget_limit')} style={{ width: 110 }} value={maxPrice} onChange={(v) => onMaxPriceChange(v || 10000)} min={10000} step={10000} prefix="₽" formatter={budget.format} parser={budget.parse} />
+                <InputNumber size="small" controls={stepperIcons} aria-label={t('constraints.budget_limit')} style={{ width: 110 }} value={maxPrice} onChange={(v) => onMaxPriceChange(v || 10000)} min={10000} step={10000} prefix="₽" formatter={budget.format} parser={budget.parse} />
               </div>
             )}
           </div>
@@ -317,7 +319,7 @@ export function WeightAdjuster({
             {minErgo > 0 && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                 <Slider ariaLabelForHandle={t('constraints.min_ergo')} style={{ flex: 1, margin: '0 8px' }} value={minErgo} onChange={onMinErgoChange} min={1} max={100} />
-                <InputNumber size="small" aria-label={t('constraints.min_ergo')} style={{ width: 60 }} min={1} max={100} value={minErgo} onChange={(v) => onMinErgoChange(v || 1)} />
+                <InputNumber size="small" controls={stepperIcons} aria-label={t('constraints.min_ergo')} style={{ width: 60 }} min={1} max={100} value={minErgo} onChange={(v) => onMinErgoChange(v || 1)} />
               </div>
             )}
           </div>
@@ -389,7 +391,7 @@ export function WeightAdjuster({
                       step={0.01}
                       marks={moaMarks}
                     />
-                    <InputNumber size="small" aria-label={t('constraints.max_moa')} style={{ width: 70 }} min={sliderMin} max={sliderMax} step={0.01} value={maxMOA} onChange={(v) => onMaxMOAChange(v || sliderMin)} />
+                    <InputNumber size="small" controls={stepperIcons} aria-label={t('constraints.max_moa')} style={{ width: 70 }} min={sliderMin} max={sliderMax} step={0.01} value={maxMOA} onChange={(v) => onMaxMOAChange(v || sliderMin)} />
                   </div>
                 </>
               )}

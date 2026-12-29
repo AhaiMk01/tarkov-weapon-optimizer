@@ -1,7 +1,7 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, Empty, Input, Modal, Select, Space, Typography, theme } from 'antd'
-import { SearchOutlined } from '@ant-design/icons'
+import { ErrorIcon, SearchIcon } from '../icons'
 import type { ModInfo } from '../../api/client'
 import { GalleryCard } from './GalleryCard'
 import { searchMatcher } from './searchMatch'
@@ -234,10 +234,10 @@ export function ModGallery({
       <div className="wg-root wg-parts" style={{ ...vars, flex: 1, minHeight: 0 }}>
         <div className="wg-toolbar">
           <Input
-            allowClear
+            allowClear={{ clearIcon: <ErrorIcon /> }}
             autoFocus
             aria-label={t('gallery.mods_search_placeholder')}
-            prefix={<SearchOutlined />}
+            prefix={<SearchIcon />}
             placeholder={t('gallery.mods_search_placeholder')}
             value={search}
             onChange={e => setSearch(e.target.value)}
@@ -246,7 +246,7 @@ export function ModGallery({
           <div className="wg-filters">
             <Select
               allowClear
-              showSearch
+              showSearch={{ searchIcon: <SearchIcon /> }}
               optionFilterProp="label"
               aria-label={t('gallery.mod_category')}
               value={activeGroup}

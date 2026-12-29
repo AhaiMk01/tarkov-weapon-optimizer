@@ -4,7 +4,9 @@ import { Fragment, lazy, Suspense, useState, useEffect, useLayoutEffect, useMemo
 import { flushSync } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { ConfigProvider, Layout, Select, Segmented, Spin, message, App as AntApp, theme, Typography, Space, Grid, Dropdown, Button, Tooltip } from 'antd'
-import { ThunderboltOutlined, BarChartOutlined, DisconnectOutlined, ToolOutlined, MoonOutlined, MenuOutlined, BlockOutlined, SunOutlined, ReadOutlined, GithubOutlined, CloudOutlined, HistoryOutlined, ReloadOutlined, BulbOutlined } from '@ant-design/icons'
+import { BookIcon, BulbIcon, CloudIcon, DisplayIcon, ExploreIcon, GithubIcon, GlobeIcon, GunsmithIcon, HistoryIcon, MenuIcon, MoonIcon, OfflineIcon, OptimizeIcon, ReloadIcon, SunIcon } from './components/icons'
+import { antdIcons } from './components/icons/antdIcons'
+import { iconToast } from './components/icons/toneIcon'
 import { getInfo, optimize, explore, getWeaponMods, getGunsmithTasks, computeMOAFloor, diagnose, clearDataCache } from './api/client'
 import type { Gun, OptimizeResponse, ModInfo, ModCompatibility, ModCategoryOption, GunsmithTask, GameMode, PrecisionRequest } from './api/client'
 import { exploreRequestOf, floorRequestKey, floorRequestOf, gunsmithRequestOf, optimizeRequestOf } from './api/requestDomain'
@@ -17,7 +19,6 @@ import { authorityOf, qualifierKey } from './components/common/resultView'
 import { ALLOW_REPEATED_PARTS_STORAGE_KEY, readAllowRepeatedParts, readTimeLimitSec, TIME_LIMIT_STORAGE_KEY } from './components/common/advancedDefaults'
 import { moaSliderRange } from './components/common/floorView'
 import { WeaponGallery } from './components/common/WeaponGallery'
-import { GlobeIcon } from './components/common/GlobeIcon'
 import { ModeTabs } from './components/common/ModeTabs'
 import { EmptyState } from './components/common/EmptyState'
 import type { RunAction } from './components/common/RunButton'
@@ -282,7 +283,7 @@ function AppContent({
     // A finished request says what its result's headline says: never "complete" for anything but a proved optimum.
     announce: toast => {
       if (toast.shownIn !== undefined && toast.shownIn === shownTabRef.current) return
-      messageApiRef.current[toast.type](tRef.current(toast.key, toast.params ?? {}))
+      messageApiRef.current.open(iconToast(toast.type, tRef.current(toast.key, toast.params ?? {})))
     },
     logError: (message, error) => console.error(message, error),
     setTimer: (fn, ms) => {
@@ -297,11 +298,11 @@ function AppContent({
     setRefreshing(true)
     try {
       await clearDataCache()
-      messageApi.success(t('toast.refresh_done'))
+      messageApi.open(iconToast('success', t('toast.refresh_done')))
       setTimeout(() => window.location.reload(), 400)
     } catch (err) {
       console.error('Force refresh failed', err)
-      messageApi.error(t('toast.refresh_failed'))
+      messageApi.open(iconToast('error', t('toast.refresh_failed')))
       setRefreshing(false)
     }
   }
@@ -341,12 +342,12 @@ function AppContent({
   // header's compact trigger button.
   const themeOptions = useMemo(
     () => [
-      { value: 'dark_onedark' as const, icon: <MoonOutlined />, label: t('ui.theme_dark_onedark') },
-      { value: 'dark_github' as const, icon: <GithubOutlined />, label: t('ui.theme_dark_github') },
-      { value: 'dark_tokyo' as const, icon: <CloudOutlined />, label: t('ui.theme_dark_tokyo') },
-      { value: 'amoled' as const, icon: <BlockOutlined />, label: t('ui.theme_amoled') },
-      { value: 'light_primer' as const, icon: <SunOutlined />, label: t('ui.theme_light_primer') },
-      { value: 'light_paper' as const, icon: <ReadOutlined />, label: t('ui.theme_light_paper') },
+      { value: 'dark_onedark' as const, icon: <MoonIcon />, label: t('ui.theme_dark_onedark') },
+      { value: 'dark_github' as const, icon: <GithubIcon />, label: t('ui.theme_dark_github') },
+      { value: 'dark_tokyo' as const, icon: <CloudIcon />, label: t('ui.theme_dark_tokyo') },
+      { value: 'amoled' as const, icon: <DisplayIcon />, label: t('ui.theme_amoled') },
+      { value: 'light_primer' as const, icon: <SunIcon />, label: t('ui.theme_light_primer') },
+      { value: 'light_paper' as const, icon: <BookIcon />, label: t('ui.theme_light_paper') },
     ],
     [t],
   )
@@ -716,7 +717,7 @@ function AppContent({
     const successMsg = t('toast.copied')
     const failMsg = t('toast.copy_failed')
     if (navigator.clipboard && window.isSecureContext) {
-      navigator.clipboard.writeText(content).then(() => messageApi.success(successMsg)).catch(() => fallbackCopy(content))
+      navigator.clipboard.writeText(content).then(() => messageApi.open(iconToast('success', successMsg))).catch(() => fallbackCopy(content))
     } else {
       fallbackCopy(content)
     }
@@ -729,9 +730,9 @@ function AppContent({
       textArea.select()
       try {
         document.execCommand('copy')
-        messageApi.success(successMsg)
+        messageApi.open(iconToast('success', successMsg))
       } catch {
-        messageApi.error(failMsg)
+        messageApi.open(iconToast('error', failMsg))
       }
       document.body.removeChild(textArea)
     }
@@ -854,7 +855,7 @@ function AppContent({
 
   const optimizeAction: RunAction = {
     label: t(optimizeRun.result ? 'ui.reoptimize_btn' : 'optimize.generate_btn'),
-    icon: <ThunderboltOutlined />,
+    icon: <OptimizeIcon />,
     running: optimizeRun.phase === 'running',
     cancelling: optimizeCtl.cancelling,
     disabled: !selectedGunId,
@@ -863,7 +864,7 @@ function AppContent({
   }
   const gunsmithAction: RunAction = {
     label: t(gunsmithRun.result ? 'ui.reoptimize_btn' : 'gunsmith.optimize_btn'),
-    icon: <ToolOutlined />,
+    icon: <GunsmithIcon />,
     running: gunsmithRun.phase === 'running',
     cancelling: gunsmithCtl.cancelling,
     disabled: !selectedTask,
@@ -872,7 +873,7 @@ function AppContent({
   }
   const exploreAction: RunAction = {
     label: t('ui.run_analysis'),
-    icon: <BarChartOutlined />,
+    icon: <ExploreIcon />,
     running: exploreRun.phase === 'running',
     cancelling: exploreCtl.cancelling,
     disabled: exploreWeaponIds.length === 0,
@@ -883,7 +884,7 @@ function AppContent({
   const tabItems = [
     {
       key: 'optimize',
-      icon: <ThunderboltOutlined />,
+      icon: <OptimizeIcon />,
       label: t('tabs.optimize'),
       children: (
         <ResponsiveLayout
@@ -955,7 +956,7 @@ function AppContent({
     },
     {
       key: 'explore',
-      icon: <BarChartOutlined />,
+      icon: <ExploreIcon />,
       label: t('tabs.explore'),
       children: (
         <ResponsiveLayout
@@ -1007,7 +1008,7 @@ function AppContent({
     },
     {
       key: 'gunsmith',
-      icon: <ToolOutlined />,
+      icon: <GunsmithIcon />,
       label: t('tabs.gunsmith'),
       children: (
         <ResponsiveLayout
@@ -1082,15 +1083,15 @@ function AppContent({
         <span>{t('ui.footer_copyright', { year: new Date().getFullYear() })}</span>
         <span style={{ opacity: 0.3 }}>•</span>
         <Link href={GITHUB_PROFILE_URL} target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 'inherit' }}>
-          <GithubOutlined aria-hidden />
+          <GithubIcon />
           {t('ui.footer_github')}
         </Link>
         <span style={{ opacity: 0.3 }}>•</span>
-        <Button type="link" size="small" icon={<BulbOutlined aria-hidden />} style={{ padding: 0, height: 'auto', fontSize: 'inherit', gap: 4 }} onClick={() => setMethodologyOpen(true)}>
+        <Button type="link" size="small" icon={<BulbIcon />} style={{ padding: 0, height: 'auto', fontSize: 'inherit', gap: 4 }} onClick={() => setMethodologyOpen(true)}>
           {t('ui.methodology_title')}
         </Button>
         <span style={{ opacity: 0.3 }}>•</span>
-        <Button type="link" size="small" icon={<HistoryOutlined aria-hidden />} style={{ padding: 0, height: 'auto', fontSize: 'inherit', gap: 4 }} onClick={() => setChangelogOpen(true)}>
+        <Button type="link" size="small" icon={<HistoryIcon />} style={{ padding: 0, height: 'auto', fontSize: 'inherit', gap: 4 }} onClick={() => setChangelogOpen(true)}>
           {t('ui.changelog_title')}
         </Button>
         <span style={{ opacity: 0.3 }}>•</span>
@@ -1139,7 +1140,7 @@ function AppContent({
                 trigger={['click']}
                 popupRender={() => (
                   <div style={{ width: 'min(360px, calc(100vw - 24px))', padding: 12, boxSizing: 'border-box', background: token.colorBgElevated, borderRadius: token.borderRadiusLG, boxShadow: token.boxShadowSecondary, display: 'flex', flexDirection: 'column', gap: 12 }}>
-                    <Button block icon={<ReloadOutlined spin={refreshing} />} onClick={handleForceRefresh} loading={refreshing}>{t('ui.refresh_data')}</Button>
+                    <Button block icon={<ReloadIcon spin={refreshing} />} onClick={handleForceRefresh} loading={refreshing}>{t('ui.refresh_data')}</Button>
                     {gameModeControl}
                     <Select
                       aria-label={t('ui.theme')}
@@ -1153,13 +1154,13 @@ function AppContent({
                   </div>
                 )}
               >
-                <Button icon={<MenuOutlined />} aria-label={t('ui.menu')} />
+                <Button icon={<MenuIcon />} aria-label={t('ui.menu')} />
               </Dropdown>
             ) : (
               <>
                 {gameModeControl}
                 <Tooltip title={t('ui.refresh_data_tooltip')}>
-                  <Button type="text" className="app-tool" icon={<ReloadOutlined spin={refreshing} />} onClick={handleForceRefresh} loading={refreshing} aria-label={t('ui.refresh_data')} />
+                  <Button type="text" className="app-tool" icon={<ReloadIcon spin={refreshing} />} onClick={handleForceRefresh} loading={refreshing} aria-label={t('ui.refresh_data')} />
                 </Tooltip>
                 <span aria-hidden style={{ width: 1, height: 16, margin: '0 4px', background: token.colorBorderSecondary }} />
                 {/* Tooltip must sit OUTSIDE Dropdown: Dropdown clones its single
@@ -1210,10 +1211,10 @@ function AppContent({
           <div id={MODE_PANEL_ID} role="tabpanel" aria-label={openTabItem?.label} style={{ height: stacked && !choosingWeapon ? 'auto' : '100%', display: 'flex', flexDirection: 'column', flex: stacked && !choosingWeapon ? '1 0 auto' : '1 1 0', minHeight: stacked && !choosingWeapon ? undefined : 0 }}>
             {!dataReady ? (
               <EmptyState
-                icon={<DisconnectOutlined />}
+                icon={<OfflineIcon />}
                 title={t('error.load_title')}
                 description={t('error.load_hint')}
-                action={<Button type="primary" size="large" icon={<ReloadOutlined />} onClick={() => { setLoaded(null); setLoadAttempt(n => n + 1) }}>{t('error.retry')}</Button>}
+                action={<Button type="primary" size="large" icon={<ReloadIcon />} onClick={() => { setLoaded(null); setLoadAttempt(n => n + 1) }}>{t('error.retry')}</Button>}
               />
             ) : choosingWeapon ? (
               <WeaponGallery embedded guns={guns} selectedIds={selectedGunId ? [selectedGunId] : []} onPick={handleGunChange} />
@@ -1246,7 +1247,7 @@ function App() {
   const config = useMemo(() => antdTheme(themeId), [themeId])
 
   return (
-    <ConfigProvider theme={config}>
+    <ConfigProvider theme={config} {...antdIcons}>
       <AppContent themeId={themeId} onThemeChange={changeTheme} />
     </ConfigProvider>
   )

@@ -291,7 +291,6 @@
     "unlisted_label": "Nicht gelistet",
     "not_on_market_label": "Nicht auf dem Markt",
     "not_purchasable_tooltip": "Für dieses Teil gibt es kein Angebot bei Händlern oder auf dem Flohmarkt. Es kann nur aus dem Basis-Preset oder aus deinem eigenen Bestand kommen.",
-    "barter_badge_short": "B",
     "barter_badge_long": "Tausch",
     "lock_action_tooltip_add": "Sperren (im nächsten Build erforderlich)",
     "lock_action_tooltip_remove": "Entsperren (nicht mehr erforderlich)",

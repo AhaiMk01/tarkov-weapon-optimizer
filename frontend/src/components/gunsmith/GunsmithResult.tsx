@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { ToolOutlined } from '@ant-design/icons'
+import { GunsmithIcon } from '../icons'
 import { EmptyState } from '../common/EmptyState'
 import { BuildSummary } from '../common/BuildSummary'
 import { BuildView } from '../common/BuildView'
@@ -34,7 +34,7 @@ export function GunsmithResult({ run, stale, diagnosis, traderLevels, onRelax, v
     return (
       <>
         {failure && failure.kind !== 'cancelled' && <FailureCard failure={failure} />}
-        <EmptyState icon={<ToolOutlined />} description={t('gunsmith.ready_description')} />
+        <EmptyState icon={<GunsmithIcon />} description={t('gunsmith.ready_description')} />
       </>
     )
   }

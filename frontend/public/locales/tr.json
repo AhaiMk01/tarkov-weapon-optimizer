@@ -291,7 +291,6 @@
     "unlisted_label": "Listelenmemiş",
     "not_on_market_label": "Pazarda yok",
     "not_purchasable_tooltip": "Bu parça için tüccar veya Bit Pazarı teklifi yok; bu yüzden yalnızca temel ön ayardan ya da kendi stokunuzdan gelebilir.",
-    "barter_badge_short": "B",
     "barter_badge_long": "Takas",
     "lock_action_tooltip_add": "Kilitle (sonraki yapıda zorunlu)",
     "lock_action_tooltip_remove": "Kilidi aç (zorunlulardan çıkar)",

@@ -291,7 +291,6 @@
     "unlisted_label": "Não listado",
     "not_on_market_label": "Fora do mercado",
     "not_purchasable_tooltip": "Nenhum comerciante nem o mercado de pulgas vende esta peça, então ela só pode vir do preset base ou do seu próprio estoque.",
-    "barter_badge_short": "B",
     "barter_badge_long": "Troca",
     "lock_action_tooltip_add": "Fixar (exigir na próxima build)",
     "lock_action_tooltip_remove": "Desfixar (remover dos exigidos)",

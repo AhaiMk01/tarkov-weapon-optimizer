@@ -291,7 +291,6 @@
     "unlisted_label": "No listado",
     "not_on_market_label": "No en el mercado",
     "not_purchasable_tooltip": "Ningún comerciante ni el mercadillo ofrece esta pieza, así que solo puede venir del preset base o de tu propio alijo.",
-    "barter_badge_short": "B",
     "barter_badge_long": "Trueque",
     "lock_action_tooltip_add": "Bloquear (requerir en la próxima build)",
     "lock_action_tooltip_remove": "Desbloquear (quitar de requeridos)",

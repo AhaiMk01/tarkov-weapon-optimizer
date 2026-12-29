@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, Space, Typography, theme } from 'antd'
-import { CloseOutlined, PlusOutlined, SwapOutlined } from '@ant-design/icons'
+import { CloseIcon, PlusIcon, SwapIcon } from '../icons'
 import type { Gun } from '../../api/client'
 import { WeaponGallery } from './WeaponGallery'
 import { caliberLabel } from './caliberLabels'
@@ -102,7 +102,7 @@ function SelectedChip({ gun, onOpen, onRemove }: { gun: Gun; onOpen: () => void;
         {gun.icon && <PartIcon src={gun.icon} size={34} />}
         <span className="wg-chip-name" aria-hidden>{weaponShortLabel(gun.name)}</span>
         <button type="button" className="wg-chip-remove" aria-label={`${gun.name} ✕`} onClick={onRemove}>
-          <CloseOutlined />
+          <CloseIcon />
         </button>
       </div>
     </FocusTooltip>
@@ -140,7 +140,7 @@ function AddSlot({ label, onOpen }: { label: string; onOpen: () => void }) {
         transition: 'border-color 0.15s, color 0.15s',
       }}
     >
-      <PlusOutlined />
+      <PlusIcon />
       {label}
     </div>
   )
@@ -208,7 +208,7 @@ export function WeaponSelector({
       extra={
         selectedGuns.length > 0 ? (
           <Space size={4}>
-            <Button size="small" type="text" icon={<SwapOutlined />} onClick={open}>
+            <Button size="small" type="text" icon={<SwapIcon />} onClick={open}>
               {t('gallery.change_weapon')}
             </Button>
             {multiple && (
@@ -228,7 +228,7 @@ export function WeaponSelector({
             ))}
             {canAddMore && (
               <button type="button" className="wg-chip-add" title={addLabel} aria-label={addLabel} onClick={open}>
-                <PlusOutlined />
+                <PlusIcon />
                 {selectedGuns.length === 0 && addLabel}
               </button>
             )}

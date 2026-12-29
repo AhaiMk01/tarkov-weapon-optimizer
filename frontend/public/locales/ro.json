@@ -291,7 +291,6 @@
     "unlisted_label": "Nelistat",
     "not_on_market_label": "Nu e pe piață",
     "not_purchasable_tooltip": "Nu există nicio ofertă de la comercianți sau pe Flea Market pentru această piesă, așa că poate proveni doar din presetul de bază sau din stocul tău.",
-    "barter_badge_short": "B",
     "barter_badge_long": "Schimb",
     "lock_action_tooltip_add": "Blochează (obligatoriu în următorul build)",
     "lock_action_tooltip_remove": "Deblochează (elimină din obligatorii)",

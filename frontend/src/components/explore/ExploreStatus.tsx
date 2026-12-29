@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Space, Table, Tooltip, Typography } from 'antd'
-import { LoadingOutlined } from '@ant-design/icons'
+import { LoadingIcon } from '../icons'
 import type { ExploreResponse } from '../../api/client'
 import { ModelNotes, ReasonText, StatusTag } from '../common/ResultStatus'
 import type { RunAction } from '../common/RunButton'
@@ -138,7 +138,7 @@ export function ExploreStatusCard({ runs, runTotal, solveTimeMs, weaponProgress,
   return (
     <StatusCard
       tone={line?.tone ?? (running ? 'info' : 'success')}
-      icon={running ? <LoadingOutlined /> : undefined}
+      icon={running ? <LoadingIcon /> : undefined}
       headline={weaponProgress ?? text ?? t(running ? 'explore.running' : 'toast.explore_success')}
       facts={running ? [weaponProgress && text] : settledFacts}
       action={action}

@@ -57,7 +57,8 @@ test('a seller portrait shows the level and the name, and gives the whole label 
   assert.match(bought, /title="Mechanic LL2"/);
 
   const bartered = renderSeller({ source: 'barter:mechanic', traderLevel: 3, barterRequirements: [{ name: 'Screws', count: 2, unit_price: 100 }] });
-  assert.deepEqual(words(bartered), ['ui.barter_badge_short', 'LL3', 'Mechanic']);
+  assert.deepEqual(words(bartered), ['LL3', 'Mechanic']);
+  assert.deepEqual([bought, bartered].map(html => html.includes('<svg')), [false, true]);
   assert.match(bartered, /aria-label="Mechanic LL3 \(ui\.barter_badge_long\): ui\.barter_details"/);
 
   assert.deepEqual(words(renderSeller({ source: 'fleaMarket' })), ['sidebar.flea_market_access']);

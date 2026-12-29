@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { App as AntApp, Button, Empty, Input, Modal, Select, Space, Typography, theme } from 'antd'
-import { SearchOutlined } from '@ant-design/icons'
+import { ErrorIcon, SearchIcon } from '../icons'
 import type { Gun } from '../../api/client'
 import { FIRE_MODES } from '../../solver/fireMode'
 import { caliberLabel, caliberRank, categoryRank } from './caliberLabels'
@@ -107,10 +107,10 @@ export function WeaponGallery({
       <div className="wg-toolbar">
         {embedded && title}
         <Input
-          allowClear
+          allowClear={{ clearIcon: <ErrorIcon /> }}
           autoFocus={!embedded}
           aria-label={t('gallery.search_placeholder')}
-          prefix={<SearchOutlined />}
+          prefix={<SearchIcon />}
           placeholder={t('gallery.search_placeholder')}
           value={filters.search}
           onChange={e => narrow({ search: e.target.value })}

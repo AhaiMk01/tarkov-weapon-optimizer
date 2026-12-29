@@ -1,7 +1,7 @@
 import { useContext, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from 'antd'
-import { LoadingOutlined } from '@ant-design/icons'
+import { LoadingIcon } from '../icons'
 import { RunButtonsHidden } from './runBar'
 import { createRunClick } from './runClick'
 
@@ -27,7 +27,7 @@ export function RunButton({ label, icon, running, cancelling, disabled, onRun, o
       type={running || secondary ? 'default' : 'primary'}
       danger={running}
       size={size}
-      icon={running ? <LoadingOutlined /> : icon}
+      icon={running ? <LoadingIcon /> : icon}
       loading={running && cancelling}
       aria-disabled={running && cancelling}
       disabled={!running && disabled}

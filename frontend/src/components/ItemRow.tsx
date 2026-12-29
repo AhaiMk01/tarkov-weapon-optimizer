@@ -1,11 +1,12 @@
 import { cloneElement, type CSSProperties } from 'react'
-import { SettingOutlined, LockOutlined, UnlockOutlined, StopOutlined } from '@ant-design/icons'
+import { BanIcon, BarterIcon, LockIcon, NutIcon, UnlockIcon } from './icons'
+import { iconToast } from './icons/toneIcon'
 import { Typography, theme, App, Tooltip, Button, Grid, Tag, type GlobalToken } from 'antd'
 import { useTranslation } from 'react-i18next'
 import type { ItemDetail } from '../api/client'
 import { PartPrice, Stat } from './common/Stat'
 import { formatPrice, type StatKind } from './common/statFormat'
-import { onColor } from '../theme/contrast'
+import { spotlightAmber } from '../theme/themes'
 import { CopyName } from './common/CopyName'
 import { PartIcon } from './common/PartIcon'
 import { isShownTedDelta } from '../solver/trueErgo'
@@ -93,10 +94,9 @@ export function TraderIcon({ source, traderLevel, compact, barterRequirements, s
   const portrait = <img src={trader.icon} alt="" style={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover' }} />
   const barterBadge = isBarter && (
     <span style={{
-      position: 'absolute', borderRadius: 3, ...(small ? { bottom: 1, right: 1 } : { top: 3, left: 3 }),
-      background: token.colorWarning, color: onColor(token.colorWarning), fontSize: small ? 8 : 10, fontWeight: 700,
-      padding: small ? '0 2px' : '1px 4px', lineHeight: 1.2,
-    }}>{t('ui.barter_badge_short')}</span>
+      position: 'absolute', borderRadius: 3, display: 'flex', background: token.colorBgSpotlight, color: spotlightAmber,
+      ...(small ? { bottom: 1, right: 1, padding: 1, fontSize: 9 } : { top: 3, left: 3, padding: 2, fontSize: 11 }),
+    }}><BarterIcon /></span>
   )
   if (small) {
     return (
@@ -226,7 +226,7 @@ export function ItemRow({ item, hidePrice = false, fromPreset = false, lockedIds
     const failMsg = t('toast.copy_failed')
     if (navigator.clipboard && window.isSecureContext) {
       navigator.clipboard.writeText(text).then(() => {
-        message.success(successMsg)
+        message.open(iconToast('success', successMsg))
       }).catch(() => {
         fallbackCopy(text)
       })
@@ -242,9 +242,9 @@ export function ItemRow({ item, hidePrice = false, fromPreset = false, lockedIds
       textArea.select()
       try {
         document.execCommand('copy')
-        message.success(successMsg)
+        message.open(iconToast('success', successMsg))
       } catch {
-        message.error(failMsg)
+        message.open(iconToast('error', failMsg))
       }
       document.body.removeChild(textArea)
     }
@@ -263,7 +263,7 @@ export function ItemRow({ item, hidePrice = false, fromPreset = false, lockedIds
           <Button
             type={isLocked ? 'primary' : 'text'}
             size="small"
-            icon={isLocked ? <LockOutlined /> : <UnlockOutlined />}
+            icon={isLocked ? <LockIcon /> : <UnlockIcon />}
             onClick={() => onToggleLock(item.id)}
             aria-label={`${isLocked ? t('ui.lock_action_tooltip_remove') : t('ui.lock_action_tooltip_add')}: ${item.name}`}
             aria-pressed={isLocked}
@@ -277,7 +277,7 @@ export function ItemRow({ item, hidePrice = false, fromPreset = false, lockedIds
             type={isExcluded ? 'primary' : 'text'}
             danger={isExcluded}
             size="small"
-            icon={<StopOutlined />}
+            icon={<BanIcon />}
             onClick={() => onToggleExclude(item.id)}
             aria-label={`${isExcluded ? t('ui.ban_action_tooltip_remove') : t('ui.ban_action_tooltip_add')}: ${item.name}`}
             aria-pressed={isExcluded}
@@ -293,17 +293,17 @@ export function ItemRow({ item, hidePrice = false, fromPreset = false, lockedIds
       <div style={{ padding: '10px 16px', borderBottom: `1px solid ${token.colorBorderSecondary}`, display: 'flex', gap: 12, background: fromPreset ? token.colorFillAlter : 'transparent', alignItems: 'flex-start' }}>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, flexShrink: 0 }}>
           <ItemTooltip item={item}>
-            <PartIcon src={item.icon} alt={item.name} size={48} fallback={<SettingOutlined style={{ fontSize: 20, color: token.colorTextQuaternary }} />}>
+            <PartIcon src={item.icon} alt={item.name} size={48} fallback={<NutIcon style={{ fontSize: 20, color: token.colorTextQuaternary }} />}>
               {item.short_name && <span style={{ ...shortNameOverlayStyle(token), fontSize: 8, lineHeight: '10px', padding: '1px 2px' }}>{item.short_name}</span>}
             </PartIcon>
           </ItemTooltip>
           {hasActions && (
              <div style={{ display: 'flex', gap: 4, background: token.colorFillAlter, borderRadius: 12, padding: '2px 4px' }}>
                 {onToggleLock && (
-                  <Button type="text" size="small" icon={isLocked ? <LockOutlined /> : <UnlockOutlined />} onClick={() => onToggleLock(item.id)} aria-label={`${isLocked ? t('ui.lock_action_tooltip_remove') : t('ui.lock_action_tooltip_add')}: ${item.name}`} aria-pressed={isLocked} style={{ padding: 0, color: isLocked ? token.colorPrimary : token.colorTextSecondary }} />
+                  <Button type="text" size="small" icon={isLocked ? <LockIcon /> : <UnlockIcon />} onClick={() => onToggleLock(item.id)} aria-label={`${isLocked ? t('ui.lock_action_tooltip_remove') : t('ui.lock_action_tooltip_add')}: ${item.name}`} aria-pressed={isLocked} style={{ padding: 0, color: isLocked ? token.colorPrimary : token.colorTextSecondary }} />
                 )}
                 {onToggleExclude && (
-                  <Button type="text" size="small" icon={<StopOutlined />} onClick={() => onToggleExclude(item.id)} aria-label={`${isExcluded ? t('ui.ban_action_tooltip_remove') : t('ui.ban_action_tooltip_add')}: ${item.name}`} aria-pressed={isExcluded} style={{ padding: 0, color: isExcluded ? token.colorError : token.colorTextSecondary }} />
+                  <Button type="text" size="small" icon={<BanIcon />} onClick={() => onToggleExclude(item.id)} aria-label={`${isExcluded ? t('ui.ban_action_tooltip_remove') : t('ui.ban_action_tooltip_add')}: ${item.name}`} aria-pressed={isExcluded} style={{ padding: 0, color: isExcluded ? token.colorError : token.colorTextSecondary }} />
                 )}
              </div>
           )}
@@ -335,7 +335,7 @@ export function ItemRow({ item, hidePrice = false, fromPreset = false, lockedIds
     <div style={{ borderBottom: `1px solid ${token.colorBorderSecondary}`, padding: '8px 16px', background: fromPreset ? token.colorFillAlter : undefined, display: 'flex', gap: 10, alignItems: 'center' }}>
       {actionBtns}
       <ItemTooltip item={item}>
-        <PartIcon src={item.icon} alt={item.name} size={64} fallback={<SettingOutlined style={{ fontSize: 24, color: token.colorTextQuaternary }} />}>
+        <PartIcon src={item.icon} alt={item.name} size={64} fallback={<NutIcon style={{ fontSize: 24, color: token.colorTextQuaternary }} />}>
           {item.short_name && <span style={shortNameOverlayStyle(token)}>{item.short_name}</span>}
         </PartIcon>
       </ItemTooltip>

@@ -291,7 +291,6 @@
     "unlisted_label": "Neuvedeno",
     "not_on_market_label": "Není na trhu",
     "not_purchasable_tooltip": "Tento díl neprodává žádný obchodník ani bleší trh, takže může pocházet jen ze základního presetu nebo z vašeho vlastního skladu.",
-    "barter_badge_short": "B",
     "barter_badge_long": "Výměna",
     "lock_action_tooltip_add": "Zamknout (vyžadovat v příštím buildu)",
     "lock_action_tooltip_remove": "Odemknout (odebrat z vyžadovaných)",

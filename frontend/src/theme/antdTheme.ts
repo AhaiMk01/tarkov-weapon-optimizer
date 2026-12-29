@@ -57,6 +57,7 @@ export function antdTheme(id: ThemeId): ThemeConfig {
       colorPrimaryActive: palette.colorLinkActive,
       colorTextPlaceholder: palette.colorTextTertiary,
       borderRadiusLG: 10,
+      fontSizeIcon: 14,
       screenMDMax: 1023,
       screenLGMin: 1024,
       screenLG: 1024,
@@ -64,6 +65,7 @@ export function antdTheme(id: ThemeId): ThemeConfig {
     components: {
       Button: { primaryColor: onAccent, dangerColor: onColor(palette.colorError), borderRadiusLG: 6 },
       Checkbox: { colorWhite: onAccent },
+      InputNumber: { handleFontSize: 10 },
       Segmented: { itemSelectedBg: accent, itemSelectedColor: onAccent },
       Slider: {
         railBg: palette.colorFill,

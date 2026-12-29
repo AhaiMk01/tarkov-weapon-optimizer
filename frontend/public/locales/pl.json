@@ -291,7 +291,6 @@
     "unlisted_label": "Brak na liście",
     "not_on_market_label": "Brak na rynku",
     "not_purchasable_tooltip": "Żaden handlarz ani Pchli Targ nie oferuje tej części, więc może pochodzić tylko z presetu bazowego albo z twojego zapasu.",
-    "barter_badge_short": "B",
     "barter_badge_long": "Barter",
     "lock_action_tooltip_add": "Zablokuj (wymagaj w następnej budowie)",
     "lock_action_tooltip_remove": "Odblokuj (usuń z wymaganych)",

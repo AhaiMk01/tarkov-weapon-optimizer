@@ -24,6 +24,8 @@ export const themes = {
   light_paper: { scheme: 'light', palette: flexokiPaperPalette },
 } satisfies Record<string, { scheme: 'dark' | 'light'; palette: Palette }>
 
+export const spotlightAmber = '#ffb84d'
+
 export type ThemeId = keyof typeof themes
 
 const STORAGE_KEY = 'theme'

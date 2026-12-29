@@ -291,7 +291,6 @@
     "unlisted_label": "Non répertorié",
     "not_on_market_label": "Pas sur le marché",
     "not_purchasable_tooltip": "Aucune offre de marchand ni du marché aux puces n’existe pour cette pièce : elle ne peut venir que du preset de base ou de votre propre stock.",
-    "barter_badge_short": "B",
     "barter_badge_long": "Échange",
     "lock_action_tooltip_add": "Verrouiller (requis dans le prochain build)",
     "lock_action_tooltip_remove": "Déverrouiller (retirer des requis)",
