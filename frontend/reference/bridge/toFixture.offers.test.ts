@@ -138,8 +138,6 @@ test('every mapped barter, fractional counts included, prices exactly like the r
 });
 
 test('dogtag flags agree with the English-name rule over every barter of the pinned capture', () => {
-  // Production flags a dogtag ingredient by the translated NAME (language dependent); the bridge uses the
-  // language-independent normalizedName. On the English capture the two must agree barter by barter.
   const nameFlag = (itemId: string) => /dogtag/i.test(world.translateItemKey(world.items.get(itemId)?.nameKey ?? ''));
   const slugFlag = (itemId: string) => /dogtag/i.test(world.items.get(itemId)?.normalizedName ?? '');
   for (const barter of world.barters) {

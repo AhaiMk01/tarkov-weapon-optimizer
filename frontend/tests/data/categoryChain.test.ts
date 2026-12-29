@@ -86,6 +86,14 @@ test('the pinned capture needs at most 7 category levels; the fallback queries r
 });
 
 for (const [name, query] of queries) {
+  test(`${name} query: barter ingredients carry the normalizedName the dogtag filter reads`, () => {
+    const required = allUnder(parseSelection(query), 'requiredItems');
+    assert.ok(required.length > 0);
+    for (const selection of required) assert.ok('normalizedName' in selection.item);
+  });
+}
+
+for (const [name, query] of queries) {
   test(`${name} query: bsgCategory selects the id of the item's category and of every ancestor level, then a sentinel`, () => {
     const selection = parseSelection(query);
     const blocks = allUnder(selection, 'bsgCategory');

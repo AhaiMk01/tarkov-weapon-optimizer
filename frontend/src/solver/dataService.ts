@@ -28,8 +28,10 @@ const API_URL = 'https://api.tarkov.dev/graphql';
  *    barter carries `rewardItems` (its lot size), and the GraphQL fallback selects the whole
  *    category chain with ids. Payloads cached at 16 lack all of these: a camora slot would read
  *    as an empty required slot and a barter lot as one unit, so they must not be reused.
+ *  - 18: barter ingredients carry `normalizedName`, which decides whether a barter needs a dogtag. Payloads cached at 17 lack it,
+ *    so a dogtag with a translated name would read as an ordinary ingredient.
  */
-export const CACHE_VERSION = 17;
+export const CACHE_VERSION = 18;
 const CACHE_TTL_MS = 3600 * 1000; // 1 hour
 const DB_NAME = 'tarkov-optimizer-cache';
 const DB_VERSION = 1;
@@ -61,7 +63,7 @@ const BARTERS_FOR = `bartersFor {
       trader { name normalizedName }
       level
       requiredItems {
-        item { id name avg24hPrice basePrice iconLink }
+        item { id name normalizedName avg24hPrice basePrice iconLink }
         count
       }
       rewardItems {
@@ -682,7 +684,7 @@ function extractBarterOffers(bartersFor: unknown[], offeredItemId?: string): Off
     if (!trader) continue;
     const level = typeof b.level === 'number' ? b.level : 1;
     const requiredItems = (b.requiredItems ?? []) as Array<{
-      item?: { id?: string; name?: string; avg24hPrice?: number | null; basePrice?: number | null; iconLink?: string };
+      item?: { id?: string; name?: string; normalizedName?: string; avg24hPrice?: number | null; basePrice?: number | null; iconLink?: string };
       count?: unknown;
     }>;
     const ingredients: { count: number; unitPrice: number }[] = [];
@@ -703,7 +705,7 @@ function extractBarterOffers(bartersFor: unknown[], offeredItemId?: string): Off
     const lotSize = extractBarterLotSize(b, offeredItemId);
     const lotPrice = barterLotPrice(ingredients);
     if (lotPrice === null) continue;
-    const requiresDogtag = reqs.some(r => /dogtag/i.test(r.name));
+    const requiresDogtag = requiredItems.some(ri => /dogtag/i.test(ri.item?.normalizedName || ri.item?.name || ''));
     offers.push({
       price: lotPrice,
       source: `barter:${trader.normalizedName ?? trader.name ?? 'unknown'}`,
@@ -718,14 +720,14 @@ function extractBarterOffers(bartersFor: unknown[], offeredItemId?: string): Off
   return offers;
 }
 
-const SKIP_CATEGORIES = new Set(['Compound item', 'Weapon mod']);
+const SKIP_CATEGORIES = new Set(['compound-item', 'weapon-mod']);
 
 function buildCategoryPath(bsgCategory: RawItem | undefined): string {
   if (!bsgCategory?.name) return '';
   const parts: string[] = [bsgCategory.name];
   let node = bsgCategory.parent;
   while (node?.name) {
-    if (!SKIP_CATEGORIES.has(node.name)) parts.push(node.name);
+    if (!SKIP_CATEGORIES.has(node.normalizedName)) parts.push(node.name);
     node = node.parent;
   }
   return parts.reverse().join(' > ');
