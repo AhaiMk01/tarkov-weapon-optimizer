@@ -39,9 +39,6 @@
   },
   "gunsmith": {
     "select_task": "Selectează Sarcina",
-    "goal": "Prioritate",
-    "goal_cheapest": "Cea mai ieftină",
-    "goal_stats": "Statistici mai bune",
     "saved_list": "Cele mai noi misiuni nu au putut fi încărcate. Această listă salvată poate fi depășită.",
     "optimize_btn": "Pornește Optimizarea",
     "constraints": "Constrângeri",

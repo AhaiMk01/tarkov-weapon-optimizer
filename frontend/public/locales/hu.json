@@ -39,9 +39,6 @@
   },
   "gunsmith": {
     "select_task": "Feladat kiválasztása",
-    "goal": "Elsődleges szempont",
-    "goal_cheapest": "Legolcsóbb",
-    "goal_stats": "Jobb értékek",
     "saved_list": "A legfrissebb küldetéseket nem sikerült betölteni. Ez a mentett lista elavult lehet.",
     "optimize_btn": "Optimalizálás indítása",
     "constraints": "Korlátozások",

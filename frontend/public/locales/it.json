@@ -39,9 +39,6 @@
   },
   "gunsmith": {
     "select_task": "Seleziona Compito",
-    "goal": "Priorità",
-    "goal_cheapest": "Più economica",
-    "goal_stats": "Statistiche migliori",
     "saved_list": "Impossibile caricare le missioni più recenti. Questo elenco salvato potrebbe non essere aggiornato.",
     "optimize_btn": "Avvia Ottimizzazione",
     "constraints": "Vincoli",

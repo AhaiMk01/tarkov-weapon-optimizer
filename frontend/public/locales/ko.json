@@ -39,9 +39,6 @@
   },
   "gunsmith": {
     "select_task": "과제 선택",
-    "goal": "우선순위",
-    "goal_cheapest": "최저가",
-    "goal_stats": "더 좋은 성능",
     "saved_list": "최신 임무를 불러오지 못했습니다. 저장된 목록이라 최신 정보가 아닐 수 있습니다.",
     "optimize_btn": "최적화 시작",
     "constraints": "제약 조건",

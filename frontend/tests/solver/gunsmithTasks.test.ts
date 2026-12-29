@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunsmithRequestOf } from '../../src/api/requestDomain';
-import type { GunsmithGoal, RequestDomainState } from '../../src/api/requestDomain';
+import type { RequestDomainState } from '../../src/api/requestDomain';
 import type { GunsmithTask, GunsmithTasksResponse, OptimizeResponse } from '../../src/api/client';
 import { DEFAULT_TRADER_LEVELS } from '../../src/solver/types';
 import type { GunsmithTaskRecord, ItemLookup } from '../../src/solver/types';
@@ -157,18 +157,17 @@ const PLAYER: RequestDomainState = {
 };
 
 /** The build the Gunsmith tab gets for a quest with these attributes. */
-async function buildFor(attributes: Record<string, unknown>, goal?: GunsmithGoal): Promise<string[]> {
+async function buildFor(attributes: Record<string, unknown>): Promise<string[]> {
   const { tasks } = await withFetch('regular', malformed(build('o', attributes)), () => tasksOf());
-  const request = gunsmithRequestOf(PLAYER, tasks[0] as GunsmithTask, false, goal);
+  const request = gunsmithRequestOf(PLAYER, tasks[0] as GunsmithTask, false);
   const r = await ask<OptimizeResponse>('optimize', { request });
   assert.equal(r.physical_certificate, 'certified_optimal', r.reason);
   return [...r.selected_item_ids ?? []].sort();
 }
 
-test('a task gets its cheapest passing build unless the player asks for better stats', async () => {
-  const ergonomics = { value: 42, compareMethod: '>=' };
-  assert.deepEqual(await buildFor({ ergonomics }), ['cheap', 'mag20']);
-  assert.deepEqual(await buildFor({ ergonomics }, 'stats'), ['good', 'mag20']);
+test('a task gets its cheapest passing build, although a better one can be bought', async () => {
+  assert.deepEqual(await buildFor({ ergonomics: { value: 42, compareMethod: '>=' } }), ['cheap', 'mag20']);
+  assert.deepEqual(await buildFor({ ergonomics: { value: 60, compareMethod: '>=' } }), ['good', 'mag20']);
 });
 
 test('a largest allowed magazine rules out the cheaper bigger ones', async () => {

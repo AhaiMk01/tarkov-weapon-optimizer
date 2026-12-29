@@ -39,9 +39,6 @@
   },
   "gunsmith": {
     "select_task": "Sélectionner la tâche",
-    "goal": "Priorité",
-    "goal_cheapest": "Le moins cher",
-    "goal_stats": "Meilleures stats",
     "saved_list": "Impossible de charger les dernières quêtes. Cette liste enregistrée est peut-être dépassée.",
     "optimize_btn": "Démarrer l'optimisation",
     "constraints": "Contraintes",

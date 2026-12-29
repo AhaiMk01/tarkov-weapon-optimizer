@@ -39,9 +39,6 @@
   },
   "gunsmith": {
     "select_task": "タスクを選択",
-    "goal": "優先する項目",
-    "goal_cheapest": "最安",
-    "goal_stats": "性能重視",
     "saved_list": "最新のタスクを読み込めませんでした。保存済みの一覧を表示しているため、内容が古い可能性があります。",
     "optimize_btn": "最適化開始",
     "constraints": "制約",

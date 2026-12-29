@@ -1,6 +1,6 @@
 // The Gunsmith tab on the pinned capture (ADR 0013 section 1: frontend/benchmarks/snapshot.json, SHA-256 219443b4..., restored from the hashed
 // artifact when missing, never regenerated). Every task of public/tasks.json is read and asked for the way the app does it (the worker runtime's task
-// list, then `gunsmithRequestOf`), here with the default trader levels, flea on, barters off and player level 60, once per goal. Replaces the
+// list, then `gunsmithRequestOf`), here with the default trader levels, flea on, barters off and player level 60. Replaces the
 // network-bound test_gunsmith_all.ts (Phase 2.9).
 //
 // Two tasks are tested on their own, both because of the data, not of the solver:
@@ -14,7 +14,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { GunsmithTask, GunsmithTasksResponse, OptimizeResponse } from '../../src/api/client';
 import { gunsmithRequestOf } from '../../src/api/requestDomain';
-import type { GunsmithGoal, RequestDomainState } from '../../src/api/requestDomain';
+import type { RequestDomainState } from '../../src/api/requestDomain';
 import { buildCompatibilityMap } from '../../src/solver/compatibilityMap';
 import { buildItemLookup } from '../../src/solver/dataService';
 import { domainOf } from '../../src/solver/domainFields';
@@ -59,9 +59,9 @@ const NO_BUILD_WITHOUT_BARTERS = tasks.find(t => t.required_item_ids.includes(RE
 const NO_BASE = tasks.find(t => t.weapon_id === PKP);
 
 /** The solve the app asks for (always Precise). */
-function paramsOf(task: GunsmithTask, barterAvailable = false, goal?: GunsmithGoal): SolveParams {
+function paramsOf(task: GunsmithTask, barterAvailable = false): SolveParams {
   const player = { traderLevels: DEFAULT_TRADER_LEVELS, fleaAvailable: true, barterAvailable, barterExcludeDogtags: false, playerLevel: 60 } as RequestDomainState;
-  const request = gunsmithRequestOf(player, task, false, goal);
+  const request = gunsmithRequestOf(player, task, false);
   return {
     ...domainOf(request), itemLookup: lookup, compatibilityMap: buildCompatibilityMap(task.weapon_id, lookup),
     ergoWeight: request.ergo_weight, recoilWeight: request.recoil_weight, priceWeight: request.price_weight, preciseMode: true,
@@ -88,25 +88,16 @@ function assertCertifiedBuild(task: GunsmithTask, params: SolveParams, r: Optimi
   if (c.max_weight != null) assert.ok(s.total_weight <= c.max_weight + 1e-9, `${task.task_name}: weight ${s.total_weight}`);
 }
 
-test('every Gunsmith task with a build in the capture is a certified optimum the validator accepts, and the default build is never dearer than the better-stats one', { skip, timeout: 300_000 }, async () => {
+test('every Gunsmith task with a build in the capture is a certified optimum the validator accepts', { skip, timeout: 300_000 }, async () => {
   assert.equal(tasks.length, 30);
   let certified = 0;
-  let cheaper = 0;
   for (const task of tasks) {
     if (task === NO_BUILD_WITHOUT_BARTERS || task === NO_BASE) continue;
-    const prices: number[] = [];
-    for (const goal of [undefined, 'stats'] as const) {
-      const params = paramsOf(task, false, goal);
-      const r = await solve(params);
-      assertCertifiedBuild(task, params, r);
-      prices.push(r.final_stats!.total_price);
-    }
-    assert.ok(prices[0] <= prices[1], `${task.task_name}: ${prices.join(' > ')}`);
-    if (prices[0] < prices[1]) cheaper++;
+    const params = paramsOf(task);
+    assertCertifiedBuild(task, params, await solve(params));
     certified++;
   }
   assert.equal(certified, 28);
-  assert.ok(cheaper > 14, `cheaper on ${cheaper}`);
 });
 
 test('M4A1 with the REAP-IR: the required REAP-IR is barter-only, so the task is certified empty without barters and a certified optimum with them', { skip, timeout: 120_000 }, async () => {
