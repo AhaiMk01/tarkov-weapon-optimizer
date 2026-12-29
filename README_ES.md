@@ -6,14 +6,14 @@
 
 **Sitio en línea:** https://ahaimk01.github.io/tarkov-weapon-optimizer/
 
-Un optimizador de configuraciones de armas del lado del cliente para Escape from Tarkov. Se ejecuta por completo en tu navegador, usando WebAssembly y el solucionador HiGHS para encontrar el conjunto de modificaciones matemáticamente óptimo de un arma según tus prioridades y restricciones.
+Un optimizador de configuraciones de armas del lado del cliente para Escape from Tarkov. Se ejecuta por completo en tu navegador, con dos solucionadores exactos (una programación dinámica de frontera y HiGHS ejecutado como WebAssembly) para encontrar el conjunto de modificaciones matemáticamente óptimo de un arma según tus prioridades y restricciones.
 
-No hay servidor backend. Todo, incluida la parte más pesada del cálculo, se ejecuta localmente a través de WASM.
+No hay servidor backend. Todo, incluida la parte más pesada del cálculo, se ejecuta en tu propio equipo.
 
 ![Project Overview](https://img.shields.io/badge/Tarkov-Optimizer-blue.svg)
 ![React](https://img.shields.io/badge/React-19%2B-blue.svg)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.0%2B-blue.svg)
-![Vite](https://img.shields.io/badge/Vite-6%2B-purple.svg)
+![Vite](https://img.shields.io/badge/Vite-8%2B-purple.svg)
 ![WASM](https://img.shields.io/badge/WASM-Powered-orange.svg)
 
 ## Características principales
@@ -40,13 +40,13 @@ No hay servidor backend. Todo, incluida la parte más pesada del cálculo, se ej
 - **Disponible en 16 idiomas**: Español, English, Русский, 中文, Deutsch, Français y 10 más.
 ## Tecnologías utilizadas
 
-- **Frontend**: [React](https://react.dev/) 19, [Vite](https://vitejs.dev/) 6, [TypeScript](https://www.typescriptlang.org/)
+- **Frontend**: [React](https://react.dev/) 19, [Vite](https://vitejs.dev/) 8, [TypeScript](https://www.typescriptlang.org/)
 - **UI y visualización**: [Ant Design](https://ant.design/) v6, [Recharts](https://recharts.org/), [KaTeX](https://katex.org/)
-- **Solucionador de optimización**: [HiGHS](https://highs.dev/) vía WebAssembly (MILP / Relajación LP / Tchebycheff aumentado / AUGMECON2 / Planos de corte)
+- **Solucionadores de optimización**: una programación dinámica de frontera (DP) para las peticiones que puede responder y [HiGHS](https://highs.dev/) vía WebAssembly (MILP) para el resto, incluidos Punto Óptimo (Tchebycheff aumentado), los límites de presupuesto y los límites de MOA
 - **Fuente de datos**: [API JSON de Tarkov.dev](https://json.tarkov.dev/endpoints)
 ## Instalación y ejecución
 
-Necesitas [Node.js](https://nodejs.org/) v18 o superior y [npm](https://www.npmjs.com/), que suele venir incluido.
+Necesitas [Node.js](https://nodejs.org/) v22 o superior y [npm](https://www.npmjs.com/), que suele venir incluido.
 
 1. Clona el repositorio:
    ```bash
@@ -63,7 +63,6 @@ Necesitas [Node.js](https://nodejs.org/) v18 o superior y [npm](https://www.npmj
    ```bash
    npm install
    ```
-   Esto también verifica que el paquete WASM `highs` quedó instalado correctamente.
 
 4. Inicia el servidor de desarrollo:
    ```bash
@@ -116,13 +115,11 @@ docker pull ghcr.io/ahaimk01/tarkov-optimizer-frontend:latest
 
 ## Verificación y pruebas
 
-El repositorio incluye un script de verificación que ejecuta el solucionador WASM con armas reales:
+Las pruebas unitarias ejecutan ambos solucionadores. Ejecútalas en el directorio `frontend`:
 
 ```bash
-npx tsx test_multi_weapon_verification.ts
+npm run test:unit
 ```
-
-Optimiza armas de estructura compleja como la AK-74 y la M4A1, y comprueba que el resultado sea una configuración válida y óptima en enteros en lugar de un fallo.
 
 ## Contribuciones
 

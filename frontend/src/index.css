@@ -239,6 +239,14 @@ html, body {
   padding-bottom: 16px;
 }
 
+.methodology-topics .band {
+  padding-inline: 0;
+}
+
+.methodology-topics .band:last-child {
+  border-bottom: 0;
+}
+
 .section-header {
   display: flex;
   flex-wrap: wrap;
