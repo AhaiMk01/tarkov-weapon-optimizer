@@ -227,6 +227,7 @@
     "initializing": "Initialisierung...",
     "weapon_category": "Waffenkategorie",
     "caliber_type": "Kaliber",
+    "fire_mode": "Feuermodus",
     "vert_recoil": "Vert. Rückstoß",
     "horiz_recoil": "Horiz. Rückstoß",
     "total_cost": "Gesamtkosten",
@@ -433,13 +434,15 @@
     "glossary_status_desc": "Bewiesen: Eine präzise Suche ist abgeschlossen und hat den besten Build gefunden oder bestätigt, dass es keinen gibt. Näherung: eine abgeschlossene Suche im Modus Schnell oder mit MOA-Limit. Zulässig: Der Build erfüllt alle deine Einschränkungen, und es kann einen besseren geben. Unvollständig: Es wurde kein Build gefunden.",
     "details_hint": "Öffne „Details“ unter einem Ergebnis, um den Beweisstatus, diese Schranken und die Modellhinweise zu sehen; die Hauptansicht bleibt bei einer kurzen, einfachen Zusammenfassung."
   },
+  "fire_mode": {
+    "fullauto": "Vollautomatik",
+    "burst": "Feuerstoß",
+    "single": "Einzelfeuer"
+  },
   "gallery": {
     "title": "Waffengalerie",
     "count": "{{count}} Waffen",
     "search_placeholder": "Name, Kaliber oder Klasse suchen...",
-    "by_caliber": "Nach Kaliber",
-    "by_category": "Nach Klasse",
-    "group_by": "Gruppieren nach",
     "no_match": "Keine Waffe passt zu dieser Suche",
     "selected_count": "{{count}} / {{max}} ausgewählt",
     "done": "Fertig",

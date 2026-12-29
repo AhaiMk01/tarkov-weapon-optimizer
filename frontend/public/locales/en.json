@@ -227,6 +227,7 @@
     "initializing": "Initializing...",
     "weapon_category": "Weapon Category",
     "caliber_type": "Caliber",
+    "fire_mode": "Fire Mode",
     "vert_recoil": "Vert. Recoil",
     "horiz_recoil": "Horiz. Recoil",
     "total_cost": "Total Cost",
@@ -433,13 +434,15 @@
     "glossary_status_desc": "Proved: a Precise search finished and found the best build, or confirmed that there is none. Approximate: a finished search in Fast mode or with a MOA limit. Feasible: the build meets all your constraints, and a better one may exist. Incomplete: no build was found.",
     "details_hint": "Open Details under a result to see the proof status, these bounds and the model notes; the main view keeps to a short, plain summary."
   },
+  "fire_mode": {
+    "fullauto": "Full auto",
+    "burst": "Burst fire",
+    "single": "Single fire"
+  },
   "gallery": {
     "title": "Weapon gallery",
     "count": "{{count}} weapons",
     "search_placeholder": "Search name, caliber or class...",
-    "by_caliber": "By caliber",
-    "by_category": "By class",
-    "group_by": "Group by",
     "no_match": "No weapon matches this search",
     "selected_count": "{{count}} / {{max}} selected",
     "done": "Done",

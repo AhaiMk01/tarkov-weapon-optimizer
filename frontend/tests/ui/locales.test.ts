@@ -9,6 +9,7 @@ import path from 'node:path';
 import { EFTFORGE_MESSAGE_KEYS, EFTFORGE_REFUSALS, eftforgeRefusalKey } from '../../src/components/common/eftforgeExport';
 import { BADGE_KEY, NOTICE_IDS, noticeKey, qualifierKey, allReasonKeys } from '../../src/components/common/resultView';
 import type { AuthorityLevel } from '../../src/components/common/resultView';
+import { FIRE_MODES } from '../../src/solver/fireMode';
 import { CURVE_STATUSES, curveMeaningKey, curveStatusKey } from '../../src/components/explore/exploreView';
 
 const FRONTEND = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -76,6 +77,7 @@ const helperKeys = (): string[] => [
   ...(['proved', 'witnessed', 'unresolved', 'infeasible'] as const).map(kind => `moa_floor.${kind}`),
   'explore.notice_partial', 'explore.notice_infeasible', 'explore.running', 'explore.running_progress', 'explore.cancelled_kept', 'explore.status',
   'results.details', 'results.settings_changed', 'results.previous_build', 'explore.settings_changed',
+  ...FIRE_MODES.map(mode => `fire_mode.${mode}`),
   ...RELAX_KEYS,
   ...EFTFORGE_REFUSALS.map(eftforgeRefusalKey), ...EFTFORGE_MESSAGE_KEYS,
   'results.bound_unknown', 'toast.cancelled', 'toast.optimize_success', 'toast.optimize_failed', 'toast.gunsmith_success', 'toast.gunsmith_failed',

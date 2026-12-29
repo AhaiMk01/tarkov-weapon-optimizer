@@ -434,6 +434,41 @@ test('metadata operations take no stash and no deadline, even long after any req
   assert.equal(h.calls.solve.length, 0);
 });
 
+test('getInfo names the fastest fire mode of each weapon, for every fireModes list tarkov.dev has', async () => {
+  const live: [name: string, fireModes: unknown, expected: string][] = [
+    ['M4A1', ['single', 'fullauto'], 'fullauto'],
+    ['MP5', ['single', 'burst', 'fullauto'], 'fullauto'],
+    ['AK-12', ['single', 'fullauto', 'burst'], 'fullauto'],
+    ['PKM', ['fullauto'], 'fullauto'],
+    ['M16A2', ['single', 'burst'], 'burst'],
+    ['M700', ['single'], 'single'],
+    ['M3 Super 90', ['single', 'semiauto'], 'single'],
+    ['MP-43-1C', ['single', 'doublet'], 'single'],
+    ['RSh-12', ['single', 'doubleaction'], 'single'],
+    ['no list', undefined, 'single'],
+    ['not a list', 'fullauto', 'single'],
+    ['null', null, 'single'],
+    ['uppercase', ['Single', 'FullAuto'], 'fullauto'],
+    ['uppercase burst', ['SINGLE', 'BURST'], 'burst'],
+  ];
+  const h = harness();
+  h.setState({ ...makeState(1), guns: live.map(([name, fireModes]) => ({ id: name, name, properties: { caliber: 'Caliber762x51', fireModes } })) });
+  h.receive(simple('getInfo', 1));
+  await h.idle();
+  const { guns } = h.resultOf(1) as { guns: { name: string; fire_mode: string }[] };
+  assert.deepEqual(Object.fromEntries(guns.map(g => [g.name, g.fire_mode])), Object.fromEntries(live.map(([name, , expected]) => [name, expected])));
+});
+
+test('getInfo closes up the spaced-out class names of tarkov.dev and leaves the others alone', async () => {
+  const names = { 'L M G': 'LMG', 'S A W': 'SAW', 'Assault rifle': 'Assault rifle', 'Revolver Pistol': 'Revolver Pistol', 冲锋枪: '冲锋枪' };
+  const h = harness();
+  h.setState({ ...makeState(1), guns: Object.keys(names).map(name => ({ id: name, name, properties: {}, bsgCategory: { name } })) });
+  h.receive(simple('getInfo', 1));
+  await h.idle();
+  const { guns } = h.resultOf(1) as { guns: { name: string; category: string }[] };
+  assert.deepEqual(Object.fromEntries(guns.map(g => [g.name, g.category])), names);
+});
+
 // ---------------------------------------------------------------------------------------------------------------------------
 // The endpoint cache
 // ---------------------------------------------------------------------------------------------------------------------------

@@ -227,6 +227,7 @@
     "initializing": "Inicjalizacja...",
     "weapon_category": "Kategoria Broni",
     "caliber_type": "Kaliber",
+    "fire_mode": "Tryb ognia",
     "vert_recoil": "Odrzut Pion.",
     "horiz_recoil": "Odrzut Poz.",
     "total_cost": "Całkowity Koszt",
@@ -433,13 +434,15 @@
     "glossary_status_desc": "Udowodniony: wyszukiwanie Precyzyjne zakończyło się i znalazło najlepszy build albo potwierdziło, że żadnego nie ma. Przybliżony: zakończone wyszukiwanie w trybie Szybkim lub z limitem MOA. Wykonalny: build spełnia wszystkie twoje ograniczenia i może istnieć lepszy. Niepełny: nie znaleziono buildu.",
     "details_hint": "Otwórz Szczegóły pod wynikiem, aby zobaczyć status dowodu, te granice i uwagi o modelu; widok główny pokazuje krótkie, proste podsumowanie."
   },
+  "fire_mode": {
+    "fullauto": "Ogień ciągły",
+    "burst": "Ogień serią",
+    "single": "Ogień pojedynczy"
+  },
   "gallery": {
     "title": "Galeria broni",
     "count": "Broni: {{count}}",
     "search_placeholder": "Szukaj po nazwie, kalibrze lub klasie...",
-    "by_caliber": "Wg kalibru",
-    "by_category": "Wg klasy",
-    "group_by": "Grupuj wg",
     "no_match": "Żadna broń nie pasuje do wyszukiwania",
     "selected_count": "Wybrano {{count}} / {{max}}",
     "done": "Gotowe",
