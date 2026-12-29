@@ -68,6 +68,7 @@ export function OptimizeResult({ run, stale, lastBuild, diagnosis, traderLevels,
           )}
           <div className="canvas-fill" style={{ opacity: isPrevious ? 0.55 : 1 }}>
             <BuildSummary
+              base={build.selected_preset}
               ergonomics={stats.ergonomics}
               recoilVertical={stats.recoil_vertical}
               recoilHorizontal={stats.recoil_horizontal}

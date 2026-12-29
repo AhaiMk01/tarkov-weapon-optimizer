@@ -52,6 +52,7 @@ export function GunsmithResult({ run, stale, diagnosis, traderLevels, onRelax, v
       {hasBuild && result.final_stats && (
         <>
           <BuildSummary
+            base={result.selected_preset}
             ergonomics={result.final_stats.ergonomics}
             recoilVertical={result.final_stats.recoil_vertical}
             recoilHorizontal={result.final_stats.recoil_horizontal}
