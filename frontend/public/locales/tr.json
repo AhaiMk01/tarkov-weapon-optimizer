@@ -39,9 +39,6 @@
   },
   "gunsmith": {
     "select_task": "Görev Seç",
-    "goal": "Öncelik",
-    "goal_cheapest": "En ucuz",
-    "goal_stats": "Daha iyi özellikler",
     "saved_list": "En güncel görevler yüklenemedi. Kayıtlı bu liste güncel olmayabilir.",
     "optimize_btn": "Optimizasyonu Başlat",
     "constraints": "Kısıtlamalar",

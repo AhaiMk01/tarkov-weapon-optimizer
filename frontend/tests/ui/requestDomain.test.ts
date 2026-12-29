@@ -110,7 +110,7 @@ test('the time limit (Advanced menu): carried by Optimize, Explore and Gunsmith 
   const builders = {
     optimize: (timeLimitSec?: number) => optimizeRequestOf(FULL, { ...x, timeLimitSec }),
     explore: (timeLimitSec?: number) => exploreRequestOf(FULL, { ...e, timeLimitSec }),
-    gunsmith: (timeLimitSec?: number) => gunsmithRequestOf(FULL, TASK, false, 'cheapest', timeLimitSec),
+    gunsmith: (timeLimitSec?: number) => gunsmithRequestOf(FULL, TASK, false, timeLimitSec),
   };
   for (const [name, build] of Object.entries(builders)) {
     const plain = build();
@@ -170,7 +170,7 @@ const TASK: GunsmithTask = {
   required_category_group_ids: [['c1', 'c2'], ['c3']], required_category_names: [['C1', 'C2'], ['C3']],
 };
 
-test('the Gunsmith request is the task asked under the player acquisition settings: always Precise, and by default for the cheapest build', () => {
+test('the Gunsmith request is the task asked under the player acquisition settings: always Precise, and always for the cheapest build', () => {
   assert.deepEqual(gunsmithRequestOf(FULL, TASK, true), {
     weapon_id: 'gun-7',
     ergo_weight: 1e-6,
@@ -192,13 +192,6 @@ test('the Gunsmith request is the task asked under the player acquisition settin
     precise_mode: true,
     allow_repeated_parts: true,
   });
-});
-
-test('the better-stats goal weighs ergonomics, recoil and price, and asks for the same build otherwise', () => {
-  const { ergo_weight, recoil_weight, price_weight, ...rest } = gunsmithRequestOf(FULL, TASK, true, 'stats');
-  assert.deepEqual([ergo_weight, recoil_weight, price_weight], [1, 1, 0.5]);
-  const cheapest = gunsmithRequestOf(FULL, TASK, true, 'cheapest');
-  assert.deepEqual({ ...cheapest, ergo_weight, recoil_weight, price_weight }, { ...rest, ergo_weight, recoil_weight, price_weight });
 });
 
 test('the Gunsmith request asks under the same acquisition settings as Optimize, Explore and the floor, and carries none of the Optimize controls', () => {

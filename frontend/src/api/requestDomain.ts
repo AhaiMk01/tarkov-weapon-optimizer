@@ -164,24 +164,16 @@ export function exploreRequestOf(s: RequestDomainState, x: ExploreExtras): Explo
   };
 }
 
-/** What a Gunsmith build is made for, once it meets the task. */
-export type GunsmithGoal = 'cheapest' | 'stats';
-
-const GUNSMITH_WEIGHTS: Record<GunsmithGoal, Pick<OptimizeExtras, 'ergoWeight' | 'recoilWeight' | 'priceWeight'>> = {
-  cheapest: { ergoWeight: 0, recoilWeight: 0, priceWeight: 1 },
-  stats: { ergoWeight: 1, recoilWeight: 1, priceWeight: 0.5 },
-};
-
 /**
  * The Gunsmith request for one task: the task's weapon, constraints and required parts, asked under the player's acquisition settings. The quest gives
- * nothing for a better gun, so the cheapest build that passes is the default. It is always Precise and carries none of the other controls of the
+ * nothing for a better gun, so it asks for the cheapest build that passes. It is always Precise and carries none of the other controls of the
  * Optimize tab (budget, filters, TrueErgo), which are not the task's. `allowRepeatedParts` is carried so every request of the app reads the one
  * setting; Precise ignores it.
  */
-export function gunsmithRequestOf(s: RequestDomainState, task: GunsmithTask, allowRepeatedParts: boolean, goal: GunsmithGoal = 'cheapest', timeLimitSec?: number): OptimizeRequest {
+export function gunsmithRequestOf(s: RequestDomainState, task: GunsmithTask, allowRepeatedParts: boolean, timeLimitSec?: number): OptimizeRequest {
   return {
     weapon_id: task.weapon_id,
-    ...objectiveOf({ ...GUNSMITH_WEIGHTS[goal], useTchebycheff: false }),
+    ...objectiveOf({ ergoWeight: 0, recoilWeight: 0, priceWeight: 1, useTchebycheff: false }),
     min_ergonomics: task.constraints.min_ergonomics,
     max_recoil_sum: task.constraints.max_recoil_sum,
     min_mag_capacity: task.constraints.min_mag_capacity,

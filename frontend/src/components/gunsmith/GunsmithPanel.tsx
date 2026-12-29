@@ -1,10 +1,9 @@
 import { useTranslation } from 'react-i18next'
-import { Alert, Card, Segmented, Select, Space, Tag, Typography, message, theme } from 'antd'
+import { Alert, Card, Select, Space, Tag, Typography, message, theme } from 'antd'
 import { CopyName } from '../common/CopyName'
 import { LevelConfig } from '../common/LevelConfig'
 import { searchMatcher } from '../common/searchMatch'
 import type { GunsmithTask } from '../../api/client'
-import type { GunsmithGoal } from '../../api/requestDomain'
 import type { TraderLevels } from '../../solver/types'
 
 const { Text, Title } = Typography
@@ -47,8 +46,6 @@ interface GunsmithPanelProps {
   tasksSaved: boolean
   onTaskChange: (id: string) => void
   selectedTask: GunsmithTask | undefined
-  goal: GunsmithGoal
-  onGoalChange: (v: GunsmithGoal) => void
   fleaAvailable: boolean
   onFleaChange: (v: boolean) => void
   barterAvailable: boolean
@@ -87,16 +84,6 @@ export function GunsmithPanel(props: GunsmithPanelProps) {
         <Space orientation="vertical" style={{ width: '100%' }}>
           <Select showSearch style={{ width: '100%' }} value={props.selectedTask?.id} onChange={props.onTaskChange} filterOption={(input, option) => searchMatcher(input)(option?.label)} options={props.gunsmithTasks.map(task => ({ value: task.id, label: `${task.task_name} - ${task.weapon_name}` }))} />
           {props.tasksSaved && <Alert type="warning" showIcon title={t('gunsmith.saved_list')} />}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-            <Text type="secondary" style={{ fontSize: 12 }}>{t('gunsmith.goal')}</Text>
-            <Segmented
-              size="small"
-              aria-label={t('gunsmith.goal')}
-              value={props.goal}
-              onChange={props.onGoalChange}
-              options={[{ label: t('gunsmith.goal_cheapest'), value: 'cheapest' }, { label: t('gunsmith.goal_stats'), value: 'stats' }]}
-            />
-          </div>
         </Space>
       </Card>
       {props.selectedTask && (

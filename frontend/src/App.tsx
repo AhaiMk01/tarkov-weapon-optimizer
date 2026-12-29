@@ -8,7 +8,7 @@ import { ThunderboltOutlined, BarChartOutlined, DisconnectOutlined, ToolOutlined
 import { getInfo, optimize, explore, getWeaponMods, getGunsmithTasks, computeMOAFloor, diagnose, clearDataCache } from './api/client'
 import type { Gun, OptimizeResponse, ModInfo, ModCompatibility, ModCategoryOption, GunsmithTask, GameMode, PrecisionRequest } from './api/client'
 import { exploreRequestOf, floorRequestKey, floorRequestOf, gunsmithRequestOf, optimizeRequestOf } from './api/requestDomain'
-import type { GunsmithGoal, RequestDomainState } from './api/requestDomain'
+import type { RequestDomainState } from './api/requestDomain'
 import { askedKeyOf } from './runs/askedKey'
 import { ResponsiveLayout } from './layouts/ResponsiveLayout'
 import { shoppingListLines } from './components/common/shoppingList'
@@ -335,7 +335,6 @@ function AppContent({
   const [gunsmithTasks, setGunsmithTasks] = useState<GunsmithTask[]>([])
   const [gunsmithTasksSaved, setGunsmithTasksSaved] = useState(false)
   const [selectedTaskId, setSelectedTaskId] = useState(stored.gunsmithTaskId)
-  const [gunsmithGoal, setGunsmithGoal] = useState<GunsmithGoal>(() => localStorage.getItem('gunsmithGoal') === 'stats' ? 'stats' : 'cheapest')
   const modsRequestSeq = useRef(0)
   const optimizeResultRef = useRef<HTMLDivElement>(null)
   const [changelogOpen, setChangelogOpen] = useState<boolean | null>(viewLoader.reopened === 'changelog' ? true : null)
@@ -398,7 +397,6 @@ function AppContent({
   useEffect(() => { localStorage.setItem('solverPrecision', solverPrecision) }, [solverPrecision])
   useEffect(() => { localStorage.setItem(ALLOW_REPEATED_PARTS_STORAGE_KEY, String(allowRepeatedParts)) }, [allowRepeatedParts])
   useEffect(() => { localStorage.setItem(TIME_LIMIT_STORAGE_KEY, String(timeLimitSec)) }, [timeLimitSec])
-  useEffect(() => { localStorage.setItem('gunsmithGoal', gunsmithGoal) }, [gunsmithGoal])
   useEffect(() => { localStorage.setItem('useExactMOAFloor', String(useExactMOAFloor)) }, [useExactMOAFloor])
   useEffect(() => { localStorage.setItem('useTrueErgo', String(useTrueErgo)); localStorage.removeItem('useEvoErgo') }, [useTrueErgo])
   useEffect(() => { localStorage.setItem('useTchebycheff', String(useTchebycheff)) }, [useTchebycheff])
@@ -754,15 +752,15 @@ function AppContent({
   }
 
   const gunsmithRequest = useMemo(
-    () => (selectedTask ? gunsmithRequestOf(domainState, selectedTask, allowRepeatedParts, gunsmithGoal, timeLimitSec) : null),
-    [domainState, selectedTask, allowRepeatedParts, gunsmithGoal, timeLimitSec],
+    () => (selectedTask ? gunsmithRequestOf(domainState, selectedTask, allowRepeatedParts, timeLimitSec) : null),
+    [domainState, selectedTask, allowRepeatedParts, timeLimitSec],
   )
   useEffect(() => { if (gunsmithRequest) runs.settingsAre('gunsmith', gunsmithRequest) }, [runs, gunsmithRequest])
   const gunsmithStale = gunsmithRun.result !== null && gunsmithRequest !== null && gunsmithRun.result.askedKey !== askedKeyOf(gunsmithRequest, gameMode, lang)
 
   const gunsmithWith = (state: RequestDomainState) => {
     if (!selectedTask) return
-    void runs.run('gunsmith', () => gunsmithRequestOf(state, selectedTask, allowRepeatedParts, gunsmithGoal, timeLimitSec), gameMode, () => i18n.language || 'en', selectedTask)
+    void runs.run('gunsmith', () => gunsmithRequestOf(state, selectedTask, allowRepeatedParts, timeLimitSec), gameMode, () => i18n.language || 'en', selectedTask)
   }
 
   const handleGunsmithOptimize = () => gunsmithWith(domainState)
@@ -1098,8 +1096,6 @@ function AppContent({
               tasksSaved={gunsmithTasksSaved}
               onTaskChange={handleTaskChange}
               selectedTask={selectedTask}
-              goal={gunsmithGoal}
-              onGoalChange={setGunsmithGoal}
               fleaAvailable={fleaAvailable}
               onFleaChange={setFleaAvailable}
               barterAvailable={barterAvailable}

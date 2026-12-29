@@ -82,7 +82,7 @@ const OPERATIONS: Record<string, (timeLimitSec?: number) => Promise<unknown>> = 
   'Optimize, Fast': sec => optimize(optimizeRequestOf(PLAYER, { ...OPTIMIZE, precision: 'fast', timeLimitSec: sec })),
   'Sweet Spot': sec => optimize(optimizeRequestOf(PLAYER, { ...OPTIMIZE, useTchebycheff: true, timeLimitSec: sec })),
   Explore: sec => explore(exploreRequestOf(PLAYER, { ...EXPLORE, timeLimitSec: sec })),
-  Gunsmith: sec => optimize(gunsmithRequestOf(PLAYER, TASK, false, 'cheapest', sec)),
+  Gunsmith: sec => optimize(gunsmithRequestOf(PLAYER, TASK, false, sec)),
 };
 
 for (const [name, start] of Object.entries(OPERATIONS)) {

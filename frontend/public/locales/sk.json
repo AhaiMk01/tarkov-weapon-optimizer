@@ -39,9 +39,6 @@
   },
   "gunsmith": {
     "select_task": "Vybrať úlohu",
-    "goal": "Priorita zostavy",
-    "goal_cheapest": "Najlacnejšia",
-    "goal_stats": "Lepšie vlastnosti",
     "saved_list": "Najnovšie úlohy sa nepodarilo načítať. Tento uložený zoznam môže byť zastaraný.",
     "optimize_btn": "Spustiť optimalizáciu",
     "constraints": "Obmedzenia",

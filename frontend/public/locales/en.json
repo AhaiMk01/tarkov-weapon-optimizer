@@ -39,9 +39,6 @@
   },
   "gunsmith": {
     "select_task": "Select Task",
-    "goal": "Build priority",
-    "goal_cheapest": "Cheapest",
-    "goal_stats": "Better stats",
     "saved_list": "Couldn't load the latest tasks. This saved list may be out of date.",
     "optimize_btn": "Start Optimization",
     "constraints": "Constraints",

@@ -20,8 +20,8 @@ const TASK = { weapon_id: 'm4', constraints: { min_ergonomics: 50 }, required_it
 const optimize = (state: Partial<RequestDomainState> = {}, extras: Partial<OptimizeExtras> = {}, mode: 'regular' | 'pve' = 'regular') =>
   askedKeyOf(optimizeRequestOf({ ...STATE, ...state }, { ...WEIGHTS, ...extras }), mode, 'en');
 const explore = (extras: Partial<ExploreExtras> = {}, state: Partial<RequestDomainState> = {}) => askedKeyOf(exploreRequestOf({ ...STATE, ...state }, { ...AXES, ...extras }), 'regular', 'en');
-const gunsmith = (state: Partial<RequestDomainState> = {}, goal: 'cheapest' | 'stats' = 'cheapest', repeated = false, limitSec = 60) =>
-  askedKeyOf(gunsmithRequestOf({ ...STATE, ...state }, TASK, repeated, goal, limitSec), 'regular', 'en');
+const gunsmith = (state: Partial<RequestDomainState> = {}, repeated = false, limitSec = 60) =>
+  askedKeyOf(gunsmithRequestOf({ ...STATE, ...state }, TASK, repeated, limitSec), 'regular', 'en');
 
 test('Optimize: weights, limits, locks, bans and buying settings each change the key', () => {
   const changed = [
@@ -41,9 +41,9 @@ test('Optimize: a change that was taken back, or that the request does not use, 
   assert.equal(optimize({}, { timeLimitSec: 120 }), optimize(), 'the time limit is not what was asked');
 });
 
-test('Gunsmith: the goal and the buying settings change the key; the settings of the other tabs do not', () => {
-  assert.equal(new Set([gunsmith(), gunsmith({}, 'stats'), gunsmith({ fleaAvailable: false }), gunsmith({ playerLevel: 5 })]).size, 4);
-  assert.equal(gunsmith({ minErgo: 90, useBudget: true, excludedModIds: ['z'] }, 'cheapest', true, 300), gunsmith());
+test('Gunsmith: the buying settings change the key; the settings of the other tabs do not', () => {
+  assert.equal(new Set([gunsmith(), gunsmith({ fleaAvailable: false }), gunsmith({ playerLevel: 5 })]).size, 3);
+  assert.equal(gunsmith({ minErgo: 90, useBudget: true, excludedModIds: ['z'] }, true, 300), gunsmith());
 });
 
 test('Explore: the trade-off, the resolution, its limit and the weapons change the key', () => {

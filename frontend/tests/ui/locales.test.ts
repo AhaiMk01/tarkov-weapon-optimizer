@@ -168,13 +168,13 @@ test('the default texts of every language are filled in (the badge, the sentence
   assert.match(locales.en['explore.running_progress'] as string, /\{\{launched\}\}.*\{\{scheduled\}\}/);
 });
 
-test('keys that the plain default view replaced are gone from every language (no stale strings)', () => {
+test('keys that no view uses any more are gone from every language (no stale strings)', () => {
   const removed = [
     'results.cancelled', 'toast.optimize_approximate', 'toast.optimize_feasible', 'toast.optimize_incomplete', 'toast.optimize_infeasible',
     'toast.gunsmith_infeasible', 'toast.explore_partial', 'explore.failed', 'explore.coverage', 'explore.coverage_details', 'explore.point_authority',
     'export.eftforge_unaffected', 'export.eftforge_disabled_no_weapon', 'export.eftforge_disabled_detached', 'export.eftforge_disabled_invalid_placement',
     'export.eftforge_disabled_repeated_slot', 'export.eftforge_disabled_repeated_item', 'export.eftforge_disabled_round_trip', 'moa_floor.withheld',
-    'ui.moa_provisional_short', 'toast.load_failed',
+    'ui.moa_provisional_short', 'toast.load_failed', 'gunsmith.goal', 'gunsmith.goal_cheapest', 'gunsmith.goal_stats',
   ];
   for (const lang of EXPECTED) assert.deepEqual(removed.filter(k => k in locales[lang]), [], lang);
 });
