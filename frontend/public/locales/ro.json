@@ -98,6 +98,15 @@
     "notice_partial": "Unele puncte nu au putut fi calculate la timp.",
     "notice_infeasible": "Niciun build nu respectă aceste constrângeri.",
     "status": "Stare",
+    "inherited_limits": "Limitele din fila Optimizare se aplică și aici:",
+    "locked_parts": "Piese blocate: {{count}}",
+    "banned_parts": "Piese interzise: {{count}}",
+    "required_types": "Tipuri de piese cerute: {{count}}",
+    "banned_types": "Tipuri de piese interzise: {{count}}",
+    "limit_overridden": "Nu se folosește cât timp este activă această limită din fila Optimizare: {{limit}}",
+    "recover_hint": "Elimină o limită sau deschide accesul la piață și comercianți, apoi pornește din nou analiza.",
+    "remove_limit": "Elimină {{limit}}",
+    "open_in_optimize": "Deschide în Optimizare",
     "settings_changed": "Setările s-au schimbat — rulează din nou analiza pentru actualizare"
   },
   "optimize": {
@@ -457,7 +466,8 @@
     "zoom_variable": "Variabilă",
     "mod_blocked": "Incompatibilă cu o piesă cerută",
     "mods_blocked_count": "{{count}} excluse",
-    "mod_group_other": "Altele"
+    "mod_group_other": "Altele",
+    "change_weapon": "Schimbă"
   },
   "reasons": {
     "approximateModelInfeasible": "Modul Rapid nu a găsit niciun build. Încearcă Precis.",

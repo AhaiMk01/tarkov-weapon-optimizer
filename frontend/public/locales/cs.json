@@ -98,6 +98,15 @@
     "notice_partial": "Některé body se nepodařilo spočítat včas.",
     "notice_infeasible": "Tato omezení nesplňuje žádná sestava.",
     "status": "Stav",
+    "inherited_limits": "Platí zde i limity ze záložky Optimalizace:",
+    "locked_parts": "Zamčené díly: {{count}}",
+    "banned_parts": "Zakázané díly: {{count}}",
+    "required_types": "Vyžadované typy dílů: {{count}}",
+    "banned_types": "Zakázané typy dílů: {{count}}",
+    "limit_overridden": "Nepoužije se, dokud platí tento limit ze záložky Optimalizace: {{limit}}",
+    "recover_hint": "Zrušte některý limit nebo zpřístupněte trh a obchodníky a spusťte analýzu znovu.",
+    "remove_limit": "Zrušit {{limit}}",
+    "open_in_optimize": "Otevřít v Optimalizaci",
     "settings_changed": "Nastavení se změnilo — pro aktualizaci spusťte analýzu znovu"
   },
   "optimize": {
@@ -457,7 +466,8 @@
     "zoom_variable": "Proměnné",
     "mod_blocked": "Nekompatibilní s dílem, který vyžadujete",
     "mods_blocked_count": "Vyloučeno {{count}}",
-    "mod_group_other": "Ostatní"
+    "mod_group_other": "Ostatní",
+    "change_weapon": "Změnit"
   },
   "reasons": {
     "approximateModelInfeasible": "Režim Rychlé nenašel žádnou sestavu. Zkuste Přesné.",

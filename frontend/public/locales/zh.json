@@ -98,6 +98,15 @@
     "notice_partial": "部分点未能在限时内计算出来。",
     "notice_infeasible": "没有配装满足这些限制。",
     "status": "状态",
+    "inherited_limits": "改枪优化页的限制在这里同样生效：",
+    "locked_parts": "锁定的配件：{{count}}",
+    "banned_parts": "禁用的配件：{{count}}",
+    "required_types": "必选的配件类型：{{count}}",
+    "banned_types": "禁用的配件类型：{{count}}",
+    "limit_overridden": "改枪优化页的这项限制生效时，此处不起作用：{{limit}}",
+    "recover_hint": "请移除某项限制，或放开市场与商人，然后重新分析。",
+    "remove_limit": "移除 {{limit}}",
+    "open_in_optimize": "在改枪优化中打开",
     "settings_changed": "设置已更改，重新求解即可更新"
   },
   "optimize": {
@@ -457,7 +466,8 @@
     "zoom_variable": "可变倍",
     "mod_blocked": "与已必选的配件冲突",
     "mods_blocked_count": "已排除 {{count}}",
-    "mod_group_other": "其他"
+    "mod_group_other": "其他",
+    "change_weapon": "更换"
   },
   "reasons": {
     "approximateModelInfeasible": "快速模式没有找到配装，可以试试精确模式。",

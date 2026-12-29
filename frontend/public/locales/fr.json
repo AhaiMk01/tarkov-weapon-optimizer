@@ -98,6 +98,15 @@
     "notice_partial": "Certains points n’ont pas pu être calculés à temps.",
     "notice_infeasible": "Aucun build ne respecte ces contraintes.",
     "status": "Statut",
+    "inherited_limits": "Les limites de l’onglet Optimiser s’appliquent aussi ici :",
+    "locked_parts": "Pièces verrouillées : {{count}}",
+    "banned_parts": "Pièces bannies : {{count}}",
+    "required_types": "Types de pièces exigés : {{count}}",
+    "banned_types": "Types de pièces bannis : {{count}}",
+    "limit_overridden": "Non utilisé tant que cette limite de l’onglet Optimiser est active : {{limit}}",
+    "recover_hint": "Retirez une limite ou ouvrez l’accès au marché et aux marchands, puis relancez l’analyse.",
+    "remove_limit": "Retirer {{limit}}",
+    "open_in_optimize": "Ouvrir dans Optimiser",
     "settings_changed": "Réglages modifiés — relancez l’analyse pour mettre à jour"
   },
   "optimize": {
@@ -457,7 +466,8 @@
     "zoom_variable": "Variable",
     "mod_blocked": "Incompatible avec une pièce exigée",
     "mods_blocked_count": "{{count}} exclues",
-    "mod_group_other": "Autres"
+    "mod_group_other": "Autres",
+    "change_weapon": "Changer"
   },
   "reasons": {
     "approximateModelInfeasible": "Le mode Rapide n’a trouvé aucun build. Essayez le mode Précis.",

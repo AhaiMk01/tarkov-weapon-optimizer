@@ -98,6 +98,15 @@
     "notice_partial": "Alcuni punti non è stato possibile calcolarli in tempo.",
     "notice_infeasible": "Nessuna build rispetta questi vincoli.",
     "status": "Stato",
+    "inherited_limits": "I limiti della scheda Ottimizza valgono anche qui:",
+    "locked_parts": "Parti bloccate: {{count}}",
+    "banned_parts": "Parti vietate: {{count}}",
+    "required_types": "Tipi di parte richiesti: {{count}}",
+    "banned_types": "Tipi di parte vietati: {{count}}",
+    "limit_overridden": "Non usato finché è attivo questo limite della scheda Ottimizza: {{limit}}",
+    "recover_hint": "Rimuovi un limite o apri l’accesso al mercato e ai commercianti, poi riavvia l’analisi.",
+    "remove_limit": "Rimuovi {{limit}}",
+    "open_in_optimize": "Apri in Ottimizza",
     "settings_changed": "Impostazioni cambiate — riavvia l’analisi per aggiornare"
   },
   "optimize": {
@@ -457,7 +466,8 @@
     "zoom_variable": "Variabile",
     "mod_blocked": "Incompatibile con una parte richiesta",
     "mods_blocked_count": "{{count}} escluse",
-    "mod_group_other": "Altro"
+    "mod_group_other": "Altro",
+    "change_weapon": "Cambia"
   },
   "reasons": {
     "approximateModelInfeasible": "La modalità Veloce non ha trovato alcuna build. Prova la modalità Preciso.",

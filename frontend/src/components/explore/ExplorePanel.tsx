@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
-import { Card, InputNumber, Select, Segmented, Slider, Typography } from 'antd'
+import { Card, InputNumber, Select, Segmented, Slider, Space, Tag, Typography } from 'antd'
+import { CloseOutlined } from '@ant-design/icons'
 import { WeaponSelector } from '../common/WeaponSelector'
 import { ModFilter } from '../common/ModFilter'
 import { LevelConfig } from '../common/LevelConfig'
@@ -8,6 +9,9 @@ import type { TimeLimitSec } from '../common/advancedDefaults'
 import type { Gun, ModInfo, ModCompatibility, ModCategoryOption, PrecisionRequest } from '../../api/client'
 import type { TraderLevels } from '../../solver/types'
 import { FocusTooltip } from '../common/FocusTooltip'
+import { HelpTip } from '../common/HelpTip'
+import { inheritedLimitsOf, overridingLimitOf } from './exploreLimits'
+import type { InheritedLimitId, SharedRequest } from './exploreLimits'
 
 /**
  * explorePareto clamps with Math.max(steps, 10), so anything lower is ignored.
@@ -36,6 +40,9 @@ interface ExplorePanelProps {
   exploreTradeoff: 'price' | 'recoil' | 'ergo'
   /** TrueErgo is on: the two ergonomics curves sweep TED. */
   useTrueErgo: boolean
+  onUseTrueErgoChange: (v: boolean) => void
+  sharedRequest: SharedRequest
+  onClearLimit: (id: InheritedLimitId) => void
   exploreSteps: number
   onExploreStepsChange: (v: number) => void
   onExploreTradeoffChange: (v: 'price' | 'recoil' | 'ergo') => void
@@ -81,6 +88,8 @@ interface ExplorePanelProps {
 
 export function ExplorePanel(props: ExplorePanelProps) {
   const { t } = useTranslation()
+  const inheritedLimits = inheritedLimitsOf(props.sharedRequest, t)
+  const overridingLimit = props.useExploreBudget ? overridingLimitOf(props.exploreTradeoff, props.sharedRequest, t) : null
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <WeaponSelector
@@ -94,11 +103,48 @@ export function ExplorePanel(props: ExplorePanelProps) {
       />
       <Card size="small" title={<span style={{ userSelect: 'none' }}>{t('explore.tradeoff_strategy')}</span>}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          {inheritedLimits.length > 0 && (
+            <div role="group" aria-label={t('explore.inherited_limits')} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>{t('explore.inherited_limits')}</Typography.Text>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                {inheritedLimits.map(({ id, label }) => (
+                  <Tag
+                    key={id}
+                    color="warning"
+                    closable
+                    closeIcon={
+                      <button
+                        type="button"
+                        aria-label={t('ui.remove_tag', { name: label })}
+                        style={{ padding: 0, border: 0, background: 'none', color: 'inherit', font: 'inherit', lineHeight: 'inherit', cursor: 'pointer' }}
+                      >
+                        <CloseOutlined />
+                      </button>
+                    }
+                    onClose={e => {
+                      e.preventDefault()
+                      props.onClearLimit(id)
+                    }}
+                    style={{ margin: 0, whiteSpace: 'normal' }}
+                  >
+                    {label}
+                  </Tag>
+                ))}
+              </div>
+            </div>
+          )}
           <Select aria-label={t('explore.tradeoff_strategy')} style={{ width: '100%' }} value={props.exploreTradeoff} onChange={props.onExploreTradeoffChange} options={[
             { value: 'price', label: props.useTrueErgo ? t('ui.tradeoff_ted_vs_recoil') : t('ui.tradeoff_ergo_vs_recoil') },
             { value: 'recoil', label: props.useTrueErgo ? t('ui.tradeoff_ted_vs_price') : t('ui.tradeoff_ergo_vs_price') },
             { value: 'ergo', label: t('ui.tradeoff_recoil_vs_price') },
           ]} />
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Space size={4}>
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>{t('optimize.true_ergo')}</Typography.Text>
+              <HelpTip title={t('optimize.true_ergo_tooltip')} />
+            </Space>
+            <Segmented size="small" aria-label={t('optimize.true_ergo')} value={props.useTrueErgo ? 'on' : 'off'} onChange={v => props.onUseTrueErgoChange(v === 'on')} options={[{ label: t('ui.on'), value: 'on' }, { label: t('ui.off'), value: 'off' }]} />
+          </div>
           {props.useTrueErgo && props.exploreTradeoff !== 'ergo' && (
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>{t('explore.ted_axis_hint')}</Typography.Text>
           )}
@@ -144,6 +190,9 @@ export function ExplorePanel(props: ExplorePanelProps) {
                      prefix={props.exploreTradeoff === 'price' ? '₽' : undefined}
                    />
                 </div>
+             )}
+             {overridingLimit !== null && (
+               <Typography.Text type="warning" style={{ fontSize: 12 }}>{t('explore.limit_overridden', { limit: overridingLimit })}</Typography.Text>
              )}
           </div>
         </div>

@@ -98,6 +98,15 @@
     "notice_partial": "일부 지점은 제한 시간 안에 계산하지 못했습니다.",
     "notice_infeasible": "이 제약을 만족하는 빌드가 없습니다.",
     "status": "상태",
+    "inherited_limits": "최적화 탭의 제한이 여기에도 적용됩니다:",
+    "locked_parts": "잠근 부품: {{count}}",
+    "banned_parts": "금지한 부품: {{count}}",
+    "required_types": "필수 부품 종류: {{count}}",
+    "banned_types": "금지한 부품 종류: {{count}}",
+    "limit_overridden": "최적화 탭의 이 제한이 켜져 있는 동안에는 사용되지 않습니다: {{limit}}",
+    "recover_hint": "제한을 해제하거나 시장 및 상인 이용 범위를 넓힌 다음 다시 분석하세요.",
+    "remove_limit": "{{limit}} 해제",
+    "open_in_optimize": "최적화에서 열기",
     "settings_changed": "설정이 바뀌었습니다 — 다시 분석하면 갱신됩니다"
   },
   "optimize": {
@@ -457,7 +466,8 @@
     "zoom_variable": "가변",
     "mod_blocked": "필수로 지정한 부품과 호환되지 않습니다",
     "mods_blocked_count": "{{count}}개 제외됨",
-    "mod_group_other": "기타"
+    "mod_group_other": "기타",
+    "change_weapon": "변경"
   },
   "reasons": {
     "approximateModelInfeasible": "빠른 모드에서는 빌드를 찾지 못했습니다. 정밀 모드를 시도해 보세요.",

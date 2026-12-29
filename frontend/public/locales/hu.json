@@ -98,6 +98,15 @@
     "notice_partial": "Néhány pontot nem sikerült időben kiszámolni.",
     "notice_infeasible": "Egy build sem felel meg ezeknek a korlátozásoknak.",
     "status": "Állapot",
+    "inherited_limits": "Az Optimalizálás fül korlátai itt is érvényesek:",
+    "locked_parts": "Zárolt alkatrészek: {{count}}",
+    "banned_parts": "Tiltott alkatrészek: {{count}}",
+    "required_types": "Kötelező alkatrésztípusok: {{count}}",
+    "banned_types": "Tiltott alkatrésztípusok: {{count}}",
+    "limit_overridden": "Nem érvényes, amíg az Optimalizálás fül e korlátja aktív: {{limit}}",
+    "recover_hint": "Törölj egy korlátot, vagy tedd elérhetővé a piacot és a kereskedőket, majd futtasd újra az elemzést.",
+    "remove_limit": "Törlés: {{limit}}",
+    "open_in_optimize": "Megnyitás az Optimalizálásban",
     "settings_changed": "A beállítások megváltoztak — a frissítéshez futtasd újra az elemzést"
   },
   "optimize": {
@@ -457,7 +466,8 @@
     "zoom_variable": "Változó",
     "mod_blocked": "Nem kompatibilis egy kötelező alkatrésszel",
     "mods_blocked_count": "{{count}} kizárva",
-    "mod_group_other": "Egyéb"
+    "mod_group_other": "Egyéb",
+    "change_weapon": "Csere"
   },
   "reasons": {
     "approximateModelInfeasible": "A Gyors mód nem talált buildet. Próbáld a Pontos módot.",

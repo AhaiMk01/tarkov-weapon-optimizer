@@ -98,6 +98,15 @@
     "notice_partial": "一部のポイントは時間内に計算できませんでした。",
     "notice_infeasible": "これらの制約を満たす構成はありません。",
     "status": "状態",
+    "inherited_limits": "「最適化」タブの制限はここでも有効です：",
+    "locked_parts": "ロックしたパーツ：{{count}}",
+    "banned_parts": "禁止したパーツ：{{count}}",
+    "required_types": "必須のパーツ種類：{{count}}",
+    "banned_types": "禁止したパーツ種類：{{count}}",
+    "limit_overridden": "「最適化」タブの次の制限が有効な間は使われません：{{limit}}",
+    "recover_hint": "制限を外すか、マーケットとトレーダーの利用範囲を広げてから、もう一度分析してください。",
+    "remove_limit": "{{limit}} を外す",
+    "open_in_optimize": "「最適化」で開く",
     "settings_changed": "設定が変わりました。もう一度分析すると更新されます"
   },
   "optimize": {
@@ -457,7 +466,8 @@
     "zoom_variable": "可変",
     "mod_blocked": "必須にしたパーツと競合します",
     "mods_blocked_count": "{{count}} 個を除外",
-    "mod_group_other": "その他"
+    "mod_group_other": "その他",
+    "change_weapon": "変更"
   },
   "reasons": {
     "approximateModelInfeasible": "高速モードでは構成が見つかりませんでした。精密モードをお試しください。",

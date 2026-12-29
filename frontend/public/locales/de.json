@@ -98,6 +98,15 @@
     "notice_partial": "Einige Punkte konnten nicht rechtzeitig berechnet werden.",
     "notice_infeasible": "Kein Build erfüllt diese Einschränkungen.",
     "status": "Status",
+    "inherited_limits": "Limits aus dem Tab „Optimieren“ gelten auch hier:",
+    "locked_parts": "Gesperrte Teile: {{count}}",
+    "banned_parts": "Verbannte Teile: {{count}}",
+    "required_types": "Erforderliche Teiletypen: {{count}}",
+    "banned_types": "Verbannte Teiletypen: {{count}}",
+    "limit_overridden": "Wird nicht verwendet, solange dieses Limit aus dem Tab „Optimieren“ aktiv ist: {{limit}}",
+    "recover_hint": "Entferne ein Limit oder gib Markt und Händler frei und starte die Analyse erneut.",
+    "remove_limit": "{{limit}} entfernen",
+    "open_in_optimize": "In „Optimieren“ öffnen",
     "settings_changed": "Einstellungen geändert — zum Aktualisieren die Analyse neu starten"
   },
   "optimize": {
@@ -457,7 +466,8 @@
     "zoom_variable": "Variabel",
     "mod_blocked": "Nicht kompatibel mit einem erzwungenen Teil",
     "mods_blocked_count": "{{count}} ausgeschlossen",
-    "mod_group_other": "Sonstiges"
+    "mod_group_other": "Sonstiges",
+    "change_weapon": "Ändern"
   },
   "reasons": {
     "approximateModelInfeasible": "Der Modus Schnell hat keinen Build gefunden. Versuche den Modus Präzise.",

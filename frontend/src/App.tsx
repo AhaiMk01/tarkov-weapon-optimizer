@@ -1,6 +1,7 @@
 declare const __APP_VERSION__: string;
 
 import { Fragment, lazy, Suspense, useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback, useSyncExternalStore, type CSSProperties } from 'react'
+import { flushSync } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { ConfigProvider, Layout, Select, Segmented, Spin, message, App as AntApp, theme, Typography, Tag, Space, Grid, Dropdown, Button, Tooltip } from 'antd'
 import { ThunderboltOutlined, BarChartOutlined, DisconnectOutlined, ToolOutlined, MoonOutlined, MenuOutlined, BlockOutlined, GithubOutlined, CloudOutlined, HistoryOutlined, ReloadOutlined, BulbOutlined } from '@ant-design/icons'
@@ -25,6 +26,8 @@ import { createRunLifecycle } from './runs/runLifecycle'
 import { OptimizePanel } from './components/optimize/OptimizePanel'
 import { OptimizeResult } from './components/optimize/OptimizeResult'
 import type { ControlPatch } from './components/optimize/relaxation'
+import { withoutCurveProof } from './components/explore/exploreBuild'
+import type { RecoveryId, SharedRequest } from './components/explore/exploreLimits'
 import { ExplorePanel } from './components/explore/ExplorePanel'
 import { GunsmithPanel } from './components/gunsmith/GunsmithPanel'
 import { GunsmithResult } from './components/gunsmith/GunsmithResult'
@@ -331,6 +334,7 @@ function AppContent({
   const [selectedTaskId, setSelectedTaskId] = useState(stored.gunsmithTaskId)
   const [gunsmithGoal, setGunsmithGoal] = useState<GunsmithGoal>(() => localStorage.getItem('gunsmithGoal') === 'stats' ? 'stats' : 'cheapest')
   const modsRequestSeq = useRef(0)
+  const optimizeResultRef = useRef<HTMLDivElement>(null)
   const [changelogOpen, setChangelogOpen] = useState<boolean | null>(null)
   const [methodologyOpen, setMethodologyOpen] = useState<boolean | null>(null)
   const [refreshing, setRefreshing] = useState(false)
@@ -617,10 +621,8 @@ function AppContent({
   const selectedTask = gunsmithTasks.find(task => task.id === selectedTaskId)
 
   const askedMaxMOA = useMOA ? effectiveMaxMOA : null
-  useEffect(
-    () => runs.settingsAre('optimize', { ...floorRequest, max_moa: askedMaxMOA ?? undefined }),
-    [runs, floorRequest, askedMaxMOA],
-  )
+  const sharedRequest = useMemo<SharedRequest>(() => ({ ...floorRequest, max_moa: askedMaxMOA ?? undefined }), [floorRequest, askedMaxMOA])
+  useEffect(() => runs.settingsAre('optimize', sharedRequest), [runs, sharedRequest])
 
   const optimizeRequestFor = (state: RequestDomainState, maxMoa: number | null) => optimizeRequestOf(state, {
     ergoWeight,
@@ -724,6 +726,30 @@ function AppContent({
     })
   }
 
+  const recoverSetters: Record<RecoveryId, () => void> = {
+    max_price: () => setUseBudget(false),
+    min_ergonomics: () => setMinErgo(0),
+    min_mag_capacity: () => { setUseMinMag(false); setMinMagCapacity(0) },
+    max_moa: () => setUseMOA(false),
+    prevent_overswing: () => setPreventOverswing(false),
+    include_items: () => setIncludedModIds([]),
+    include_categories: () => setIncludedCategories([]),
+    exclude_items: () => setExcludedModIds([]),
+    exclude_categories: () => setExcludedCategories([]),
+    axis_limit: () => setUseExploreBudget(false),
+    flea_available: () => setFleaAvailable(true),
+    barter_available: () => setBarterAvailable(true),
+  }
+
+  const handleOpenInOptimize = (build: OptimizeResponse, weaponId: string) => {
+    const otherWeapon = weaponId !== '' && weaponId !== selectedGunId
+    if (otherWeapon) handleGunChange(weaponId)
+    const shownFor = otherWeapon ? optimizeRequestFor({ ...domainState, weaponId, useMinMag: false }, null) : optimizeRequestFor(domainState, askedMaxMOA)
+    runs.showOptimizeBuild(withoutCurveProof(build), exploreStale ? exploreRun.askedKey : askedKeyOf(shownFor, gameMode, lang))
+    flushSync(() => openTab('optimize'))
+    optimizeResultRef.current?.scrollIntoView({ block: 'start' })
+  }
+
   const gunsmithRequest = useMemo(
     () => (selectedTask ? gunsmithRequestOf(domainState, selectedTask, allowRepeatedParts, gunsmithGoal, timeLimitSec) : null),
     [domainState, selectedTask, allowRepeatedParts, gunsmithGoal, timeLimitSec],
@@ -804,20 +830,24 @@ function AppContent({
     return `${t('results.optimization_status')}: ${t(authority.titleKey)}${caveats.length > 0 ? ` (${caveats.join(', ')})` : ''}`
   }
 
+  const copyWeaponBuild = (build: OptimizeResponse, weaponName: string | undefined) => {
+    const stats = build.final_stats
+    if (!stats) return
+    copyToClipboard([
+      `${weaponName} - ${t('ui.build_manifest')}`,
+      authorityLine(build),
+      '',
+      `${t('sidebar.ergonomics')}: ${stats.ergonomics.toFixed(1)} | ${t('ui.vert_recoil')}: ${stats.recoil_vertical.toFixed(1)} | ${t('ui.horiz_recoil')}: ${stats.recoil_horizontal.toFixed(1)} | ${t('ui.weight_label')}: ${stats.total_weight.toFixed(2)}kg | ${t('ui.total_cost')}: ~ ₽${stats.total_price.toLocaleString()}`,
+      '',
+      `${t('ui.table_items')}:`,
+      ...shoppingListLines(build, shoppingLabels),
+    ].join('\n'))
+  }
+
   const copyBuild = () => {
     const answer = optimizeRun.result?.response
     const result = answer && authorityOf(answer).hasBuild ? answer : lastBuild
-    if (!result || !result.final_stats) return
-    const lines = [
-      `${selectedGun?.name} - ${t('ui.build_manifest')}`,
-      authorityLine(result),
-      '',
-      `${t('sidebar.ergonomics')}: ${result.final_stats.ergonomics.toFixed(1)} | ${t('ui.vert_recoil')}: ${result.final_stats.recoil_vertical.toFixed(1)} | ${t('ui.horiz_recoil')}: ${result.final_stats.recoil_horizontal.toFixed(1)} | ${t('ui.weight_label')}: ${result.final_stats.total_weight.toFixed(2)}kg | ${t('ui.total_cost')}: ~ ₽${result.final_stats.total_price.toLocaleString()}`,
-      '',
-      `${t('ui.table_items')}:`,
-      ...shoppingListLines(result, shoppingLabels)
-    ]
-    copyToClipboard(lines.join('\n'))
+    if (result) copyWeaponBuild(result, selectedGun?.name)
   }
 
   const copyGunsmithBuild = () => {
@@ -945,6 +975,7 @@ function AppContent({
             />
           }
           right={
+            <div ref={optimizeResultRef}>
             <OptimizeResult
               run={optimizeRun}
               lastBuild={lastBuild}
@@ -970,6 +1001,7 @@ function AppContent({
               onToggleExclude={toggleExclude}
               showTed={useTrueErgo}
             />
+            </div>
           }
         />
       ),
@@ -994,6 +1026,9 @@ function AppContent({
               onGunIdsChange={handleExploreWeaponIdsChange}
               exploreTradeoff={exploreTradeoff}
               useTrueErgo={useTrueErgo}
+              onUseTrueErgoChange={setUseTrueErgo}
+              sharedRequest={sharedRequest}
+              onClearLimit={id => recoverSetters[id]()}
               onExploreTradeoffChange={setExploreTradeoff}
               exploreSteps={exploreSteps}
               onExploreStepsChange={setExploreSteps}
@@ -1012,6 +1047,11 @@ function AppContent({
                 cancellingExplore={exploreCtl.cancelling}
                 disabled={exploreWeaponIds.length === 0}
                 weaponId={exploreWeaponIds[0]}
+                sharedRequest={sharedRequest}
+                axisLimit={useExploreBudget ? { tradeoff: exploreTradeoff, value: exploreBudgetValue } : null}
+                onRecover={id => recoverSetters[id]()}
+                onCopyBuild={copyWeaponBuild}
+                onOpenInOptimize={handleOpenInOptimize}
                 treeView={treeView}
                 onTreeViewChange={setTreeView}
               />

@@ -98,6 +98,15 @@
     "notice_partial": "Niektoré body sa nepodarilo vypočítať včas.",
     "notice_infeasible": "Tieto obmedzenia nespĺňa žiadna zostava.",
     "status": "Stav",
+    "inherited_limits": "Platia tu aj limity z karty Optimalizácia:",
+    "locked_parts": "Zamknuté diely: {{count}}",
+    "banned_parts": "Zakázané diely: {{count}}",
+    "required_types": "Vyžadované typy dielov: {{count}}",
+    "banned_types": "Zakázané typy dielov: {{count}}",
+    "limit_overridden": "Nepoužije sa, kým platí tento limit z karty Optimalizácia: {{limit}}",
+    "recover_hint": "Zrušte niektorý limit alebo sprístupnite trh a obchodníkov a spustite analýzu znova.",
+    "remove_limit": "Zrušiť {{limit}}",
+    "open_in_optimize": "Otvoriť v Optimalizácii",
     "settings_changed": "Nastavenia sa zmenili — na aktualizáciu spustite analýzu znova"
   },
   "optimize": {
@@ -457,7 +466,8 @@
     "zoom_variable": "Premenlivé",
     "mod_blocked": "Nekompatibilné s dielom, ktorý vyžadujete",
     "mods_blocked_count": "Vylúčené {{count}}",
-    "mod_group_other": "Ostatné"
+    "mod_group_other": "Ostatné",
+    "change_weapon": "Zmeniť"
   },
   "reasons": {
     "approximateModelInfeasible": "Režim Rýchle nenašiel žiadnu zostavu. Skúste Presné.",
