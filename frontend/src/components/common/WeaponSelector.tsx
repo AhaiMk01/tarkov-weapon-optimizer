@@ -60,20 +60,22 @@ function SelectedRow({ gun, onOpen }: { gun: Gun; onOpen: () => void }) {
       }}
     >
       {gun.image && (
-        <img
-          src={gun.image}
-          alt=""
-          style={{
-            width: '100%',
-            height: 76,
-            objectFit: 'contain',
-            marginBottom: 6,
-            filter: hover ? 'brightness(1.1)' : undefined,
-            transition: 'filter 0.2s',
-            userSelect: 'none',
-            pointerEvents: 'none',
-          }}
-        />
+        <div className="media-stage" style={{ alignSelf: 'stretch', height: 76, marginBottom: 6 }}>
+          <img
+            src={gun.image}
+            alt=""
+            style={{
+              display: 'block',
+              width: '100%',
+              height: '100%',
+              objectFit: 'contain',
+              filter: hover ? 'brightness(1.1)' : undefined,
+              transition: 'filter 0.2s',
+              userSelect: 'none',
+              pointerEvents: 'none',
+            }}
+          />
+        </div>
       )}
       <div style={{ fontSize: 13, lineHeight: 1.3, width: '100%' }} title={gun.name}>
         {gun.name}

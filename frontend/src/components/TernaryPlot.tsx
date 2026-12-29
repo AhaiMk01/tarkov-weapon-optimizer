@@ -134,7 +134,7 @@ export function TernaryPlot({ ergoWeight, recoilWeight, priceWeight, onChange }:
         />
         <g>{gridLines}</g>
         <g style={{ fontSize: 12, fontWeight: 600 }}>
-          <text x={topX} y={topY - 22} textAnchor="middle" fill={token.colorPrimary} style={{ fontSize: 11, opacity: 0.85 }}>
+          <text x={topX} y={topY - 22} textAnchor="middle" fill={token.colorPrimary} style={{ fontSize: 11 }}>
             {pctErgo}%
           </text>
           <text x={topX} y={topY - 6} textAnchor="middle" fill={token.colorPrimary}>
@@ -143,13 +143,13 @@ export function TernaryPlot({ ergoWeight, recoilWeight, priceWeight, onChange }:
           <text x={rightX} y={rightY + 16} textAnchor="middle" fill={token.colorSuccess}>
             {t('item.recoil')}
           </text>
-          <text x={rightX} y={rightY + 29} textAnchor="middle" fill={token.colorSuccess} style={{ fontSize: 10, opacity: 0.7 }}>
+          <text x={rightX} y={rightY + 29} textAnchor="middle" fill={token.colorSuccess} style={{ fontSize: 10 }}>
             {pctRecoil}%
           </text>
           <text x={leftX} y={leftY + 16} textAnchor="middle" fill={token.colorWarning}>
             {t('sidebar.price')}
           </text>
-          <text x={leftX} y={leftY + 29} textAnchor="middle" fill={token.colorWarning} style={{ fontSize: 10, opacity: 0.7 }}>
+          <text x={leftX} y={leftY + 29} textAnchor="middle" fill={token.colorWarning} style={{ fontSize: 10 }}>
             {pctPrice}%
           </text>
         </g>

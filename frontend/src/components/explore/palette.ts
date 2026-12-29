@@ -1,4 +1,5 @@
 import { hcl, rgb } from 'd3-color'
+import { onColor } from '../../theme/contrast'
 
 /**
  * Categorical colours for Explore's per-weapon series.
@@ -28,11 +29,14 @@ export interface PaletteTokens {
   colorInfo: string
   colorSuccess: string
   colorError: string
+  colorBgContainer: string
 }
 
 /** Chroma that stays inside sRGB across the whole hue circle at these lightnesses;
  *  higher values clip, and clipped colours collapse toward each other. */
 const GENERATED_CHROMA = 42
+
+const onDarkPanel = (token: PaletteTokens) => onColor(token.colorBgContainer) === '#ffffff'
 
 function curatedColors(token: PaletteTokens): string[] {
   return [
@@ -41,13 +45,14 @@ function curatedColors(token: PaletteTokens): string[] {
     token.colorSuccess,
     token.colorError,
     '#a855f7',
-    '#06b6d4',
+    onDarkPanel(token) ? '#06b6d4' : '#0e7490',
   ]
 }
 
 /** Candidate grid. Lightness range stays clear of the axis/background extremes so
  *  every entry remains legible as a 6px dot on the chart. */
-const CANDIDATE_LIGHTNESS = [78, 70, 62, 54, 46]
+const LIGHTNESS_ON_DARK = [78, 70, 62, 54, 46]
+const LIGHTNESS_ON_LIGHT = [54, 46, 38, 30, 22]
 const CANDIDATE_HUE_STEP = 5
 
 interface Lab {
@@ -86,12 +91,13 @@ function buildPalette(token: PaletteTokens, count: number): string[] {
   const out = curated.slice(0, Math.min(count, curated.length))
   if (count <= curated.length) return out
 
+  const candidateLightness = onDarkPanel(token) ? LIGHTNESS_ON_DARK : LIGHTNESS_ON_LIGHT
   const used = curated.map(toLab).filter((c): c is Lab => c != null)
 
   while (out.length < count) {
     let best: { color: string; lab: Lab; score: number } | null = null
     for (let hue = 0; hue < 360; hue += CANDIDATE_HUE_STEP) {
-      for (const lightness of CANDIDATE_LIGHTNESS) {
+      for (const lightness of candidateLightness) {
         if (!inGamut(hue, GENERATED_CHROMA, lightness)) continue
         const color = hcl(hue, GENERATED_CHROMA, lightness)
         const lab = toLab(color.formatHex())

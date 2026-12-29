@@ -45,12 +45,14 @@ export function BuildSummary({ ergonomics, recoilVertical, recoilHorizontal, wei
       <div style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', gap: isMobile ? 12 : 20, alignItems: isMobile ? 'stretch' : 'flex-start' }}>
         {weaponImage && (
           <div
+            className="media-stage"
             style={{
+              boxSizing: 'border-box',
               flexShrink: 0,
               width: isMobile ? '100%' : IMAGE_BOX.width,
               height: isMobile ? 140 : IMAGE_BOX.height,
               borderRadius: token.borderRadius,
-              background: token.colorFillQuaternary,
+              background: `var(--stage-bg, ${token.colorFillQuaternary})`,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',

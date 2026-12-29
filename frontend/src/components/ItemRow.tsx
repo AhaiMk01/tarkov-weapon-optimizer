@@ -384,7 +384,7 @@ export function ItemRow({ item, hidePrice = false, compactMode = false, fromPres
   }
 
   return (
-    <div style={{ border: `1px ${fromPreset ? 'dashed' : 'solid'} ${token.colorBorderSecondary}`, borderRadius: 8, padding: '8px 12px', background: fromPreset ? token.colorFillAlter : token.colorBgElevated, display: 'flex', gap: 10, alignItems: 'center' }}>
+    <div style={{ border: `1px ${fromPreset ? 'dashed' : 'solid'} ${token.colorBorderSecondary}`, borderRadius: 8, padding: '8px 12px', background: token.colorFillQuaternary, display: 'flex', gap: 10, alignItems: 'center' }}>
       {actionBtns}
       <ItemTooltip item={item}>
         <div style={{ position: 'relative', width: 64, height: 64, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', flexShrink: 0, background: token.colorFillQuaternary, borderRadius: 2 }}>

@@ -5,6 +5,7 @@ import { BarChartOutlined, CheckCircleOutlined, ThunderboltOutlined } from '@ant
 import { EmptyState } from '../common/EmptyState'
 import { BuildManifest } from '../common/BuildManifest'
 import { BuildSummary } from '../common/BuildSummary'
+import { PanelLabel } from '../common/PanelLabel'
 import { UsingPresetCard } from '../common/UsingPresetCard'
 import { partitionManifest, presetUsage } from '../common/manifest'
 import { EftforgeButton } from '../common/EftforgeButton'
@@ -446,17 +447,13 @@ export function ExploreResult({
             ))}
           </div>
         ) : (
-          <span>
-            {t('explore.results_list')}{' '}
-            <Text type="secondary">
-              {comparing ? weaponRows.length : exploreResult.length}
-            </Text>
-          </span>
+          <PanelLabel title={t('explore.results_list')} summary={[String(comparing ? weaponRows.length : exploreResult.length)]} />
         )
 
         return (
           <div ref={listRef} style={{ flex: '0 0 auto' }}>
           <Collapse
+            size="small"
             activeKey={listOpen ? ['list'] : []}
             onChange={keys => setListOpen(keys.length > 0)}
             items={[{ key: 'list', label: header, children: table }]}

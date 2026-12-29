@@ -1,117 +1,63 @@
-/**
- * Light UI palettes for Ant Design defaultAlgorithm.
- * - primer: GitHub / Primer-style neutrals and blues.
- * - paper: warm off-white layout (Notion-like).
- * - latte: Catppuccin Latte (https://github.com/catppuccin/catppuccin) accents on Latte surfaces.
- */
-import type { AliasToken } from 'antd/es/theme/interface/alias'
+import type { Palette } from './themes'
 
-export type LightPaletteId = 'primer' | 'paper' | 'latte'
+export const nordSnowPalette: Palette = {
+  colorPrimary: '#3b5e85',
+  colorSuccess: '#48682f',
+  colorWarning: '#7a5a16',
+  colorError: '#a33c47',
+  colorInfo: '#3b5e85',
 
-/** Primer / GitHub-style light */
-export const primerLightToken: Partial<AliasToken> = {
-  colorPrimary: '#0969da',
-  colorSuccess: '#1a7f37',
-  colorWarning: '#bf8700',
-  colorError: '#cf222e',
-  colorInfo: '#0969da',
-
-  colorLink: '#0969da',
-  colorLinkHover: '#0550ae',
-  colorLinkActive: '#033d8b',
+  colorLink: '#3b5e85',
+  colorLinkHover: '#2f4c6d',
+  colorLinkActive: '#263e59',
 
   colorBgBase: '#ffffff',
-  colorBgContainer: '#ffffff',
-  colorBgElevated: '#ffffff',
-  colorBgLayout: '#f6f8fa',
-  colorBgSpotlight: '#ffffff',
+  colorBgLayout: '#e5e9f0',
+  colorBgContainer: '#eceff4',
+  colorBgElevated: '#f4f6f9',
+  colorBgSpotlight: '#303642',
 
-  colorText: '#1f2328',
-  colorTextSecondary: '#656d76',
-  colorTextTertiary: '#8c959f',
-  colorTextQuaternary: '#b4bcc4',
+  colorText: '#2e3440',
+  colorTextSecondary: '#434c5e',
+  colorTextTertiary: '#4c566a',
+  colorTextQuaternary: '#8591a5',
 
-  colorBorder: '#d0d7de',
-  colorBorderSecondary: '#eaeef2',
+  colorBorder: '#bac4d4',
+  colorBorderSecondary: '#d0d7e3',
 
-  colorFill: 'rgba(27, 31, 36, 0.06)',
-  colorFillSecondary: 'rgba(27, 31, 36, 0.04)',
-  colorFillTertiary: 'rgba(27, 31, 36, 0.025)',
-  colorFillQuaternary: 'rgba(27, 31, 36, 0.015)',
-
-  colorSplit: '#d8dee4',
+  colorFill: 'rgba(59, 86, 132, 0.18)',
+  colorFillSecondary: 'rgba(59, 86, 132, 0.12)',
+  colorFillTertiary: 'rgba(59, 86, 132, 0.09)',
+  colorFillQuaternary: 'rgba(59, 86, 132, 0.06)',
 }
 
-/** Warm paper — soft layout, readable body text */
-export const warmPaperLightToken: Partial<AliasToken> = {
-  colorPrimary: '#2383e2',
-  colorSuccess: '#0f7b6c',
-  colorWarning: '#d9a006',
-  colorError: '#e03e3e',
-  colorInfo: '#2383e2',
+export const flexokiPaperPalette: Palette = {
+  colorPrimary: '#2c669e',
+  colorSuccess: '#4d6206',
+  colorWarning: '#755801',
+  colorError: '#a32d26',
+  colorInfo: '#2c669e',
 
-  colorLink: '#2383e2',
-  colorLinkHover: '#1b6cb5',
-  colorLinkActive: '#155a9a',
-
-  colorBgBase: '#fdfcfa',
-  colorBgContainer: '#ffffff',
-  colorBgElevated: '#ffffff',
-  colorBgLayout: '#f7f6f3',
-  colorBgSpotlight: '#ffffff',
-
-  colorText: '#37352f',
-  colorTextSecondary: '#787774',
-  colorTextTertiary: '#9b9a97',
-  colorTextQuaternary: '#b8b7b4',
-
-  colorBorder: '#e3e2e0',
-  colorBorderSecondary: '#ecebea',
-
-  colorFill: 'rgba(55, 53, 47, 0.06)',
-  colorFillSecondary: 'rgba(55, 53, 47, 0.04)',
-  colorFillTertiary: 'rgba(55, 53, 47, 0.025)',
-  colorFillQuaternary: 'rgba(55, 53, 47, 0.015)',
-
-  colorSplit: '#e8e7e4',
-}
-
-/** Catppuccin Latte */
-export const catppuccinLatteLightToken: Partial<AliasToken> = {
-  colorPrimary: '#1e66f5',
-  colorSuccess: '#40a02b',
-  colorWarning: '#df8e1d',
-  colorError: '#d20f39',
-  colorInfo: '#209fb5',
-
-  colorLink: '#1e66f5',
-  colorLinkHover: '#1a56cf',
-  colorLinkActive: '#164aad',
+  colorLink: '#2c669e',
+  colorLinkHover: '#24547f',
+  colorLinkActive: '#1d4467',
 
   colorBgBase: '#ffffff',
-  colorBgContainer: '#ffffff',
-  colorBgElevated: '#ffffff',
-  colorBgLayout: '#eff1f5',
-  colorBgSpotlight: '#e6e9ef',
+  colorBgLayout: '#e6e4d9',
+  colorBgContainer: '#f2f0e5',
+  colorBgElevated: '#f8f6ee',
+  colorBgSpotlight: '#32302c',
 
-  colorText: '#4c4f69',
-  colorTextSecondary: '#5c5f77',
-  colorTextTertiary: '#6c6f85',
-  colorTextQuaternary: '#7c7f93',
+  colorText: '#343331',
+  colorTextSecondary: '#575653',
+  colorTextTertiary: '#5f5e5b',
+  colorTextQuaternary: '#8f8d86',
 
-  colorBorder: '#ccd0da',
-  colorBorderSecondary: '#bcc0cc',
+  colorBorder: '#b7b5ac',
+  colorBorderSecondary: '#cecdc3',
 
-  colorFill: 'rgba(76, 79, 105, 0.08)',
-  colorFillSecondary: 'rgba(76, 79, 105, 0.055)',
-  colorFillTertiary: 'rgba(76, 79, 105, 0.035)',
-  colorFillQuaternary: 'rgba(76, 79, 105, 0.02)',
-
-  colorSplit: '#bcc0cc',
-}
-
-export const lightPaletteTokens: Record<LightPaletteId, Partial<AliasToken>> = {
-  primer: primerLightToken,
-  paper: warmPaperLightToken,
-  latte: catppuccinLatteLightToken,
+  colorFill: 'rgba(90, 80, 48, 0.19)',
+  colorFillSecondary: 'rgba(90, 80, 48, 0.13)',
+  colorFillTertiary: 'rgba(90, 80, 48, 0.1)',
+  colorFillQuaternary: 'rgba(90, 80, 48, 0.07)',
 }

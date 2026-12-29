@@ -20,13 +20,17 @@ function luminance([r, g, b]: Rgba): number {
   return 0.2126 * lr + 0.7152 * lg + 0.0722 * lb
 }
 
+/** The opaque colour seen when `color` is painted over `background` at `opacity`, on top of its own alpha. */
+export function flatten(color: string, background: string, opacity = 1): string {
+  const fg = parse(color)
+  const bg = parse(background)
+  const a = fg[3] * opacity
+  return `rgb(${[0, 1, 2].map((i) => Math.round(fg[i] * a + bg[i] * (1 - a))).join(', ')})`
+}
+
 /** WCAG 2.x contrast ratio; a translucent foreground is composited over the background first. */
 export function contrastRatio(foreground: string, background: string): number {
-  const bg = parse(background)
-  const fg = parse(foreground)
-  const a = fg[3]
-  const flat: Rgba = [0, 1, 2].map((i) => fg[i] * a + bg[i] * (1 - a)).concat(1) as unknown as Rgba
-  const [hi, lo] = [luminance(flat), luminance(bg)].sort((x, y) => y - x)
+  const [hi, lo] = [flatten(foreground, background), background].map((c) => luminance(parse(c))).sort((x, y) => y - x)
   return (hi + 0.05) / (lo + 0.05)
 }
 

@@ -147,14 +147,17 @@
   );
 }
 
-.wg-card img,
-.wg-card-img-slot {
+.wg-card-media {
   position: relative;
   z-index: 1;
-  display: block;
-  width: 100%;
+  align-self: stretch;
   height: 60px;
   margin-bottom: 6px;
+}
+.wg-card img {
+  display: block;
+  width: 100%;
+  height: 100%;
   object-fit: contain;
   user-select: none;
   -webkit-user-drag: none;
@@ -195,7 +198,7 @@
   height: 12px;
   opacity: 0.5;
   pointer-events: none;
-  background: radial-gradient(closest-side, var(--wg-contact-shadow), transparent);
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.6), transparent);
   transition: opacity 0.25s;
 }
 .wg-card:hover .wg-card-shadow {
@@ -211,8 +214,8 @@
   pointer-events: none;
   background: radial-gradient(
     120% 95% at 50% -12%,
-    var(--wg-light-strong),
-    var(--wg-light-weak) 45%,
+    rgba(255, 248, 224, 0.05),
+    rgba(255, 248, 224, 0.016) 45%,
     transparent 65%
   );
   transition: opacity 0.35s;
@@ -286,9 +289,6 @@
   opacity: 0.45;
   filter: grayscale(0.7);
 }
-.wg-check-danger {
-  background: var(--wg-danger);
-}
 /* Corner toggle for the banned state; only surfaces on hover or focus so the
    grid stays a wall of items rather than a wall of buttons. */
 .wg-card-action {
@@ -306,7 +306,7 @@
   border-radius: 4px;
   font-size: 12px;
   line-height: 1;
-  color: var(--wg-muted);
+  color: var(--stage-muted, var(--wg-muted));
   background: transparent;
   cursor: pointer;
   opacity: 0;
@@ -316,11 +316,11 @@
   transition: opacity 0.15s, background 0.15s, color 0.15s;
 }
 .wg-card-action:hover {
-  color: var(--wg-danger);
+  color: var(--stage-text, var(--wg-danger));
   background: var(--wg-card-wash);
 }
 .wg-card-action:focus-visible {
-  outline: 2px solid var(--wg-danger);
+  outline: 2px solid var(--stage-text, var(--wg-danger));
   outline-offset: 1px;
 }
 .wg-card:hover .wg-card-action,
@@ -330,7 +330,7 @@
   pointer-events: auto;
 }
 .wg-card.wg-excluded .wg-card-action {
-  color: var(--wg-danger);
+  color: var(--stage-text, var(--wg-danger));
 }
 
 .wg-check {
@@ -348,7 +348,12 @@
   line-height: 1;
   color: var(--wg-on-accent);
   background: var(--wg-accent);
+  box-shadow: 0 0 0 1.5px var(--stage-text, transparent);
   pointer-events: none;
+}
+.wg-check-danger {
+  color: var(--wg-on-danger);
+  background: var(--wg-danger);
 }
 
 /* The pick button covers the card; it has no outline of its own, the card shows
