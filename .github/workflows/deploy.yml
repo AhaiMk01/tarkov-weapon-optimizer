@@ -2,7 +2,6 @@ name: Deploy to GitHub Pages
 
 on:
   push:
-    branches: [master]
     tags: ['v*']
   # Builds without deploying, so a change to this file or to the build is
   # exercised before it reaches master rather than by the production deploy.
@@ -15,7 +14,7 @@ permissions:
   contents: read
 
 concurrency:
-  # Deploying runs share one group so the newest wins and a merge to master
+  # Deploying runs share one group so the newest wins and a pull request
   # cannot cancel them. The condition must match the deploy job's `if`.
   group: pages-${{ (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch') && 'deploy' || github.ref }}
   cancel-in-progress: true
@@ -41,6 +40,7 @@ jobs:
         working-directory: frontend
 
       - name: Upload artifact
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
         uses: actions/upload-pages-artifact@v5
         with:
           path: frontend/dist
@@ -51,6 +51,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-node@v7
         with:
@@ -66,8 +68,27 @@ jobs:
         run: npm run lint
         working-directory: frontend
 
+      - name: Choose the unit suite
+        id: suite
+        run: |
+          solver_paths='^frontend/(src/(solver|api)/|tests/(solver|physical|native|runtime|support)/|reference/|vendor/|public/(highs|tasks\.json$)|package(-lock)?\.json$|vite\.config\.|tsconfig)|^\.github/workflows/deploy\.yml$'
+          run_full_solver=true
+          reason="$GITHUB_EVENT_NAME on $GITHUB_REF"
+          if [[ $GITHUB_EVENT_NAME == pull_request ]]; then
+            changed=$(git -c core.quotePath=false diff --name-only --no-renames "origin/$GITHUB_BASE_REF...HEAD")
+            matched=$(grep -E "$solver_paths" <<<"$changed") || [[ $? -eq 1 ]]
+            if [[ -n $matched ]]; then
+              reason="solver-affecting files changed:"$'\n'"$matched"
+            else
+              run_full_solver=false
+              reason="no solver-affecting file changed"
+            fi
+          fi
+          echo "run_full_solver=$run_full_solver: $reason"
+          echo "run_full_solver=$run_full_solver" >> "$GITHUB_OUTPUT"
+
       - name: Unit tests
-        run: npm run test:unit
+        run: npm run ${{ steps.suite.outputs.run_full_solver == 'false' && 'test:fast' || 'test:unit' }}
         working-directory: frontend
 
   # Split from the build so only this job holds the Pages token and the
