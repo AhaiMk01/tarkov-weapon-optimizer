@@ -3,14 +3,6 @@ import type { CSSProperties } from 'react'
 import type { GlobalToken } from 'antd'
 import { onColor } from '../../theme/contrast'
 
-/**
- * Presentation shared by the weapon and mod galleries.
- *
- * Both solve the same problem: a few hundred items people recognise by silhouette
- * rather than by name. One copy of the proximity effect matters because it is the
- * fiddly part -- cached rects, one rAF, reduced-motion and touch opt-outs.
- */
-
 /** antd tokens are hex; fall back to the raw string for anything else. */
 export function rgba(color: string, alpha: number): string {
   const hex = color.trim()
@@ -205,8 +197,6 @@ export function useCardProximityEffect(root: HTMLDivElement | null, deps: unknow
 
     root.addEventListener('mousemove', onMove)
     root.addEventListener('mouseleave', onLeave)
-    // Scroll fires many times a frame and each measure reads every card's rect;
-    // on the mod gallery that is a thousand forced layouts per event.
     const scheduleMeasure = () => {
       if (measureHandle.current != null) return
       measureHandle.current = requestAnimationFrame(() => {
@@ -236,9 +226,3 @@ export function useCardProximityEffect(root: HTMLDivElement | null, deps: unknow
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [root, measure, ...deps])
 }
-
-/**
- * Weapons are picked or not; mods are required, banned, or neither. One card
- * covers both -- weapons simply never pass 'off'.
- */
-export type CardState = 'none' | 'on' | 'off'

@@ -203,6 +203,7 @@ export type GameMode = 'regular' | 'pvp-season' | 'pve';
 export interface ModInfo {
   id: string;
   name: string;
+  short_name?: string;
   category: string;
   /** BSG category id — must match solver `category_id` (not display name). */
   category_id: string;

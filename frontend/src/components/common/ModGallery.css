@@ -1,0 +1,195 @@
+.wg-root.wg-parts {
+  --wg-card-min: 138px;
+  gap: 8px;
+}
+
+.wg-parts .wg-filter-long {
+  width: 280px;
+}
+
+.wg-parts .wg-grid {
+  gap: 6px;
+}
+
+.wg-parts .wg-grid + .wg-grid {
+  margin-top: 10px;
+}
+
+.wg-parts .wg-group-header {
+  padding-block: 3px;
+  font-size: 12px;
+}
+
+.mod-group-parents {
+  font-weight: 400;
+  color: var(--wg-muted);
+}
+
+.mod-tree-count {
+  margin-left: 6px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ant-color-text-tertiary);
+}
+
+.mod-card {
+  position: relative;
+  min-width: 0;
+  border: 1px solid var(--wg-border);
+  border-radius: 6px;
+  background: var(--wg-card-bg);
+  transition: border-color 0.1s, background-color 0.1s;
+}
+
+.mod-card[data-state='included'] {
+  border-color: var(--wg-accent);
+  background: var(--wg-selected-bg);
+}
+
+.mod-card[data-state='banned'] {
+  border-color: var(--wg-danger);
+  background: var(--wg-danger-bg);
+}
+
+.mod-card:has(.mod-card-pick:focus-visible) {
+  outline: 2px solid var(--wg-accent);
+  outline-offset: 1px;
+}
+
+.mod-card-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 6px 6px 5px;
+  border: 0;
+  outline: none;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+}
+
+.mod-card .part-icon {
+  outline-color: var(--stage-border, var(--ant-color-border-secondary));
+  background: var(--stage-bg, var(--ant-color-fill-quaternary));
+}
+
+.mod-card-name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow-wrap: anywhere;
+  margin-top: 4px;
+  font-size: 11px;
+  line-height: 1.25;
+  color: var(--wg-name);
+}
+
+.mod-card-meta {
+  font-size: 10px;
+  line-height: 1.3;
+  color: var(--wg-muted);
+}
+
+/* The two marks stand in the gutters beside the centred icon, never on it. */
+.mod-card-ban,
+.mod-card-mark {
+  position: absolute;
+  top: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  font-size: 12px;
+}
+
+.mod-card-mark {
+  right: 3px;
+  color: var(--wg-accent);
+  pointer-events: none;
+}
+
+.mod-card[data-state='banned'] .mod-card-mark {
+  color: var(--wg-danger);
+}
+
+.mod-card-ban {
+  left: 3px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  color: var(--wg-muted);
+  background: none;
+  cursor: pointer;
+}
+
+.mod-card-ban:hover {
+  color: var(--wg-danger);
+  background: var(--wg-danger-bg);
+}
+
+.mod-card-ban:focus-visible {
+  outline: 2px solid var(--wg-danger);
+}
+
+.mod-card[data-state='banned'] .mod-card-ban {
+  color: var(--wg-on-danger);
+  background: var(--wg-danger);
+}
+
+.mod-card[data-state='banned'] .part-icon > img {
+  opacity: 0.45;
+  filter: grayscale(0.7);
+}
+
+.mod-card[data-blocked] .mod-card-pick {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* A touch screen has no hover to reveal the button with. */
+@media (hover: hover) {
+  .mod-card[data-state='none']:hover {
+    border-color: var(--wg-muted);
+    background: var(--ant-color-fill-tertiary);
+  }
+
+  .mod-card:not([data-state='banned'], :hover, :focus-within) .mod-card-ban {
+    opacity: 0;
+  }
+}
+
+/* Three columns on a phone from 360px, and no tooltip there to read the rest of a name. */
+@media (max-width: 575px) {
+  .wg-root.wg-parts {
+    --wg-card-min: 98px;
+  }
+
+  .wg-parts .wg-filter-long {
+    width: 200px;
+  }
+
+  .mod-card-pick {
+    padding-inline: 4px;
+  }
+
+  .mod-card-name {
+    -webkit-line-clamp: 4;
+  }
+
+  .mod-card-ban,
+  .mod-card-mark {
+    width: 20px;
+  }
+
+  .mod-card-ban {
+    left: 1px;
+    height: 28px;
+  }
+
+  .mod-card-mark {
+    right: 1px;
+  }
+}

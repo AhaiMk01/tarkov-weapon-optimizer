@@ -198,7 +198,7 @@ export function WeaponGallery({
                     name={gun.name}
                     image={gun.image}
                     index={i}
-                    state={selected ? 'on' : 'none'}
+                    selected={selected}
                     blocked={multiple && atLimit && !selected}
                     meta={gun.category}
                     showBadge={multiple}
