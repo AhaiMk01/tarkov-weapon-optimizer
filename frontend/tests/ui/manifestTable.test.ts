@@ -17,9 +17,12 @@ const result = { selected_items: [part], selected_item_ids: ['grip'], slot_pairs
 
 let server: ViteDevServer;
 let render: (props?: Record<string, unknown>) => string;
+let renderSeller: (props: Record<string, unknown>) => string;
 before(async () => {
   server = await createServer({ server: { middlewareMode: true, ws: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true } });
   const { BuildManifest } = await server.ssrLoadModule('/src/components/common/BuildManifest.tsx') as { BuildManifest: ComponentType<Record<string, unknown>> };
+  const { TraderIcon } = await server.ssrLoadModule('/src/components/ItemRow.tsx') as { TraderIcon: ComponentType<Record<string, unknown>> };
+  renderSeller = props => renderToStaticMarkup(createElement(TraderIcon, props));
   render = props => renderToStaticMarkup(createElement(BuildManifest, { result, viewMode: 'table', onViewModeChange: () => {}, ...props }));
 });
 after(() => server.close());
@@ -43,4 +46,19 @@ test('without handlers there is no lock or ban button; with them each part has b
   assert.deepEqual(buttons(render()), []);
   assert.deepEqual(buttons(render({ onToggleLock: () => {}, onToggleExclude: () => {} })),
     ['ui.lock_action_tooltip_add: Test grip', 'ui.ban_action_tooltip_add: Test grip']);
+});
+
+test('a seller portrait shows the level and the name, and gives the whole label to screen readers and the tooltip', () => {
+  const words = (html: string) => [...html.matchAll(/>([^<]+)</g)].map(m => m[1]);
+
+  const bought = renderSeller({ source: 'mechanic', traderLevel: 2 });
+  assert.deepEqual(words(bought), ['LL2', 'Mechanic']);
+  assert.match(bought, /aria-label="Mechanic LL2"/);
+  assert.match(bought, /title="Mechanic LL2"/);
+
+  const bartered = renderSeller({ source: 'barter:mechanic', traderLevel: 3, barterRequirements: [{ name: 'Screws', count: 2, unit_price: 100 }] });
+  assert.deepEqual(words(bartered), ['ui.barter_badge_short', 'LL3', 'Mechanic']);
+  assert.match(bartered, /aria-label="Mechanic LL3 \(ui\.barter_badge_long\): ui\.barter_details"/);
+
+  assert.deepEqual(words(renderSeller({ source: 'fleaMarket' })), ['sidebar.flea_market_access']);
 });
