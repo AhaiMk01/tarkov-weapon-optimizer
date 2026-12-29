@@ -268,6 +268,7 @@ test('the default line of several weapons: progress of the live one, a cancel ke
   const invalid = await sweep([timeout()]);
   assert.equal(exploreLineOf([run('a', complete), run('b', complete)], 2), null, 'every weapon complete: nothing');
   assert.equal(exploreLineOf([], 0), null);
+  assert.equal(exploreLineOf([], 9), null, 'no weapon of the comparison has started yet');
   assert.equal(exploreLineOf([run('a', complete)], 1), null, 'a single complete weapon has no line');
   assert.deepEqual(exploreLineOf([run('a', complete), run('b', null, { phase: 'running', launched: 1, scheduled: 5 })], 2), { key: 'explore.running_progress', params: { launched: 1, scheduled: 5 }, tone: 'info' });
   assert.deepEqual(exploreLineOf([run('a', complete), run('b', partial, { phase: 'cancelled' })], 2), { key: 'explore.cancelled_kept', params: { count: 3 }, tone: 'info' });

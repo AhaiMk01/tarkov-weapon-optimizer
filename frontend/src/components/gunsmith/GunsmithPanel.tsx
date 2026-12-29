@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { Alert, Card, Segmented, Select, Space, Tag, Typography, message } from 'antd'
+import { Alert, Card, Segmented, Select, Space, Tag, Typography, message, theme } from 'antd'
 import { CopyName } from '../common/CopyName'
 import { LevelConfig } from '../common/LevelConfig'
 import { searchMatcher } from '../common/searchMatch'
@@ -11,6 +11,35 @@ const { Text, Title } = Typography
 
 /** The unchecked requirements the live tasks use today; a new one is shown under the source's own name. */
 const UNCHECKED_LABEL: Record<string, string> = { width: 'constraints.inventory_width', height: 'constraints.inventory_height' }
+
+type ShownConstraint = [key: string, op: '≥' | '≤', value: number | undefined, unit?: string]
+
+const constraintsOf = (c: GunsmithTask['constraints']): ShownConstraint[] => ([
+  ['min_ergo', '≥', c.min_ergonomics],
+  ['max_recoil_sum', '≤', c.max_recoil_sum],
+  ['min_mag_capacity', '≥', c.min_mag_capacity],
+  ['max_mag_capacity', '≤', c.max_mag_capacity],
+  ['min_sighting_range', '≥', c.min_sighting_range],
+  ['max_weight', '≤', c.max_weight, 'kg'],
+] satisfies ShownConstraint[]).filter(([, , value]) => value)
+
+function RequirementPill({ name, bound, unchecked = false }: { name: string; bound: string; unchecked?: boolean }) {
+  const { token } = theme.useToken()
+  return (
+    <Tag
+      style={{
+        margin: 0,
+        padding: '1px 8px',
+        background: token.colorFillTertiary,
+        border: `1px ${unchecked ? 'dashed' : 'solid'} ${unchecked ? token.colorBorder : token.colorBorderSecondary}`,
+        color: token.colorTextSecondary,
+      }}
+    >
+      {name}{' '}
+      <span style={{ color: token.colorText, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{bound}</span>
+    </Tag>
+  )
+}
 
 interface GunsmithPanelProps {
   gunsmithTasks: GunsmithTask[]
@@ -83,12 +112,9 @@ export function GunsmithPanel(props: GunsmithPanelProps) {
               <Text strong>{t('gunsmith.constraints')}</Text>
               <div style={{ marginTop: 8 }}>
                 <Space wrap>
-                  {props.selectedTask.constraints.min_ergonomics && <Tag color="blue">{t('constraints.min_ergo_tag')} {props.selectedTask.constraints.min_ergonomics}</Tag>}
-                  {props.selectedTask.constraints.max_recoil_sum && <Tag color="green">{t('constraints.max_recoil_sum_tag')} {props.selectedTask.constraints.max_recoil_sum}</Tag>}
-                  {props.selectedTask.constraints.min_mag_capacity && <Tag color="purple">{t('constraints.min_mag_capacity_tag')} {props.selectedTask.constraints.min_mag_capacity}</Tag>}
-                  {props.selectedTask.constraints.max_mag_capacity && <Tag color="purple">{t('constraints.max_mag_capacity_tag')} {props.selectedTask.constraints.max_mag_capacity}</Tag>}
-                  {props.selectedTask.constraints.min_sighting_range && <Tag color="cyan">{t('constraints.min_sighting_range_tag')} {props.selectedTask.constraints.min_sighting_range}</Tag>}
-                  {props.selectedTask.constraints.max_weight && <Tag color="orange">{t('constraints.max_weight_tag')} {props.selectedTask.constraints.max_weight}kg</Tag>}
+                  {constraintsOf(props.selectedTask.constraints).map(([key, op, value, unit = '']) => (
+                    <RequirementPill key={key} name={t(`constraints.${key}_tag`)} bound={`${op} ${value}${unit}`} />
+                  ))}
                 </Space>
               </div>
             </div>
@@ -96,7 +122,16 @@ export function GunsmithPanel(props: GunsmithPanelProps) {
               <div>
                 <Text strong>{t('gunsmith.unchecked')}</Text>
                 <div style={{ marginTop: 8 }}>
-                  <Space wrap>{props.selectedTask.unchecked.map(r => <Tag key={`${r.attribute}${r.compare}`}>{r.attribute in UNCHECKED_LABEL ? t(UNCHECKED_LABEL[r.attribute]) : r.attribute} {r.compare === '<=' ? '≤' : '≥'} {r.value}</Tag>)}</Space>
+                  <Space wrap>
+                    {props.selectedTask.unchecked.map(r => (
+                      <RequirementPill
+                        key={`${r.attribute}${r.compare}`}
+                        unchecked
+                        name={r.attribute in UNCHECKED_LABEL ? t(UNCHECKED_LABEL[r.attribute]) : r.attribute}
+                        bound={`${r.compare === '<=' ? '≤' : '≥'} ${r.value}`}
+                      />
+                    ))}
+                  </Space>
                 </div>
               </div>
             )}

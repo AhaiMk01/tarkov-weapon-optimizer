@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, Button, Space, Table, Tag, Tooltip, Typography } from 'antd'
-import { BarChartOutlined, CheckCircleOutlined, CloseCircleOutlined, ExclamationCircleOutlined, InfoCircleOutlined, LoadingOutlined } from '@ant-design/icons'
+import { Alert, Space, Table, Tag, Tooltip, Typography } from 'antd'
+import { CheckCircleOutlined, CloseCircleOutlined, ExclamationCircleOutlined, InfoCircleOutlined, LoadingOutlined } from '@ant-design/icons'
 import type { ExploreResponse } from '../../api/client'
-import { CancelButton, DetailsPanel, MetaText, OneCopyTag, QualifierTags, ReasonText } from '../common/ResultStatus'
+import { DetailsPanel, MetaText, OneCopyTag, QualifierTags, ReasonText } from '../common/ResultStatus'
+import { RunButton, type RunAction } from '../common/RunButton'
 import { TONE_TAG_COLOR, reasonViewOf, shownReason } from '../common/resultView'
 import type { Tone } from '../common/resultView'
 import { CURVE_TONE, authorityCounts, cancelReasonOf, coverageOf, curveMeaningKey, curveStatusKey, exploreLineOf, exploreMetaOf, runQualifiers, runSingleCopy, settledResponseOf, summarizeRuns } from './exploreView'
@@ -125,11 +126,8 @@ interface ExploreStatusAlertProps {
   /** Weapons requested for the run (the denominator of the weapon counts). */
   runTotal: number
   solveTimeMs?: number
-  exploring: boolean
-  onExplore: () => void
-  onCancel?: () => void
-  cancelling?: boolean
-  actionLabel: string
+  weaponProgress: string | null
+  action: RunAction
 }
 
 /**
@@ -137,26 +135,23 @@ interface ExploreStatusAlertProps {
  * not complete (running "Computing... n of m", partial, no builds, cancelled, failed). The coverage status, counts and table, the authority of the
  * points, the model notes, the time and mode are in the collapsed Details.
  */
-export function ExploreStatusAlert({ runs, runTotal, solveTimeMs, exploring, onExplore, onCancel, cancelling = false, actionLabel }: ExploreStatusAlertProps) {
+export function ExploreStatusAlert({ runs, runTotal, solveTimeMs, weaponProgress, action }: ExploreStatusAlertProps) {
   const { t } = useTranslation()
-  const line = exploreLineOf(runs, runTotal)
-  const running = runs.some(r => r.phase === 'running')
-  // No line means every sweep is complete.
-  const tone: Tone = line?.tone ?? 'success'
+  const betweenWeapons = action.running && runs.every(r => r.phase !== 'running')
+  const line = betweenWeapons ? null : exploreLineOf(runs, runTotal)
+  const text = [weaponProgress, line && t(line.key, line.params)].filter(Boolean).join(' · ')
+  const tone: Tone = line?.tone ?? (action.running ? 'info' : 'success')
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column' }}>
       <Alert
         type={tone}
         showIcon
-        icon={running ? <LoadingOutlined /> : TONE_ICON[tone]}
+        icon={action.running ? <LoadingOutlined /> : TONE_ICON[tone]}
         title={
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, width: '100%' }}>
-            <Space size={8} wrap>
-              <Button type="primary" icon={<BarChartOutlined />} loading={exploring} onClick={onExplore}>{actionLabel}</Button>
-              {exploring && onCancel && <CancelButton onCancel={onCancel} cancelling={cancelling} />}
-            </Space>
-            {line !== null && <Text>{t(line.key, line.params)}</Text>}
+            <RunButton {...action} />
+            {text !== '' && <Text>{text}</Text>}
           </div>
         }
       />

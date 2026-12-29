@@ -113,35 +113,37 @@ export function WeaponGallery({
           placeholder={t('gallery.search_placeholder')}
           value={filters.search}
           onChange={e => narrow({ search: e.target.value })}
-          style={{ flex: 1, minWidth: 200 }}
+          className="wg-search"
         />
-        <Select
-          allowClear
-          className="wg-filter"
-          aria-label={t('ui.caliber_type')}
-          value={filters.caliber}
-          onChange={v => narrow({ caliber: v ?? null })}
-          placeholder={t('ui.caliber_type')}
-          options={caliberOptions}
-        />
-        <Select
-          allowClear
-          className="wg-filter"
-          aria-label={t('ui.fire_mode')}
-          value={filters.fireMode}
-          onChange={v => narrow({ fireMode: v ?? null })}
-          placeholder={t('ui.fire_mode')}
-          options={FIRE_MODES.map(value => ({ value, label: t(`fire_mode.${value}`) }))}
-        />
-        <Select
-          allowClear
-          className="wg-filter"
-          aria-label={t('ui.weapon_category')}
-          value={filters.category}
-          onChange={v => narrow({ category: v ?? null })}
-          placeholder={t('ui.weapon_category')}
-          options={categoryOptions}
-        />
+        <div className="wg-filters">
+          <Select
+            allowClear
+            className="wg-filter wg-filter-short"
+            aria-label={t('ui.caliber_type')}
+            value={filters.caliber}
+            onChange={v => narrow({ caliber: v ?? null })}
+            placeholder={t('ui.caliber_type')}
+            options={caliberOptions}
+          />
+          <Select
+            allowClear
+            className="wg-filter"
+            aria-label={t('ui.fire_mode')}
+            value={filters.fireMode}
+            onChange={v => narrow({ fireMode: v ?? null })}
+            placeholder={t('ui.fire_mode')}
+            options={FIRE_MODES.map(value => ({ value, label: t(`fire_mode.${value}`) }))}
+          />
+          <Select
+            allowClear
+            className="wg-filter"
+            aria-label={t('ui.weapon_category')}
+            value={filters.category}
+            onChange={v => narrow({ category: v ?? null })}
+            placeholder={t('ui.weapon_category')}
+            options={categoryOptions}
+          />
+        </div>
       </div>
 
       <div className="wg-scroll" ref={setScrollEl} style={{ flex: 1, minHeight: 0 }}>

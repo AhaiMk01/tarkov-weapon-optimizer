@@ -5,7 +5,8 @@ import { EmptyState } from '../common/EmptyState'
 import { BuildSummary } from '../common/BuildSummary'
 import { BuildManifest } from '../common/BuildManifest'
 import { UsingPresetCard } from '../common/UsingPresetCard'
-import { CancelButton, FailureAlert, ResultStatusAlert } from '../common/ResultStatus'
+import { FailureAlert, ResultStatusAlert } from '../common/ResultStatus'
+import { RunButton, type RunAction } from '../common/RunButton'
 import type { OptimizeResponse } from '../../api/client'
 import type { DiagnosisState, SingleRun } from '../../runs/runState'
 import type { TraderLevels } from '../../solver/types'
@@ -27,11 +28,8 @@ interface OptimizeResultProps {
   onViewModeChange: (v: 'detailed' | 'compact' | 'table') => void
   treeView?: boolean
   onTreeViewChange?: (v: boolean) => void
-  onOptimize: () => void
-  onCancel?: () => void
-  cancelling?: boolean
+  action: RunAction
   onCopy: () => void
-  disabled: boolean
   weaponId?: string
   weaponName?: string
   weaponImage?: string
@@ -42,11 +40,10 @@ interface OptimizeResultProps {
   showTed?: boolean
 }
 
-export function OptimizeResult({ run, stale, lastBuild, diagnosis, traderLevels, onRelax, viewMode, onViewModeChange, treeView, onTreeViewChange, onOptimize, onCancel, cancelling, onCopy, disabled, weaponId, weaponName, weaponImage, lockedIds, excludedIds, onToggleLock, onToggleExclude, showTed }: OptimizeResultProps) {
+export function OptimizeResult({ run, stale, lastBuild, diagnosis, traderLevels, onRelax, viewMode, onViewModeChange, treeView, onTreeViewChange, action, onCopy, weaponId, weaponName, weaponImage, lockedIds, excludedIds, onToggleLock, onToggleExclude, showTed }: OptimizeResultProps) {
   const { t } = useTranslation()
   const { failure } = run
   const result = run.result?.response
-  const optimizing = run.phase === 'running'
   if (!result) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -54,12 +51,7 @@ export function OptimizeResult({ run, stale, lastBuild, diagnosis, traderLevels,
         <EmptyState
           icon={<ThunderboltOutlined />}
           description={t('optimize.ready_description')}
-          buttonText={t('optimize.generate_btn')}
-          buttonIcon={<ThunderboltOutlined />}
-          loading={optimizing}
-          disabled={disabled}
-          onAction={onOptimize}
-          extra={optimizing && onCancel ? <CancelButton onCancel={onCancel} cancelling={cancelling} /> : undefined}
+          action={<RunButton {...action} size="large" />}
         />
       </div>
     )
@@ -72,13 +64,8 @@ export function OptimizeResult({ run, stale, lastBuild, diagnosis, traderLevels,
       {failure && failure.kind !== 'cancelled' && <FailureAlert failure={failure} />}
       <ResultStatusAlert
         result={result}
-        running={optimizing}
         stale={stale}
-        onRun={onOptimize}
-        onCancel={onCancel}
-        cancelling={cancelling}
-        runIcon={<ThunderboltOutlined />}
-        runLabel={t('ui.reoptimize_btn')}
+        action={action}
       >
         {diagnosis && <InfeasibleHelp diagnosis={diagnosis} traderLevels={traderLevels} onRelax={onRelax} />}
       </ResultStatusAlert>

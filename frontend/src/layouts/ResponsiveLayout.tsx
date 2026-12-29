@@ -1,17 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
-import { Button, Grid, theme } from 'antd'
-import { CancelButton } from '../components/common/ResultStatus'
+import { Grid, theme } from 'antd'
+import { RunButton, type RunAction } from '../components/common/RunButton'
 import { shouldRevealRight } from './revealRight'
-
-export interface RunAction {
-  label: string
-  icon: ReactNode
-  running: boolean
-  cancelling: boolean
-  disabled: boolean
-  onRun: () => void
-  onCancel: () => void
-}
 
 interface ResponsiveLayoutProps {
   left: ReactNode
@@ -55,9 +45,7 @@ export function ResponsiveLayout({ left, right, revealRight = false, action }: R
       </div>
       {!screens.md && (
         <div style={{ display: 'grid', position: 'sticky', bottom: 0, zIndex: 10, margin: '0 -16px', padding: '8px 16px max(8px, env(safe-area-inset-bottom))', background: token.colorBgContainer, borderTop: `1px solid ${token.colorBorderSecondary}` }}>
-          {action.running
-            ? <CancelButton onCancel={action.onCancel} cancelling={action.cancelling} />
-            : <Button type="primary" icon={action.icon} disabled={action.disabled} onClick={action.onRun}>{action.label}</Button>}
+          <RunButton {...action} />
         </div>
       )}
     </>

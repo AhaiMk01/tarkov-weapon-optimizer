@@ -198,7 +198,8 @@ export function runLineOf(run: ExploreWeaponRun): ExploreLine | null {
  */
 export function exploreLineOf(runs: readonly ExploreWeaponRun[], total: number): ExploreLine | null {
   if (runs.some(r => r.stale)) return { key: 'explore.settings_changed', params: {}, tone: 'info' };
-  if (total <= 1) return runs[0] === undefined ? null : runLineOf(runs[0]);
+  if (runs.length === 0) return null;
+  if (total <= 1) return runLineOf(runs[0]);
   const summary = summarizeRuns(runs, total);
   const live = runs.find(r => r.phase === 'running');
   if (live !== undefined) return progressLineOf(live);

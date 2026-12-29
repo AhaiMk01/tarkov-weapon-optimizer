@@ -8,7 +8,8 @@ import { BuildSummary } from '../common/BuildSummary'
 import { UsingPresetCard } from '../common/UsingPresetCard'
 import { partitionManifest, presetUsage } from '../common/manifest'
 import { EftforgeButton } from '../common/EftforgeButton'
-import { ApproximateTag, AuthorityTag, CancelButton, DetailsPanel, QualifierTags, ReasonText } from '../common/ResultStatus'
+import { ApproximateTag, AuthorityTag, DetailsPanel, QualifierTags, ReasonText } from '../common/ResultStatus'
+import { RunButton, type RunAction } from '../common/RunButton'
 import { qualifiersOf, reasonViewOf } from '../common/resultView'
 import type { ExplorePoint, ExploreResponse, OptimizeResponse } from '../../api/client'
 import { paletteColorAt, seriesPalette } from './palette'
@@ -21,7 +22,7 @@ import { hasNoBuildsUnderLimits, recoveryActionsOf } from './exploreLimits'
 import type { AxisLimit, RecoveryId, SharedRequest } from './exploreLimits'
 import { cancelReasonOf, pointsOfRuns, runLineOf, settledResponseOf } from './exploreView'
 import type { ExploreWeaponRun } from './exploreView'
-import type { ExploreState } from '../../runs/runState'
+import { showsExploreResults, type ExploreState } from '../../runs/runState'
 
 const { Text } = Typography
 const { useToken } = theme
@@ -32,11 +33,7 @@ interface ExploreResultProps {
    * did not finish), the weapons it asked for (denominator for n/m status) and the axis it left free.
    */
   run: ExploreState
-  onExplore: () => void
-  /** Stops an in-flight run; the points found so far stay on screen. */
-  onCancelExplore?: () => void
-  cancellingExplore?: boolean
-  disabled: boolean
+  action: RunAction
   weaponId?: string
   sharedRequest: SharedRequest
   axisLimit: AxisLimit | null
@@ -53,10 +50,7 @@ function xKeyOf(tradeoff: 'price' | 'recoil' | 'ergo', tedAxis: boolean): 'ergo'
 
 export function ExploreResult({
   run,
-  onExplore,
-  onCancelExplore,
-  cancellingExplore,
-  disabled,
+  action,
   weaponId,
   sharedRequest,
   axisLimit,
@@ -201,13 +195,13 @@ export function ExploreResult({
     }
   }), [runs, exploreResult, palette, runWeaponIds])
   const liveRun = runs.find(r => r.phase === 'running')
-  const actionLabel = exploring && comparing
+  const weaponProgress = exploring && comparing && runs.length > 0
     ? t('explore.comparing', {
         name: liveRun?.weaponName ?? runs[runs.length - 1]?.weaponName ?? '',
         current: runs.length,
         total: runTotal,
       })
-    : t('ui.run_analysis')
+    : null
 
   /** Shared by the per-weapon expansion and the single-weapon table. The old
    *  "N attachments" count column is now the View build action -- the build was
@@ -262,17 +256,12 @@ export function ExploreResult({
     },
   ], [t, token, weaponId, tedAxis])
 
-  if (runs.length === 0 || runs.every(r => r.response === null && r.error === undefined)) {
+  if (!showsExploreResults(run)) {
     return (
       <EmptyState
         icon={<BarChartOutlined />}
-        description={t('explore.ready_description')}
-        buttonText={actionLabel}
-        buttonIcon={<BarChartOutlined />}
-        loading={exploring}
-        disabled={disabled}
-        onAction={onExplore}
-        extra={exploring && onCancelExplore ? <CancelButton size="large" onCancel={onCancelExplore} cancelling={cancellingExplore} /> : undefined}
+        description={weaponProgress ?? t('explore.ready_description')}
+        action={<RunButton {...action} size="large" />}
       />
     )
   }
@@ -313,11 +302,8 @@ export function ExploreResult({
           runs={runs}
           runTotal={runTotal}
           solveTimeMs={solveTime > 0 ? solveTime : undefined}
-          exploring={exploring}
-          onExplore={onExplore}
-          onCancel={onCancelExplore}
-          cancelling={cancellingExplore}
-          actionLabel={actionLabel}
+          weaponProgress={weaponProgress}
+          action={action}
         />
         {recoveryActions.length > 0 && (
           <Card size="small">
@@ -445,7 +431,7 @@ export function ExploreResult({
 
         // Collapsed, the header doubles as the chart legend; expanded, the table's
         // own first column already carries the swatches, so it becomes a plain title.
-        const header = !listOpen && comparing ? (
+        const header = !listOpen && comparing && weaponRows.length > 0 ? (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 12px', alignItems: 'center' }}>
             {weaponRows.map(row => (
               <span

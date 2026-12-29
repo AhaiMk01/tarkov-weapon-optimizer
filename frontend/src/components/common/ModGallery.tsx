@@ -241,30 +241,32 @@ export function ModGallery({
             placeholder={t('gallery.mods_search_placeholder')}
             value={search}
             onChange={e => setSearch(e.target.value)}
-            style={{ flex: 1, minWidth: 200 }}
+            className="wg-search"
           />
-          <Select
-            allowClear
-            showSearch
-            optionFilterProp="label"
-            aria-label={t('gallery.mod_category')}
-            value={activeGroup}
-            onChange={v => setGroupFilter(v ?? null)}
-            placeholder={t('gallery.mod_category')}
-            options={groupOptions}
-            style={{ minWidth: 220 }}
-          />
-          {zoomOptions.length > 0 && (
+          <div className="wg-filters">
             <Select
               allowClear
-              aria-label={t('gallery.zoom')}
-              value={activeZoom}
-              onChange={v => setZoomFilter(v ?? null)}
-              placeholder={t('gallery.zoom')}
-              options={zoomOptions}
-              style={{ minWidth: 120 }}
+              showSearch
+              optionFilterProp="label"
+              aria-label={t('gallery.mod_category')}
+              value={activeGroup}
+              onChange={v => setGroupFilter(v ?? null)}
+              placeholder={t('gallery.mod_category')}
+              options={groupOptions}
+              className="wg-filter wg-filter-long"
             />
-          )}
+            {zoomOptions.length > 0 && (
+              <Select
+                allowClear
+                aria-label={t('gallery.zoom')}
+                value={activeZoom}
+                onChange={v => setZoomFilter(v ?? null)}
+                placeholder={t('gallery.zoom')}
+                options={zoomOptions}
+                className="wg-filter wg-filter-short"
+              />
+            )}
+          </div>
           <Typography.Text type="secondary" style={{ fontSize: 12 }}>
             {t('gallery.mods_hint')}
           </Typography.Text>
