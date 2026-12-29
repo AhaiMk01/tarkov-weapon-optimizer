@@ -502,6 +502,7 @@
     "mod_ban": "Vieta questa parte",
     "mod_unban": "Non vietare più",
     "mods_loading": "Caricamento parti…",
+    "mods_no_match": "Nessuna parte corrisponde alla ricerca",
     "mods_count": "{{count}} parti",
     "zoom": "Ingrandimento",
     "zoom_variable": "Variabile",

@@ -502,6 +502,7 @@
     "mod_ban": "Prohibir esta pieza",
     "mod_unban": "Dejar de prohibir",
     "mods_loading": "Cargando piezas…",
+    "mods_no_match": "Ninguna pieza coincide con esta búsqueda",
     "mods_count": "{{count}} piezas",
     "zoom": "Aumento",
     "zoom_variable": "Variable",

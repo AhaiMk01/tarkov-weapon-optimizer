@@ -11,7 +11,7 @@ import { RuleTag } from './RuleTag'
 import { PanelLabel } from './PanelLabel'
 import { CollapsibleSection } from './Section'
 import { modFilterSummary } from './panelSummary'
-import { searchMatcher } from './searchMatch'
+import { partMatcher, searchMatcher } from './searchMatch'
 import { FocusTooltip } from './FocusTooltip'
 
 const { useToken } = theme
@@ -50,7 +50,7 @@ interface ModFilterProps {
  */
 function ToggleTag({ banned, label, name, canToggle, onToggle, onClose }: {
   banned: boolean
-  label: string | undefined
+  label: string
   name: string
   canToggle: boolean
   onToggle: () => void
@@ -120,8 +120,8 @@ export function ModFilter({
 [modCompat, includedModIds, availableMods],
   )
 
-  const matchesModSearch = searchMatcher(modSearch)
-  const searchedMods = modSearch ? availableMods.filter(m => matchesModSearch(m.name) && !includedModIds.includes(m.id) && !excludedModIds.includes(m.id)).slice(0, 10) : []
+  const matchesModSearch = partMatcher(modSearch)
+  const searchedMods = modSearch ? availableMods.filter(m => matchesModSearch(m) && !includedModIds.includes(m.id) && !excludedModIds.includes(m.id)).slice(0, 10) : []
 
   return (
 <>
@@ -244,12 +244,12 @@ export function ModFilter({
         />
         <Space wrap>
           {includedModIds.map(id => {
-            const modName = availableMods.find(m => m.id === id)?.name
-            return <ToggleTag key={id} banned={false} label={modName} name={modName ?? id} canToggle onToggle={() => onToggleModExclude(id)} onClose={() => onIncludedModIdsChange(includedModIds.filter(i => i !== id))} />
+            const modName = availableMods.find(m => m.id === id)?.name ?? id
+            return <ToggleTag key={id} banned={false} label={modName} name={modName} canToggle onToggle={() => onToggleModExclude(id)} onClose={() => onIncludedModIdsChange(includedModIds.filter(i => i !== id))} />
           })}
           {excludedModIds.map(id => {
-            const modName = availableMods.find(m => m.id === id)?.name
-            return <ToggleTag key={id} banned label={modName} name={modName ?? id} canToggle={!blockedIds.has(id)} onToggle={() => onToggleModInclude(id)} onClose={() => onExcludedModIdsChange(excludedModIds.filter(i => i !== id))} />
+            const modName = availableMods.find(m => m.id === id)?.name ?? id
+            return <ToggleTag key={id} banned label={modName} name={modName} canToggle={!blockedIds.has(id)} onToggle={() => onToggleModInclude(id)} onClose={() => onExcludedModIdsChange(excludedModIds.filter(i => i !== id))} />
           })}
         </Space>
       </Space>

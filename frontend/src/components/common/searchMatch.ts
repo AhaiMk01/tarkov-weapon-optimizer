@@ -19,3 +19,8 @@ export function searchMatcher(query: string): (...fields: (string | undefined)[]
         : runs.join('').includes(word)))
   }
 }
+
+export function partMatcher(query: string): (part: { name: string; short_name?: string }) => boolean {
+  const matches = searchMatcher(query)
+  return ({ name, short_name }) => matches(name, short_name)
+}

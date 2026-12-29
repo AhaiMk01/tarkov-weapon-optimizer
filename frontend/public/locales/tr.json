@@ -502,6 +502,7 @@
     "mod_ban": "Bu parçayı yasakla",
     "mod_unban": "Yasağı kaldır",
     "mods_loading": "Parçalar yükleniyor…",
+    "mods_no_match": "Bu aramayla eşleşen parça yok",
     "mods_count": "{{count}} parça",
     "zoom": "Büyütme",
     "zoom_variable": "Değişken",

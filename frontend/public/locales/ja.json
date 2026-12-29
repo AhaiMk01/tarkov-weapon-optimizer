@@ -502,6 +502,7 @@
     "mod_ban": "このパーツを禁止",
     "mod_unban": "禁止を解除",
     "mods_loading": "パーツを読み込み中…",
+    "mods_no_match": "一致するパーツがありません",
     "mods_count": "{{count}} 個のパーツ",
     "zoom": "倍率",
     "zoom_variable": "可変",

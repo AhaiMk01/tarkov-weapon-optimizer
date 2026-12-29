@@ -502,6 +502,7 @@
     "mod_ban": "Zablokuj tę część",
     "mod_unban": "Odblokuj",
     "mods_loading": "Wczytywanie części…",
+    "mods_no_match": "Żadna część nie pasuje do wyszukiwania",
     "mods_count": "Części: {{count}}",
     "zoom": "Powiększenie",
     "zoom_variable": "Zmienne",

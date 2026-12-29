@@ -502,6 +502,7 @@
     "mod_ban": "이 부품 금지",
     "mod_unban": "금지 해제",
     "mods_loading": "부품 불러오는 중…",
+    "mods_no_match": "검색과 일치하는 부품이 없습니다",
     "mods_count": "부품 {{count}}개",
     "zoom": "배율",
     "zoom_variable": "가변",

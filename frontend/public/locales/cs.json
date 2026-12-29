@@ -502,6 +502,7 @@
     "mod_ban": "Zakázat tento díl",
     "mod_unban": "Zrušit zákaz",
     "mods_loading": "Načítám díly…",
+    "mods_no_match": "Hledání neodpovídá žádný díl",
     "mods_count": "{{count}} dílů",
     "zoom": "Zvětšení",
     "zoom_variable": "Proměnné",

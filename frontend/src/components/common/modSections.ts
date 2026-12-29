@@ -12,7 +12,13 @@ const onlyWrapsOthers = ({ count, children }: ModCategoryNode): boolean =>
   children.length > 0 && children.reduce((sum, child) => sum + child.count, 0) === count
 
 export function modSections<M extends { id: string }>({ tree, keyOf }: ModCategories, shown: readonly M[]): ModSection<M>[] {
-  const byCategory = Map.groupBy(shown, mod => keyOf.get(mod.id))
+  const byCategory = new Map<string | undefined, M[]>()
+  for (const mod of shown) {
+    const key = keyOf.get(mod.id)
+    const mods = byCategory.get(key)
+    if (mods) mods.push(mod)
+    else byCategory.set(key, [mod])
+  }
   const toSections = (nodes: readonly ModCategoryNode[]): ModSection<M>[] => nodes.flatMap(({ key, path, children: below }) => {
     const ownMods = byCategory.get(key) ?? []
     const children = toSections(below)
