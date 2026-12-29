@@ -1,7 +1,7 @@
 {
   "app": {
     "title": "Tarkov Waffen-Mod-Optimierer",
-    "tagline": "LOADOUT-RECHNER · EFT"
+    "tagline": "EFT · LOADOUT-RECHNER"
   },
   "sidebar": {
     "select_weapon": "Waffe auswählen",

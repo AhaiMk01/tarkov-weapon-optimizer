@@ -1,7 +1,7 @@
 {
   "app": {
     "title": "Optymalizator Modów Broni Tarkov",
-    "tagline": "KALKULATOR BUILDÓW · EFT"
+    "tagline": "EFT · KALKULATOR BUILDÓW"
   },
   "sidebar": {
     "select_weapon": "Wybierz broń",
