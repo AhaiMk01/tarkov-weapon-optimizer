@@ -1,5 +1,6 @@
 import type { ItemDetail, OptimizeResponse } from '../../api/client';
 import { supplyOf } from './manifest';
+import { formatPrice } from './statFormat';
 
 /** The words of the copied list, supplied by the caller (this module has no i18n instance). */
 export interface ShoppingLabels {
@@ -53,7 +54,7 @@ export function shoppingListLines(result: Pick<OptimizeResponse, 'selected_items
   const lines: string[] = [];
   const base = result.selected_preset;
   if (base !== undefined) {
-    lines.push(base.acquisition.source === 'owned' ? `${base.name} — ${labels.ownedBase}` : `${base.name} — ${labels.base} — ${sellerLabelOf(base.source, labels, base.trader_level)} — ₽${base.price.toLocaleString()}`);
+    lines.push(base.acquisition.source === 'owned' ? `${base.name} — ${labels.ownedBase}` : `${base.name} — ${labels.base} — ${sellerLabelOf(base.source, labels, base.trader_level)} — ${formatPrice(base.price)}`);
   }
 
   interface Group { name: string; count: number; spend: number; label: string }
@@ -69,7 +70,7 @@ export function shoppingListLines(result: Pick<OptimizeResponse, 'selected_items
   }
   for (const g of groups.values()) {
     const count = g.count > 1 ? ` ×${g.count}` : '';
-    const spend = g.spend > 0 ? ` — ₽${g.spend.toLocaleString()}` : '';
+    const spend = g.spend > 0 ? ` — ${formatPrice(g.spend)}` : '';
     lines.push(`${g.name}${count} — ${g.label}${spend}`);
   }
   return lines;

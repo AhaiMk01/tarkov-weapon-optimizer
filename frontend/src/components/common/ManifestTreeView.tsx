@@ -6,7 +6,6 @@ import type { ManifestTreeNode } from './manifestTree'
 
 interface ManifestTreeProps {
   nodes: readonly ManifestTreeNode[]
-  compactMode: boolean
   collapsedIds: ReadonlySet<string>
   onToggleCollapse: (instanceId: string) => void
   lockedIds?: string[]
@@ -17,6 +16,7 @@ interface ManifestTreeProps {
 
 const TOGGLE_W = 24
 const TRUNK_CENTER = TOGGLE_W / 2
+const ROW_GAP = 6
 
 interface BranchListProps extends ManifestTreeProps {
   depth: number
@@ -25,7 +25,6 @@ interface BranchListProps extends ManifestTreeProps {
 function BranchList({
   nodes,
   depth,
-  compactMode,
   collapsedIds,
   onToggleCollapse,
   lockedIds,
@@ -38,7 +37,6 @@ function BranchList({
   const screens = Grid.useBreakpoint()
   const isMobile = !screens.sm
 
-  const rowGap = compactMode ? 2 : 6
   const indent = isMobile ? 20 : 28
   const lineX = TRUNK_CENTER - indent
   const branchW = indent - TRUNK_CENTER - 2
@@ -46,7 +44,7 @@ function BranchList({
 
   return (
     <div
-      style={{ display: 'flex', flexDirection: 'column', gap: depth === 0 ? rowGap : 0 }}
+      style={{ display: 'flex', flexDirection: 'column', gap: depth === 0 ? ROW_GAP : 0 }}
     >
       {nodes.map((node, index) => {
         const hasChildren = node.children.length > 0
@@ -60,7 +58,7 @@ function BranchList({
             key={node.instanceId}
             style={{
               position: 'relative',
-              paddingTop: showConnector ? rowGap : 0,
+              paddingTop: showConnector ? ROW_GAP : 0,
             }}
           >
             {/* Full-height vertical trunk connecting non-last siblings across any expanded subtree */}
@@ -102,9 +100,9 @@ function BranchList({
                   style={{
                     position: 'absolute',
                     left: lineX,
-                    top: -rowGap,
+                    top: -ROW_GAP,
                     width: branchW,
-                    height: `calc(50% + ${rowGap}px)`,
+                    height: `calc(50% + ${ROW_GAP}px)`,
                     borderLeft: `1px solid ${token.colorBorder}`,
                     borderBottom: `1px solid ${token.colorBorder}`,
                     borderBottomLeftRadius: 6,
@@ -190,7 +188,6 @@ function BranchList({
               <div style={{ flex: 1, minWidth: 0 }}>
                 <ItemRow
                   item={node.item}
-                  compactMode={compactMode}
                   fromPreset={node.fromPreset}
                   lockedIds={lockedIds}
                   excludedIds={excludedIds}
@@ -205,7 +202,6 @@ function BranchList({
                 <BranchList
                   nodes={node.children}
                   depth={depth + 1}
-                  compactMode={compactMode}
                   collapsedIds={collapsedIds}
                   onToggleCollapse={onToggleCollapse}
                   lockedIds={lockedIds}

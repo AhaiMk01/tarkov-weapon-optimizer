@@ -25,12 +25,6 @@ export interface ManifestTreeNode {
   descendantCount: number;
 }
 
-export interface ManifestTableTreeRow extends ItemDetail {
-  fromPreset: boolean;
-  /** Omitted on leaf nodes so Ant Design Table only renders an expand toggle on parent rows. */
-  children?: ManifestTableTreeRow[];
-}
-
 export type ManifestTreeInput = Pick<OptimizeResponse, 'selected_items' | 'slot_pairs' | 'selected_preset'>;
 
 /**
@@ -140,18 +134,4 @@ export function collectExpandableKeys(nodes: readonly ManifestTreeNode[]): strin
   };
   walk(nodes);
   return keys;
-}
-
-/** Convert `ManifestTreeNode[]` to Ant Design `<Table>` nested row objects. */
-export function toTableTreeData(nodes: readonly ManifestTreeNode[]): ManifestTableTreeRow[] {
-  return nodes.map((node): ManifestTableTreeRow => {
-    const row: ManifestTableTreeRow = {
-      ...node.item,
-      fromPreset: node.fromPreset,
-    };
-    if (node.children.length > 0) {
-      row.children = toTableTreeData(node.children);
-    }
-    return row;
-  });
 }

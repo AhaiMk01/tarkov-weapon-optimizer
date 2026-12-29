@@ -66,9 +66,6 @@ export interface Authority {
   hasBuild: boolean;
 }
 
-/** Antd tag colour per tone (preset colour names resolve through the theme, so light and dark both work). */
-export const TONE_TAG_COLOR: Record<Tone, string> = { success: 'success', info: 'processing', warning: 'warning', error: 'error' };
-
 const TONE: Record<AuthorityLevel, Tone> = {
   certified_optimal: 'success',
   approximate_optimal: 'info',

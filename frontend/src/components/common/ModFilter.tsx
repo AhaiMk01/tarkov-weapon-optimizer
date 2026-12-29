@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Collapse, Select, Space, Tag, Button, Divider, theme, Typography } from 'antd'
+import { Collapse, Select, Space, Button, Divider, theme, Typography } from 'antd'
 import { PlusOutlined, MinusOutlined, AppstoreOutlined, CloseOutlined } from '@ant-design/icons'
 import type { ModInfo, ModCompatibility, ModCategoryOption } from '../../api/client'
 import { ModGallery } from './ModGallery'
 import { computeBlockedModIds } from './modBlocking'
 import { ResetButton } from './ResetButton'
+import { RuleTag } from './RuleTag'
 import { PanelLabel } from './PanelLabel'
 import { modFilterSummary } from './panelSummary'
 import { searchMatcher } from './searchMatch'
@@ -56,8 +57,8 @@ function ToggleTag({ banned, label, name, canToggle, onToggle, onClose }: {
   const { t } = useTranslation()
   const tip = t(banned ? 'ui.tag_tip_to_require' : 'ui.tag_tip_to_ban')
   return (
-    <Tag
-      color={banned ? 'error' : 'success'}
+    <RuleTag
+      rule={banned ? 'banned' : 'required'}
       closable
       closeIcon={
         <button
@@ -82,7 +83,7 @@ function ToggleTag({ banned, label, name, canToggle, onToggle, onClose }: {
           </button>
         </FocusTooltip>
       ) : label}
-    </Tag>
+    </RuleTag>
   )
 }
 
@@ -156,7 +157,7 @@ export function ModFilter({
                     <Space size={4}>
                       {!includedCategories.includes(o.id) && !excludedCategories.includes(o.id) && (
                         <>
-                          <Button size="small" type="text" icon={<PlusOutlined />} aria-label={`${t('ui.lock_action_tooltip_add')}: ${o.name}`} onClick={(e) => { e.stopPropagation(); onIncludedCategoriesChange([...includedCategories, o.id]); onCategorySearchChange('') }} style={{ color: token.colorSuccess }} />
+                          <Button size="small" type="text" icon={<PlusOutlined />} aria-label={`${t('ui.lock_action_tooltip_add')}: ${o.name}`} onClick={(e) => { e.stopPropagation(); onIncludedCategoriesChange([...includedCategories, o.id]); onCategorySearchChange('') }} style={{ color: token.colorPrimary }} />
                           <Button size="small" type="text" icon={<MinusOutlined />} aria-label={`${t('ui.ban_action_tooltip_add')}: ${o.name}`} onClick={(e) => { e.stopPropagation(); onExcludedCategoriesChange([...excludedCategories, o.id]); onCategorySearchChange('') }} style={{ color: token.colorError }} />
                         </>
                       )}
@@ -234,7 +235,7 @@ export function ModFilter({
                     </Space>
                     <Space size={4}>
                       {/* Blocked parts can still be banned, just not required. */}
-                      {!blocked && <Button size="small" type="text" icon={<PlusOutlined />} aria-label={`${t('ui.lock_action_tooltip_add')}: ${mod?.name ?? ''}`} onClick={(e) => { e.stopPropagation(); onIncludedModIdsChange([...includedModIds, option.value as string]); onModSearchChange('') }} style={{ color: token.colorSuccess }} />}
+                      {!blocked && <Button size="small" type="text" icon={<PlusOutlined />} aria-label={`${t('ui.lock_action_tooltip_add')}: ${mod?.name ?? ''}`} onClick={(e) => { e.stopPropagation(); onIncludedModIdsChange([...includedModIds, option.value as string]); onModSearchChange('') }} style={{ color: token.colorPrimary }} />}
                       <Button size="small" type="text" icon={<MinusOutlined />} aria-label={`${t('ui.ban_action_tooltip_add')}: ${mod?.name ?? ''}`} onClick={(e) => { e.stopPropagation(); onExcludedModIdsChange([...excludedModIds, option.value as string]); onModSearchChange('') }} style={{ color: token.colorError }} />
                     </Space>
                   </div>

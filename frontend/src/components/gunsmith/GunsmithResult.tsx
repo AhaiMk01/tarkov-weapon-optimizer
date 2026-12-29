@@ -12,6 +12,7 @@ import { InfeasibleHelp } from '../optimize/InfeasibleHelp'
 import type { ControlPatch } from '../optimize/relaxation'
 import { authorityOf } from '../common/resultView'
 import { partitionManifest, presetUsage } from '../common/manifest'
+import type { ManifestView } from '../common/manifestView'
 
 interface GunsmithResultProps {
   /** The request's phase, its last accepted result, and its failure (a native solver failure or an unexpected error; a plain cancel is not one). */
@@ -21,15 +22,13 @@ interface GunsmithResultProps {
   diagnosis: DiagnosisState | null
   traderLevels: TraderLevels
   onRelax: (patch: ControlPatch) => void
-  viewMode: 'detailed' | 'compact' | 'table'
-  onViewModeChange: (v: 'detailed' | 'compact' | 'table') => void
-  treeView?: boolean
-  onTreeViewChange?: (v: boolean) => void
+  viewMode: ManifestView
+  onViewModeChange: (v: ManifestView) => void
   action: RunAction
   onCopy: () => void
 }
 
-export function GunsmithResult({ run, stale, diagnosis, traderLevels, onRelax, viewMode, onViewModeChange, treeView, onTreeViewChange, action, onCopy }: GunsmithResultProps) {
+export function GunsmithResult({ run, stale, diagnosis, traderLevels, onRelax, viewMode, onViewModeChange, action, onCopy }: GunsmithResultProps) {
   const { t } = useTranslation()
   const { failure } = run
   const { response: result, task } = run.result ?? {}
@@ -77,11 +76,10 @@ export function GunsmithResult({ run, stale, diagnosis, traderLevels, onRelax, v
               preset={result.selected_preset}
               retainedItems={presetOccurrences}
               usage={presetUsage(result)}
-              compactMode={viewMode === 'compact' || viewMode === 'table'}
               viewMode={viewMode}
             />
           )}
-          <BuildManifest result={result} viewMode={viewMode} onViewModeChange={onViewModeChange} treeView={treeView} onTreeViewChange={onTreeViewChange} onCopy={onCopy} weaponId={task?.weapon_id} />
+          <BuildManifest result={result} viewMode={viewMode} onViewModeChange={onViewModeChange} onCopy={onCopy} weaponId={task?.weapon_id} />
         </>
       )}
     </div>

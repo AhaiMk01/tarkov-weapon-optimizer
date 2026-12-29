@@ -38,6 +38,8 @@ import { readStoredTheme, storeTheme, type ThemeId } from './theme/themes'
 import { includeCategoryInModFilter } from './solver/modCategoryFilter'
 import { DEFAULT_TRADER_LEVELS, TRADER_DISABLED, type TraderLevels } from './solver/types'
 import { createViewLoader } from './lazyView'
+import { formatPrice } from './components/common/statFormat'
+import { readManifestView, storeManifestView } from './components/common/manifestView'
 
 const { Header, Content, Footer } = Layout
 const { Text, Link } = Typography
@@ -232,14 +234,7 @@ function AppContent({
   const [timeLimitSec, setTimeLimitSec] = useState(() => readTimeLimitSec(localStorage.getItem(TIME_LIMIT_STORAGE_KEY)))
   const [traderLevels, setTraderLevels] = useState(initialLevelConfig.traderLevels)
   const [activeTab, setActiveTab] = useState<string>(viewLoader.reopened === 'explore' ? 'explore' : 'optimize')
-  const [viewMode, setViewMode] = useState<'detailed' | 'compact' | 'table'>(() => {
-    const s = localStorage.getItem('viewMode')
-    if (s === 'detailed' || s === 'compact' || s === 'table') return s
-    // Migration from old compactMode
-    if (localStorage.getItem('compactMode') === 'true') return 'compact'
-    return 'detailed'
-  })
-  const [treeView, setTreeView] = useState<boolean>(() => localStorage.getItem('manifestTreeView') === 'true')
+  const [viewMode, setViewMode] = useState(() => readManifestView(localStorage))
   const [exploreTradeoff, setExploreTradeoff] = useState<ExploreTradeoff>(stored.exploreTradeoff)
   /** Sweep granularity per weapon. Costs roughly one solve per step, per weapon,
    *  so it multiplies with the number of weapons being compared. */
@@ -311,8 +306,7 @@ function AppContent({
     localStorage.setItem(GAME_MODE_STORAGE_KEY, gameMode)
     localStorage.removeItem(GAME_MODE_LEGACY_KEY)
   }, [gameMode])
-  useEffect(() => { localStorage.setItem('viewMode', viewMode) }, [viewMode])
-  useEffect(() => { localStorage.setItem('manifestTreeView', String(treeView)) }, [treeView])
+  useEffect(() => storeManifestView(localStorage, viewMode), [viewMode])
   useEffect(() => { localStorage.setItem('solverPrecision', solverPrecision) }, [solverPrecision])
   useEffect(() => { localStorage.setItem(ALLOW_REPEATED_PARTS_STORAGE_KEY, String(allowRepeatedParts)) }, [allowRepeatedParts])
   useEffect(() => { localStorage.setItem(TIME_LIMIT_STORAGE_KEY, String(timeLimitSec)) }, [timeLimitSec])
@@ -764,7 +758,7 @@ function AppContent({
       `${weaponName} - ${t('ui.build_manifest')}`,
       authorityLine(build),
       '',
-      `${t('sidebar.ergonomics')}: ${stats.ergonomics.toFixed(1)} | ${t('ui.vert_recoil')}: ${stats.recoil_vertical.toFixed(1)} | ${t('ui.horiz_recoil')}: ${stats.recoil_horizontal.toFixed(1)} | ${t('ui.weight_label')}: ${stats.total_weight.toFixed(2)}kg | ${t('ui.total_cost')}: ~ ₽${stats.total_price.toLocaleString()}`,
+      `${t('sidebar.ergonomics')}: ${stats.ergonomics.toFixed(1)} | ${t('ui.vert_recoil')}: ${stats.recoil_vertical.toFixed(1)} | ${t('ui.horiz_recoil')}: ${stats.recoil_horizontal.toFixed(1)} | ${t('ui.weight_label')}: ${stats.total_weight.toFixed(2)} ${t('ui.weight_unit')} | ${t('ui.total_cost')}: ~ ${formatPrice(stats.total_price)}`,
       '',
       `${t('ui.table_items')}:`,
       ...shoppingListLines(build, shoppingLabels),
@@ -784,7 +778,7 @@ function AppContent({
       `${task.task_name} - ${task.weapon_name}`,
       authorityLine(gunsmithResult),
       '',
-      `${t('sidebar.ergonomics')}: ${gunsmithResult.final_stats.ergonomics.toFixed(1)} | ${t('ui.vert_recoil')}: ${gunsmithResult.final_stats.recoil_vertical.toFixed(1)} | ${t('ui.horiz_recoil')}: ${gunsmithResult.final_stats.recoil_horizontal.toFixed(1)} | ${t('ui.weight_label')}: ${gunsmithResult.final_stats.total_weight.toFixed(2)}kg | ${t('ui.total_cost')}: ~ ₽${gunsmithResult.final_stats.total_price.toLocaleString()}`,
+      `${t('sidebar.ergonomics')}: ${gunsmithResult.final_stats.ergonomics.toFixed(1)} | ${t('ui.vert_recoil')}: ${gunsmithResult.final_stats.recoil_vertical.toFixed(1)} | ${t('ui.horiz_recoil')}: ${gunsmithResult.final_stats.recoil_horizontal.toFixed(1)} | ${t('ui.weight_label')}: ${gunsmithResult.final_stats.total_weight.toFixed(2)} ${t('ui.weight_unit')} | ${t('ui.total_cost')}: ~ ${formatPrice(gunsmithResult.final_stats.total_price)}`,
       '',
       `${t('ui.table_items')}:`,
       ...shoppingListLines(gunsmithResult, shoppingLabels)
@@ -940,8 +934,6 @@ function AppContent({
               onRelax={handleRelax}
               viewMode={viewMode}
               onViewModeChange={setViewMode}
-              treeView={treeView}
-              onTreeViewChange={setTreeView}
               action={optimizeAction}
               onCopy={copyBuild}
               weaponId={selectedGunId}
@@ -1001,8 +993,8 @@ function AppContent({
                 onRecover={id => recoverSetters[id]()}
                 onCopyBuild={copyWeaponBuild}
                 onOpenInOptimize={handleOpenInOptimize}
-                treeView={treeView}
-                onTreeViewChange={setTreeView}
+                viewMode={viewMode}
+                onViewModeChange={setViewMode}
               />
             </Suspense>
           }
@@ -1045,8 +1037,6 @@ function AppContent({
               onRelax={handleGunsmithRelax}
               viewMode={viewMode}
               onViewModeChange={setViewMode}
-              treeView={treeView}
-              onTreeViewChange={setTreeView}
               action={gunsmithAction}
               onCopy={copyGunsmithBuild}
             />

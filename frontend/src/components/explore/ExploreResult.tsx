@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button, Card, Collapse, Drawer, Grid, Table, Tag, Typography, theme } from 'antd'
+import { Button, Card, Collapse, Drawer, Grid, Table, Typography, theme } from 'antd'
 import { BarChartOutlined, CheckCircleOutlined, ThunderboltOutlined } from '@ant-design/icons'
 import { EmptyState } from '../common/EmptyState'
 import { BuildManifest } from '../common/BuildManifest'
@@ -9,11 +9,13 @@ import { PanelLabel } from '../common/PanelLabel'
 import { UsingPresetCard } from '../common/UsingPresetCard'
 import { partitionManifest, presetUsage } from '../common/manifest'
 import { EftforgeButton } from '../common/EftforgeButton'
-import { ApproximateTag, AuthorityTag, DetailsPanel, QualifierTags, ReasonText } from '../common/ResultStatus'
+import { ApproximateTag, AuthorityTag, DetailsPanel, QualifierTags, ReasonText, StatusTag } from '../common/ResultStatus'
+import { Stat } from '../common/Stat'
+import type { ManifestView } from '../common/manifestView'
 import { RunButton, type RunAction } from '../common/RunButton'
 import { qualifiersOf, reasonViewOf } from '../common/resultView'
 import type { ExplorePoint, ExploreResponse, OptimizeResponse } from '../../api/client'
-import { paletteColorAt, seriesPalette } from './palette'
+import { paletteColorAt, seriesPalette } from '../../theme/seriesPalette'
 import { CoverageDetails, ExploreStatusAlert } from './ExploreStatus'
 import { FrontierChart } from './FrontierChart'
 import { PinnedPoint } from './PinnedPoint'
@@ -41,8 +43,8 @@ interface ExploreResultProps {
   onRecover: (id: RecoveryId) => void
   onCopyBuild: (build: OptimizeResponse, weaponName: string) => void
   onOpenInOptimize: (build: OptimizeResponse, weaponId: string) => void
-  treeView?: boolean
-  onTreeViewChange?: (v: boolean) => void
+  viewMode: ManifestView
+  onViewModeChange: (v: ManifestView) => void
 }
 
 function xKeyOf(tradeoff: 'price' | 'recoil' | 'ergo', tedAxis: boolean): 'ergo' | 'ted' | 'recoil_v' {
@@ -58,8 +60,8 @@ export function ExploreResult({
   onRecover,
   onCopyBuild,
   onOpenInOptimize,
-  treeView,
-  onTreeViewChange,
+  viewMode,
+  onViewModeChange,
 }: ExploreResultProps) {
   const { t } = useTranslation()
   const { runs, tradeoff: resultTradeoff, weaponIds: runWeaponIds } = run
@@ -174,7 +176,6 @@ export function ExploreResult({
     const match = exploreResult.find(p => samePoint(p, pinned.point))
     return match === undefined ? null : { ...pinned, point: match }
   }, [pinned, chartHeight, exploreResult, isMobile])
-  const [manifestView, setManifestView] = useState<'detailed' | 'compact' | 'table'>('detailed')
 
   /** One row per weapon instead of one per frontier point: 16 weapons produced
    *  120 paginated rows, most of which just restate the chart's axes. A weapon
@@ -211,27 +212,32 @@ export function ExploreResult({
     ...(tedAxis ? [{
       title: t('ui.chart_ted'),
       dataIndex: 'ted',
-      render: (v: number) => <Text style={{ color: token.colorPrimary }}>{v.toFixed(1)}</Text>,
+      align: 'right' as const,
+      render: (v: number) => <Stat kind="ted" value={v} />,
     }] : []),
     {
       title: t('sidebar.ergonomics'),
       dataIndex: 'ergo',
-      render: (v: number) => <Text style={tedAxis ? undefined : { color: token.colorPrimary }}>{v.toFixed(1)}</Text>,
+      align: 'right' as const,
+      render: (v: number) => <Stat kind="ergo" value={v} />,
     },
     {
       title: t('sidebar.recoil_v'),
       dataIndex: 'recoil_v',
-      render: (v: number) => <Text style={{ color: token.colorSuccess }}>{v.toFixed(1)}</Text>,
+      align: 'right' as const,
+      render: (v: number) => <Stat kind="recoil" value={v} />,
     },
     {
       title: t('sidebar.recoil_h'),
       dataIndex: 'recoil_h',
-      render: (v: number) => <Text>{v.toFixed(1)}</Text>,
+      align: 'right' as const,
+      render: (v: number) => <Stat kind="recoil" value={v} />,
     },
     {
       title: t('sidebar.price'),
       dataIndex: 'price',
-      render: (v: number) => <Text style={{ color: token.colorWarning }}>₽{v.toLocaleString()}</Text>,
+      align: 'right' as const,
+      render: (v: number) => <Stat kind="price" value={v} />,
     },
     {
       // Quiet by default: a small "Approximate" tag only for a build that is not a proved optimum; the full wording is in the build's own Details.
@@ -255,7 +261,7 @@ export function ExploreResult({
         <EftforgeButton weaponId={record.weapon_id || weaponId} placements={record.slot_pairs} />
       ),
     },
-  ], [t, token, weaponId, tedAxis])
+  ], [t, weaponId, tedAxis])
 
   if (!showsExploreResults(run)) {
     return (
@@ -356,7 +362,7 @@ export function ExploreResult({
             size="small"
             dataSource={weaponRows}
             pagination={false}
-            scroll={weaponRows.length > 8 ? { y: tableScrollY } : undefined}
+            scroll={{ x: true, y: weaponRows.length > 8 ? tableScrollY : undefined }}
             expandable={{
               expandedRowRender: row => (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -367,6 +373,8 @@ export function ExploreResult({
                       size="small"
                       dataSource={row.points.map((pt, i) => ({ ...pt, key: `${row.id}-${i}` }))}
                       pagination={false}
+                      scroll={{ x: true }}
+                      style={{ wordBreak: 'keep-all' }}
                       columns={pointColumns}
                     />
                   )}
@@ -392,32 +400,36 @@ export function ExploreResult({
                 render: (run: ExploreWeaponRun) => {
                   const line = runLineOf(run)
                   if (line === null) return <CheckCircleOutlined style={{ color: token.colorSuccess }} />
-                  if (run.phase === 'running') return <Tag color="processing" style={{ margin: 0 }}>{t(line.key, line.params)}</Tag>
+                  if (run.phase === 'running') return <StatusTag tone="info">{t(line.key, line.params)}</StatusTag>
                   return <Text type="secondary">{t(line.key, line.params)}</Text>
                 },
               },
               {
                 title: t('explore.frontier_points'),
                 dataIndex: 'points',
-                render: (points: ExplorePoint[]) => <Text type="secondary">{points.length}</Text>,
+                align: 'right',
+                render: (points: ExplorePoint[]) => <Text type="secondary" style={{ fontVariantNumeric: 'tabular-nums' }}>{points.length}</Text>,
               },
               {
                 title: tedAxis ? t('explore.best_ted') : t('explore.best_ergo'),
                 dataIndex: 'bestErgo',
+                align: 'right',
                 sorter: (a: WeaponRow, b: WeaponRow) => (a.bestErgo ?? -Infinity) - (b.bestErgo ?? -Infinity),
-                render: (v: number | null) => (v === null ? <Text type="secondary">—</Text> : <Text style={{ color: token.colorPrimary }}>{v.toFixed(1)}</Text>),
+                render: (v: number | null) => (v === null ? <Text type="secondary">—</Text> : <Stat kind={tedAxis ? 'ted' : 'ergo'} value={v} />),
               },
               {
                 title: t('explore.lowest_recoil'),
                 dataIndex: 'lowestRecoil',
+                align: 'right',
                 sorter: (a: WeaponRow, b: WeaponRow) => (a.lowestRecoil ?? Infinity) - (b.lowestRecoil ?? Infinity),
-                render: (v: number | null) => (v === null ? <Text type="secondary">—</Text> : <Text style={{ color: token.colorSuccess }}>{v.toFixed(1)}</Text>),
+                render: (v: number | null) => (v === null ? <Text type="secondary">—</Text> : <Stat kind="recoil" value={v} />),
               },
               {
                 title: t('explore.cheapest'),
                 dataIndex: 'cheapest',
+                align: 'right',
                 sorter: (a: WeaponRow, b: WeaponRow) => (a.cheapest ?? Infinity) - (b.cheapest ?? Infinity),
-                render: (v: number | null) => (v === null ? <Text type="secondary">—</Text> : <Text style={{ color: token.colorWarning }}>₽{v.toLocaleString()}</Text>),
+                render: (v: number | null) => (v === null ? <Text type="secondary">—</Text> : <Stat kind="price" value={v} />),
               },
             ]}
           />
@@ -426,6 +438,8 @@ export function ExploreResult({
             size="small"
             dataSource={exploreResult.map((pt, i) => ({ ...pt, key: `${pt.weapon_id || weaponId || 'w'}-${i}` }))}
             pagination={exploreResult.length > 20 ? { pageSize: 15, showSizeChanger: false } : false}
+            scroll={{ x: true }}
+            style={{ wordBreak: 'keep-all' }}
             columns={pointColumns}
           />
         )
@@ -498,16 +512,13 @@ export function ExploreResult({
                 preset={detailPoint.selected_preset}
                 retainedItems={partitionManifest(detailBuild).preset}
                 usage={presetUsage(detailBuild)}
-                compactMode={manifestView === 'compact' || manifestView === 'table'}
-                viewMode={manifestView}
+                viewMode={viewMode}
               />
             )}
             <BuildManifest
               result={detailBuild}
-              viewMode={manifestView}
-              onViewModeChange={setManifestView}
-              treeView={treeView}
-              onTreeViewChange={onTreeViewChange}
+              viewMode={viewMode}
+              onViewModeChange={onViewModeChange}
               showTed={sharedRequest.use_true_ergo}
               onCopy={() => onCopyBuild(detailBuild, detailPoint.weapon_name ?? '')}
               weaponId={detailPoint.weapon_id || weaponId}

@@ -1,19 +1,19 @@
-import { useState } from 'react'
-import type { CSSProperties, ReactNode } from 'react'
+import { cloneElement, useState } from 'react'
+import type { CSSProperties, ReactElement, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, Button, Collapse, Space, Tag, Tooltip, Typography } from 'antd'
+import { Alert, Button, Collapse, Space, Tag, Tooltip, Typography, theme, type TagProps } from 'antd'
 import {
-  CheckCircleOutlined, CloseCircleOutlined, ExclamationCircleOutlined, InfoCircleOutlined, StopOutlined, WarningOutlined,
+  CheckCircleOutlined, CloseCircleOutlined, ExclamationCircleOutlined, InfoCircleOutlined, StopOutlined,
 } from '@ant-design/icons'
 import type { OptimizeResponse } from '../../api/client'
-import { authorityOf, bannerOf, qualifierKey, resultViewOf, shownReason, TONE_TAG_COLOR } from './resultView'
+import { authorityOf, bannerOf, qualifierKey, resultViewOf, shownReason } from './resultView'
 import type { AuthorityInput, Banner, BoundsView, MetaView, Qualifier, ReasonView, ResultView, Tone } from './resultView'
 import type { Failure } from './failureView'
 import { RunButton, type RunAction } from './RunButton'
 
 const { Text } = Typography
 
-const TONE_ICON: Record<Tone, ReactNode> = {
+const TONE_ICON: Record<Tone, ReactElement<{ style?: CSSProperties }>> = {
   success: <CheckCircleOutlined />,
   info: <InfoCircleOutlined />,
   warning: <ExclamationCircleOutlined />,
@@ -95,6 +95,13 @@ export function BoundsLine({ bounds }: { bounds: BoundsView }) {
   )
 }
 
+/** A neutral tag whose icon carries the status. */
+export function StatusTag({ tone, style, ...props }: Omit<TagProps, 'color' | 'icon'> & { tone: Tone }) {
+  const { token } = theme.useToken()
+  const color = { success: token.colorSuccess, info: token.colorInfo, warning: token.colorWarning, error: token.colorError }[tone]
+  return <Tag {...props} icon={cloneElement(TONE_ICON[tone], { style: { color } })} style={{ margin: 0, ...style }} />
+}
+
 /** The model caveats of a result: the Fast count model, the provisional MOA model. (Details only.) */
 export function QualifierTags({ qualifiers, style }: { qualifiers: readonly Qualifier[]; style?: CSSProperties }) {
   const { t } = useTranslation()
@@ -102,7 +109,7 @@ export function QualifierTags({ qualifiers, style }: { qualifiers: readonly Qual
     <>
       {qualifiers.map(q => (
         <Tooltip key={q} title={t(`${qualifierKey(q)}_tooltip`)}>
-          <Tag color="orange" icon={<WarningOutlined />} style={{ margin: 0, ...style }}>{t(qualifierKey(q))}</Tag>
+          <StatusTag tone="warning" style={style}>{t(qualifierKey(q))}</StatusTag>
         </Tooltip>
       ))}
     </>
@@ -128,7 +135,7 @@ export function AuthorityTag({ result, style }: { result: AuthorityInput; style?
   const authority = authorityOf(result)
   return (
     <Tooltip title={t(authority.detailKey)}>
-      <Tag color={TONE_TAG_COLOR[authority.tone]} style={{ margin: 0, ...style }}>{t(`${authority.titleKey}_short`)}</Tag>
+      <StatusTag tone={authority.tone} style={style}>{t(`${authority.titleKey}_short`)}</StatusTag>
     </Tooltip>
   )
 }

@@ -133,27 +133,27 @@ export function TernaryPlot({ ergoWeight, recoilWeight, priceWeight, onChange }:
           strokeWidth={1.5}
         />
         <g>{gridLines}</g>
-        <g style={{ fontSize: 12, fontWeight: 600 }}>
-          <text x={topX} y={topY - 22} textAnchor="middle" fill={token.colorPrimary} style={{ fontSize: 11 }}>
+        <g style={{ fontSize: 12, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
+          <text x={topX} y={topY - 22} textAnchor="middle" fill={token.colorText} style={{ fontSize: 11 }}>
             {pctErgo}%
           </text>
-          <text x={topX} y={topY - 6} textAnchor="middle" fill={token.colorPrimary}>
+          <text x={topX} y={topY - 6} textAnchor="middle" fill={token.colorTextSecondary}>
             {t('sidebar.ergonomics')}
           </text>
-          <text x={rightX} y={rightY + 16} textAnchor="middle" fill={token.colorSuccess}>
+          <text x={rightX} y={rightY + 16} textAnchor="middle" fill={token.colorTextSecondary}>
             {t('item.recoil')}
           </text>
-          <text x={rightX} y={rightY + 29} textAnchor="middle" fill={token.colorSuccess} style={{ fontSize: 10 }}>
+          <text x={rightX} y={rightY + 29} textAnchor="middle" fill={token.colorText} style={{ fontSize: 10 }}>
             {pctRecoil}%
           </text>
-          <text x={leftX} y={leftY + 16} textAnchor="middle" fill={token.colorWarning}>
+          <text x={leftX} y={leftY + 16} textAnchor="middle" fill={token.colorTextSecondary}>
             {t('sidebar.price')}
           </text>
-          <text x={leftX} y={leftY + 29} textAnchor="middle" fill={token.colorWarning} style={{ fontSize: 10 }}>
+          <text x={leftX} y={leftY + 29} textAnchor="middle" fill={token.colorText} style={{ fontSize: 10 }}>
             {pctPrice}%
           </text>
         </g>
-        <circle cx={displaySVG.x} cy={displaySVG.y} r={6} fill={token.colorWarning} stroke={token.colorBgContainer} strokeWidth={2} style={{ pointerEvents: 'none' }} />
+        <circle cx={displaySVG.x} cy={displaySVG.y} r={6} fill={token.colorPrimary} stroke={token.colorBgContainer} strokeWidth={2} style={{ pointerEvents: 'none' }} />
       </svg>
       <span id={hintId} className="visually-hidden">{t('ui.ternary_hint')}</span>
       <span className="visually-hidden" aria-live="polite">{summary}</span>

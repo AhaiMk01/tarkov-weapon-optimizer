@@ -6,6 +6,7 @@
 import type { Relaxation } from '../../api/client'
 import type { RequestDomainState } from '../../api/requestDomain'
 import type { TraderLevels } from '../../solver/types'
+import { formatPrice } from '../common/statFormat'
 
 export type ControlPatch = Partial<Pick<RequestDomainState,
   'maxPrice' | 'minErgo' | 'useMinMag' | 'minMagCapacity' | 'preventOverswing' | 'includedModIds' | 'excludedModIds' | 'includedCategories'
@@ -23,7 +24,7 @@ export function relaxationActionOf(relaxation: Relaxation, traderLevels: TraderL
   const action = (patch: ControlPatch, params: Record<string, string | number> = {}): RelaxationAction => ({ label: t(`relax.${relaxation.kind}`, params), patch })
   switch (relaxation.kind) {
     case 'max_moa': return action({ maxMoa: relaxation.value }, { value: relaxation.value.toFixed(2) })
-    case 'max_price': return action({ maxPrice: relaxation.value }, { value: `₽${relaxation.value.toLocaleString()}` })
+    case 'max_price': return action({ maxPrice: relaxation.value }, { value: formatPrice(relaxation.value) })
     case 'min_ergonomics':
       return relaxation.value > 0 ? action({ minErgo: relaxation.value }, { value: relaxation.value }) : { label: t('relax.min_ergonomics_off', {}), patch: { minErgo: 0 } }
     case 'min_mag_capacity':

@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, Space, Table, Tag, Tooltip, Typography } from 'antd'
+import { Alert, Space, Table, Tooltip, Typography } from 'antd'
 import { CheckCircleOutlined, CloseCircleOutlined, ExclamationCircleOutlined, InfoCircleOutlined, LoadingOutlined } from '@ant-design/icons'
 import type { ExploreResponse } from '../../api/client'
-import { DetailsPanel, MetaText, OneCopyTag, QualifierTags, ReasonText } from '../common/ResultStatus'
+import { DetailsPanel, MetaText, OneCopyTag, QualifierTags, ReasonText, StatusTag } from '../common/ResultStatus'
 import { RunButton, type RunAction } from '../common/RunButton'
-import { TONE_TAG_COLOR, reasonViewOf, shownReason } from '../common/resultView'
+import { reasonViewOf, shownReason } from '../common/resultView'
 import type { Tone } from '../common/resultView'
 import { CURVE_TONE, authorityCounts, cancelReasonOf, coverageOf, curveMeaningKey, curveStatusKey, exploreLineOf, exploreMetaOf, runQualifiers, runSingleCopy, settledResponseOf, summarizeRuns } from './exploreView'
 import type { CurveStatus, ExploreWeaponRun, UnresolvedTarget } from './exploreView'
@@ -24,7 +24,7 @@ export function CurveTag({ status }: { status: CurveStatus }) {
   const { t } = useTranslation()
   return (
     <Tooltip title={t(curveMeaningKey(status))}>
-      <Tag color={TONE_TAG_COLOR[CURVE_TONE[status]]} style={{ margin: 0 }}>{t(curveStatusKey(status))}</Tag>
+      <StatusTag tone={CURVE_TONE[status]}>{t(curveStatusKey(status))}</StatusTag>
     </Tooltip>
   )
 }
@@ -59,12 +59,12 @@ export function CoverageDetails({ response, fallbackReason }: { response: Explor
           dataSource={coverage.unresolved}
           columns={[
             { title: t('explore.target'), dataIndex: 'targetIndex', width: 70, render: (i: number) => i + 1 },
-            { title: t('explore.target_value'), dataIndex: 'targetValue', width: 110, render: (v: number | null) => (v === null ? '—' : Number.isFinite(v) ? v.toLocaleString(undefined, { maximumFractionDigits: 2 }) : '—') },
+            { title: t('explore.target_value'), dataIndex: 'targetValue', width: 110, align: 'right', render: (v: number | null) => <span style={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{v !== null && Number.isFinite(v) ? v.toLocaleString(undefined, { maximumFractionDigits: 2 }) : '—'}</span> },
             {
               title: t('explore.target_outcome'),
               dataIndex: 'outcome',
               width: 120,
-              render: (o: 'U' | 'E') => <Tag color={o === 'E' ? 'error' : 'warning'} style={{ margin: 0 }}>{o === 'E' ? t('explore.outcome_failed') : t('explore.outcome_unresolved')}</Tag>,
+              render: (o: 'U' | 'E') => <StatusTag tone={o === 'E' ? 'error' : 'warning'}>{o === 'E' ? t('explore.outcome_failed') : t('explore.outcome_unresolved')}</StatusTag>,
             },
             {
               title: t('explore.target_reason'),

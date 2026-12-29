@@ -1,15 +1,15 @@
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, Typography, theme } from 'antd'
 import { CloseOutlined, SettingOutlined } from '@ant-design/icons'
-import type { ExplorePoint, ItemDetail } from '../../api/client'
+import type { ExplorePoint } from '../../api/client'
 import { ApproximateTag } from '../common/ResultStatus'
-import { supplyOf } from '../common/manifest'
+import { PartPrice, Stat } from '../common/Stat'
 import { pointFiguresOf } from './exploreBuild'
 
 const { Text } = Typography
 
-function PartRow({ icon, name, note, price }: { icon?: string; name: string; note?: string; price: string }) {
+function PartRow({ icon, name, note, price }: { icon?: string; name: string; note?: string; price: ReactNode }) {
   const { token } = theme.useToken()
   return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, fontSize: 11, padding: '2px 0' }}>
@@ -34,7 +34,7 @@ function PartRow({ icon, name, note, price }: { icon?: string; name: string; not
         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</span>
         {note !== undefined && <Text type="secondary" style={{ flexShrink: 0, fontSize: 11 }}>({note})</Text>}
       </span>
-      <Text type="secondary" style={{ flexShrink: 0, fontSize: 11 }}>{price}</Text>
+      <span style={{ flexShrink: 0 }}>{price}</span>
     </div>
   )
 }
@@ -51,12 +51,6 @@ export function PinnedPoint({ point, floating, onClose, onViewBuild, onOpenInOpt
   const { t } = useTranslation()
   const { token } = theme.useToken()
   const base = point.selected_preset
-  const colorOf = { ted: token.colorPrimary, ergo: token.colorPrimary, recoil: token.colorSuccess, price: token.colorWarning }
-  const priceOf = (item: ItemDetail) => {
-    if (item.price > 0) return `₽${item.price.toLocaleString()}`
-    const supply = supplyOf(item)
-    return supply === 'preset' ? t('ui.acq_preset') : supply === 'owned' ? t('ui.acq_owned') : t('ui.acq_lot')
-  }
   return (
     <div
       role="group"
@@ -75,8 +69,8 @@ export function PinnedPoint({ point, floating, onClose, onViewBuild, onOpenInOpt
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 13, fontWeight: 600, lineHeight: 1.3 }}>{point.weapon_name ?? t('explore.build_detail')}</div>
           <div style={{ fontSize: 12, marginTop: 2 }}>
-            {pointFiguresOf(point, t).map(({ kind, text }, i) => (
-              <span key={kind}>{i > 0 && ' · '}<Text style={{ color: colorOf[kind], fontSize: 12, whiteSpace: 'nowrap' }}>{text}</Text></span>
+            {pointFiguresOf(point, t).map(({ kind, label, value }, i) => (
+              <span key={kind}>{i > 0 && ' · '}<span style={{ whiteSpace: 'nowrap' }}>{label && <Text type="secondary" style={{ fontSize: 12 }}>{label} </Text>}<Stat kind={kind} value={value} /></span></span>
             ))}
           </div>
           <div style={{ marginTop: 4, display: 'flex', gap: 4, flexWrap: 'wrap' }}>
@@ -92,10 +86,10 @@ export function PinnedPoint({ point, floating, onClose, onViewBuild, onOpenInOpt
             icon={base.icon}
             name={base.name}
             note={t('ui.shopping_base')}
-            price={base.acquisition.source === 'owned' ? t('ui.acq_owned') : `₽${base.price.toLocaleString()}`}
+            price={base.acquisition.source === 'owned' ? t('ui.acq_owned') : <Stat kind="price" value={base.price} />}
           />
         )}
-        {point.selected_items.map(item => <PartRow key={item.instanceId} icon={item.icon} name={item.name} price={priceOf(item)} />)}
+        {point.selected_items.map(item => <PartRow key={item.instanceId} icon={item.icon} name={item.name} price={<PartPrice item={item} />} />)}
       </div>
 
       <div style={{ padding: 8, display: 'flex', flexWrap: 'wrap', gap: 8 }}>

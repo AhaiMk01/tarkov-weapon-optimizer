@@ -1,6 +1,7 @@
 import type { ExplorePoint, OptimizeResponse } from '../../api/client';
 import { overswingPercent, trueErgoDelta } from '../../solver/trueErgo';
 import { certificationOf } from '../../solver/types';
+import { statView, type StatKind } from '../common/statFormat';
 
 const MOA_UNKNOWN = 0;
 
@@ -46,17 +47,23 @@ export function withoutCurveProof(build: OptimizeResponse): OptimizeResponse {
 }
 
 export interface PointFigure {
-  kind: 'ted' | 'ergo' | 'recoil' | 'price';
-  text: string;
+  kind: Extract<StatKind, 'ted' | 'ergo' | 'recoil' | 'price'>;
+  label?: string;
+  value: number;
 }
 
 export function pointFiguresOf(point: Pick<ExplorePoint, 'ted' | 'ergo' | 'recoil_v' | 'price'>, t: (key: string) => string): PointFigure[] {
   return [
-    ...(point.ted === undefined ? [] : [{ kind: 'ted' as const, text: `${t('ui.chart_ted')} ${point.ted.toFixed(1)}` }]),
-    { kind: 'ergo', text: `${t('ui.chart_ergonomics')} ${point.ergo.toFixed(1)}` },
-    { kind: 'recoil', text: `${t('item.recoil')} ${point.recoil_v.toFixed(1)}` },
-    { kind: 'price', text: `₽${point.price.toLocaleString()}` },
+    ...(point.ted === undefined ? [] : [{ kind: 'ted' as const, label: t('ui.chart_ted'), value: point.ted }]),
+    { kind: 'ergo', label: t('ui.chart_ergonomics'), value: point.ergo },
+    { kind: 'recoil', label: t('item.recoil'), value: point.recoil_v },
+    { kind: 'price', value: point.price },
   ];
+}
+
+export function pointLabelOf(point: ExplorePoint, t: (key: string) => string): string {
+  const figures = pointFiguresOf(point, t).map(({ kind, label, value }) => [label, statView(kind, value, t).text].filter(Boolean).join(' '));
+  return [point.weapon_name, ...figures].filter(Boolean).join(' · ');
 }
 
 /**

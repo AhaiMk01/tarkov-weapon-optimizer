@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { Card, InputNumber, Select, Segmented, Slider, Space, Tag, Typography } from 'antd'
+import { Card, InputNumber, Select, Segmented, Slider, Space, Typography } from 'antd'
 import { CloseOutlined } from '@ant-design/icons'
 import { WeaponSelector } from '../common/WeaponSelector'
 import { ModFilter } from '../common/ModFilter'
@@ -10,6 +10,7 @@ import type { Gun, ModInfo, ModCompatibility, ModCategoryOption, PrecisionReques
 import type { TraderLevels } from '../../solver/types'
 import { FocusTooltip } from '../common/FocusTooltip'
 import { HelpTip } from '../common/HelpTip'
+import { StatusTag } from '../common/ResultStatus'
 import { inheritedLimitsOf, overridingLimitOf } from './exploreLimits'
 import type { InheritedLimitId, SharedRequest } from './exploreLimits'
 
@@ -108,9 +109,9 @@ export function ExplorePanel(props: ExplorePanelProps) {
               <Typography.Text type="secondary" style={{ fontSize: 12 }}>{t('explore.inherited_limits')}</Typography.Text>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                 {inheritedLimits.map(({ id, label }) => (
-                  <Tag
+                  <StatusTag
                     key={id}
-                    color="warning"
+                    tone="warning"
                     closable
                     closeIcon={
                       <button
@@ -125,10 +126,10 @@ export function ExplorePanel(props: ExplorePanelProps) {
                       e.preventDefault()
                       props.onClearLimit(id)
                     }}
-                    style={{ margin: 0, whiteSpace: 'normal' }}
+                    style={{ whiteSpace: 'normal' }}
                   >
                     {label}
-                  </Tag>
+                  </StatusTag>
                 ))}
               </div>
             </div>

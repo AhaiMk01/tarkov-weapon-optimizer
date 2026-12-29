@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { ItemDetail } from '../../src/api/client';
-import { buildManifestTree, collectExpandableKeys, toTableTreeData } from '../../src/components/common/manifestTree';
+import { buildManifestTree, collectExpandableKeys } from '../../src/components/common/manifestTree';
 import { buildCompatibilityMap } from '../../src/solver/compatibilityMap';
 import { solve } from '../../src/solver/solver';
 import type { ItemLookup, SolveParams } from '../../src/solver/types';
@@ -65,15 +65,6 @@ test('builds a multi-level assembly tree from a real solve and keeps preset pare
   assert.equal(grip.descendantCount, 0);
 
   assert.deepEqual(collectExpandableKeys(tree), [upper.instanceId, barrel.instanceId]);
-
-  const tableRows = toTableTreeData(tree);
-  const tableUpper = tableRows.find(r => r.id === 'upper');
-  const tableGrip = tableRows.find(r => r.id === 'grip');
-  assert.ok(tableUpper?.children && tableUpper.children.length === 1);
-  assert.equal(tableUpper.fromPreset, true);
-  assert.equal(tableUpper.children[0].children?.[0].id, 'muzzle');
-  assert.equal(tableUpper.children[0].children?.[0].children, undefined, 'leaf rows omit children for Ant Design Table');
-  assert.equal(tableGrip?.children, undefined);
 });
 
 test('keeps repeated templates as separate branches keyed by instanceId', async () => {
