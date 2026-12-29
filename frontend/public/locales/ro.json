@@ -23,7 +23,7 @@
     "fast": "Rapid",
     "auto": "Auto",
     "precise": "Precis",
-    "solver_precision_tooltip": "Auto: Precis, dar Rapid pentru cele mai mari arme cu TrueErgo sau Prevenire balans țintire activate (Analiză rămâne pe Precis). Rapid: iute, dar aproximativ. Precis: dovedește cel mai bun build, sau că nu există niciunul, dacă termină la timp."
+    "solver_precision_tooltip": "Auto: Precis, dar Rapid pentru cele mai mari arme cu TrueErgo sau Prevenire balans țintire activate (Analiză rămâne pe Precis).\nRapid: iute, dar aproximativ.\nPrecis: dovedește cel mai bun build, sau că nu există niciunul, dacă termină la timp."
   },
   "advanced": {
     "title": "Avansat",
@@ -122,7 +122,7 @@
     "generate_btn": "Pornește Optimizarea",
     "ready_description": "Selectează arma și ajustează prioritățile pentru configurație optimă",
     "true_ergo": "TrueErgo (TED)",
-    "true_ergo_tooltip": "Când este activat, ponderea ergonomiei optimizează TrueErgo Delta (TED), nu ergonomia brută. E = clamp(clamp(ergo brută, 0, 100) × (1+b), 0, 100); TED = E − max(0, 100 − 300/W), cu W în kg. La W ≤ 3, TED = E. Modificatorii echipamentului se aplică obiectivului TED și constrângerii de balans. Funcționează cu Tchebycheff augmentat.",
+    "true_ergo_tooltip": "Când este activat, ponderea ergonomiei optimizează TrueErgo Delta (TED), nu ergonomia brută.\n`E = clamp(clamp(ergo brută, 0, 100) × (1+b), 0, 100)\nTED = E − max(0, 100 − 300/W)`\nW este greutatea în kg. La W ≤ 3, TED = E.\nModificatorii echipamentului se aplică obiectivului TED și constrângerii de balans. Funcționează cu Tchebycheff augmentat.",
     "tchebycheff": "Mod Punct Optim (Tchebycheff)",
     "tchebycheff_tooltip": "Optimizează pentru configurații eficiente prin echilibrarea simultană a ergonomiei, reculului și prețului."
   },
@@ -141,13 +141,13 @@
     "min_mag_capacity": "Capacitate min. încărcător",
     "max_moa": "MOA max. (dispersie)",
     "exact_moa_floor": "Minim exact al glisorului",
-    "exact_moa_floor_tooltip": "Când este activat, minimul glisorului vine de la solver: cel mai mic MOA permis de celelalte constrângeri conform modelului MOA provizoriu (mai lent, până la 30 s). Când este dezactivat, minimul este o estimare teoretică ce poate fi de neatins.",
+    "exact_moa_floor_tooltip": "Când este activat, minimul glisorului vine de la solver: cel mai mic MOA permis de celelalte constrângeri conform modelului MOA provizoriu (mai lent, până la 30 s).\nCând este dezactivat, minimul este o estimare teoretică ce poate fi de neatins.",
     "min_mag_unit": "cartușe",
     "off": "Dezactivat",
     "prevent_overswing": "Prevenire balans țintire",
-    "prevent_overswing_tooltip": "Necesită W × (1 − E/100) ≤ 3, echivalent TED ≥ 0. Egalitatea nu înseamnă balans. W este greutatea în kg; E este ergonomia ajustată de echipament, limitată la 0–100. Nu impune o limită de greutate de 7 kg.",
+    "prevent_overswing_tooltip": "Necesită:\n`W × (1 − E/100) ≤ 3 ⇔ TED ≥ 0`\nEgalitatea nu înseamnă balans.\nW este greutatea în kg; E este ergonomia ajustată de echipament, limitată la 0–100.\nNu impune o limită de greutate de 7 kg.",
     "equip_ergo_penalty": "Penalizare ergonomie echipament (b)",
-    "equip_ergo_penalty_tooltip": "Modificator combinat de ergonomie al echipamentului: −20% înseamnă b = −0.20. Ergonomia brută se limitează la 0–100, se înmulțește cu (1+b), apoi se limitează din nou la 0–100. Se aplică obiectivului TrueErgo chiar și când Prevenire balans țintire este dezactivat."
+    "equip_ergo_penalty_tooltip": "Modificator combinat de ergonomie al echipamentului: −20% înseamnă b = −0.20.\nErgonomia brută se limitează la 0–100, se înmulțește cu (1+b), apoi se limitează din nou la 0–100.\nSe aplică obiectivului TrueErgo chiar și când Prevenire balans țintire este dezactivat."
   },
   "results": {
     "optimization_status": "Stare Optimizare",

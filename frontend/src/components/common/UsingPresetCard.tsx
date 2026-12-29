@@ -6,6 +6,7 @@ import { CopyName } from './CopyName'
 import { TraderIcon, ItemRow, ItemNameCell } from '../ItemRow'
 import type { OptimizeResponse, ItemDetail } from '../../api/client'
 import { FocusTooltip } from './FocusTooltip'
+import { RichTip } from './RichTip'
 import { Stat } from './Stat'
 import type { ManifestView } from './manifestView'
 
@@ -17,9 +18,9 @@ function PresetTooltipContent({ preset }: { preset: Preset }) {
   const img = preset.image_large ?? preset.icon
   if (!img) return null
   return (
-    <div>
-      <img src={img} alt="" style={{ width: 300, height: 160, objectFit: 'contain', display: 'block' }} />
-    </div>
+    <RichTip heading={preset.name}>
+      <img className="media-stage" src={img} alt="" style={{ width: 272, height: 145, objectFit: 'contain', display: 'block' }} />
+    </RichTip>
   )
 }
 
@@ -62,7 +63,7 @@ export function UsingPresetCard({ preset, retainedItems, usage, viewMode, aside 
   const summary = (
     <div style={{ display: 'flex', gap: '6px 12px', alignItems: 'center', flexWrap: 'wrap' }}>
       {preset.icon && (
-        <Tooltip title={tooltipContent} styles={{ root: { maxWidth: 340 } }}>
+        <Tooltip title={tooltipContent}>
           <img
             className="media-stage"
             src={preset.icon}
@@ -72,11 +73,11 @@ export function UsingPresetCard({ preset, retainedItems, usage, viewMode, aside 
         </Tooltip>
       )}
       <div style={{ flex: 1, minWidth: 150 }}>
-        <FocusTooltip title={tooltipContent} styles={{ root: { maxWidth: 340 } }}>
+        <FocusTooltip title={tooltipContent}>
           <CopyName name={preset.name} copy={copyText} style={{ display: 'block', fontSize: 13, lineHeight: 1.3 }} />
         </FocusTooltip>
         {ownedReceiver ? (
-          <FocusTooltip title={t('ui.owned_receiver_tooltip')}>
+          <FocusTooltip title={<RichTip>{t('ui.owned_receiver_tooltip')}</RichTip>}>
             <Text type="secondary" tabIndex={0} style={{ fontSize: 11, cursor: 'help' }}>{t('ui.owned_receiver', { name: preset.name })}</Text>
           </FocusTooltip>
         ) : (
@@ -85,7 +86,7 @@ export function UsingPresetCard({ preset, retainedItems, usage, viewMode, aside 
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
         {ownedReceiver ? (
-          <FocusTooltip title={t('ui.owned_receiver_tooltip')}>
+          <FocusTooltip title={<RichTip>{t('ui.owned_receiver_tooltip')}</RichTip>}>
             <Tag tabIndex={0} style={{ margin: 0 }}>{t('ui.acq_owned')}</Tag>
           </FocusTooltip>
         ) : (

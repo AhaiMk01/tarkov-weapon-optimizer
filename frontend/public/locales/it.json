@@ -23,7 +23,7 @@
     "fast": "Veloce",
     "auto": "Auto",
     "precise": "Preciso",
-    "solver_precision_tooltip": "Auto: Preciso, ma Veloce per le armi più grandi con TrueErgo o Previeni sovraelongazione attivi (Esplora resta su Preciso). Veloce: rapido ma approssimato. Preciso: dimostra la build migliore, o che non ne esiste alcuna, se finisce in tempo."
+    "solver_precision_tooltip": "Auto: Preciso, ma Veloce per le armi più grandi con TrueErgo o Previeni sovraelongazione attivi (Esplora resta su Preciso).\nVeloce: rapido ma approssimato.\nPreciso: dimostra la build migliore, o che non ne esiste alcuna, se finisce in tempo."
   },
   "advanced": {
     "title": "Avanzate",
@@ -122,7 +122,7 @@
     "generate_btn": "Avvia Ottimizzazione",
     "ready_description": "Seleziona arma e regola priorità per generare build ottimale",
     "true_ergo": "TrueErgo (TED)",
-    "true_ergo_tooltip": "Se attivo, il peso dell'ergonomia ottimizza il TrueErgo Delta (TED) invece dell'ergonomia grezza. E = clamp(clamp(ergo grezza, 0, 100) × (1+b), 0, 100); TED = E − max(0, 100 − 300/W), con W in kg. Con W ≤ 3, TED = E. I modificatori dell'equipaggiamento si applicano all'obiettivo TED e al vincolo di sovraelongazione. Funziona con Tchebycheff aumentato.",
+    "true_ergo_tooltip": "Se attivo, il peso dell'ergonomia ottimizza il TrueErgo Delta (TED) invece dell'ergonomia grezza.\n`E = clamp(clamp(ergo grezza, 0, 100) × (1+b), 0, 100)\nTED = E − max(0, 100 − 300/W)`\nW è il peso in kg. Con W ≤ 3, TED = E.\nI modificatori dell'equipaggiamento si applicano all'obiettivo TED e al vincolo di sovraelongazione. Funziona con Tchebycheff aumentato.",
     "tchebycheff": "Modalità Punto Ottimale (Tchebycheff)",
     "tchebycheff_tooltip": "Ottimizza per trovare configurazioni ad alta efficienza bilanciando ergonomia, rinculo e prezzo."
   },
@@ -141,13 +141,13 @@
     "min_mag_capacity": "Capacità min. caricatore",
     "max_moa": "MOA max. (dispersione)",
     "exact_moa_floor": "Minimo esatto del cursore",
-    "exact_moa_floor_tooltip": "Se attivo, il minimo del cursore viene dal solver: il MOA più basso consentito dagli altri vincoli secondo il modello MOA provvisorio (più lento, fino a 30 s). Se disattivo, il minimo è una stima teorica che potrebbe non essere raggiungibile.",
+    "exact_moa_floor_tooltip": "Se attivo, il minimo del cursore viene dal solver: il MOA più basso consentito dagli altri vincoli secondo il modello MOA provvisorio (più lento, fino a 30 s).\nSe disattivo, il minimo è una stima teorica che potrebbe non essere raggiungibile.",
     "min_mag_unit": "colpi",
     "off": "Disattivato",
     "prevent_overswing": "Previeni sovraelongazione",
-    "prevent_overswing_tooltip": "Richiede W × (1 − E/100) ≤ 3, cioè TED ≥ 0. L'uguaglianza non è sovraelongazione. W è il peso in kg; E è l'ergonomia corretta dall'equipaggiamento, limitata a 0–100. Non impone un limite di peso di 7 kg.",
+    "prevent_overswing_tooltip": "Richiede:\n`W × (1 − E/100) ≤ 3 ⇔ TED ≥ 0`\nL'uguaglianza non è sovraelongazione.\nW è il peso in kg; E è l'ergonomia corretta dall'equipaggiamento, limitata a 0–100.\nNon impone un limite di peso di 7 kg.",
     "equip_ergo_penalty": "Penalità ergonomia equipaggiamento (b)",
-    "equip_ergo_penalty_tooltip": "Modificatore combinato dell'ergonomia dell'equipaggiamento: −20% significa b = −0.20. L'ergonomia grezza viene limitata a 0–100, moltiplicata per (1+b) e poi limitata di nuovo a 0–100. Si applica all'obiettivo TrueErgo anche quando Previeni sovraelongazione è disattivato."
+    "equip_ergo_penalty_tooltip": "Modificatore combinato dell'ergonomia dell'equipaggiamento: −20% significa b = −0.20.\nL'ergonomia grezza viene limitata a 0–100, moltiplicata per (1+b) e poi limitata di nuovo a 0–100.\nSi applica all'obiettivo TrueErgo anche quando Previeni sovraelongazione è disattivato."
   },
   "results": {
     "optimization_status": "Stato Ottimizzazione",

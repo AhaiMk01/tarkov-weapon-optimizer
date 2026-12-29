@@ -18,7 +18,7 @@ export function SwitchRow({ label, help, checked, onChange, disabled, children }
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 24 }}>
       <Space size={4}>
         <label htmlFor={id} style={{ fontSize: 12, color: token.colorText, cursor: disabled ? undefined : 'pointer' }}>{label}</label>
-        {help && <HelpTip title={help} />}
+        {help && <HelpTip heading={label} title={help} />}
         {children}
       </Space>
       <Switch id={id} size="small" checked={checked} onChange={onChange} disabled={disabled} />

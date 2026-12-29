@@ -23,7 +23,7 @@
     "fast": "Rýchle",
     "auto": "Auto",
     "precise": "Presné",
-    "solver_precision_tooltip": "Auto: Presné, ale Rýchle pri najväčších zbraniach so zapnutým TrueErgo alebo Zabrániť prekmitu (Analýza zostáva na Presné). Rýchle: rýchle, ale približné. Presné: dokáže najlepšiu zostavu, alebo že žiadna neexistuje, ak skončí včas."
+    "solver_precision_tooltip": "Auto: Presné, ale Rýchle pri najväčších zbraniach so zapnutým TrueErgo alebo Zabrániť prekmitu (Analýza zostáva na Presné).\nRýchle: rýchle, ale približné.\nPresné: dokáže najlepšiu zostavu, alebo že žiadna neexistuje, ak skončí včas."
   },
   "advanced": {
     "title": "Pokročilé",
@@ -122,7 +122,7 @@
     "generate_btn": "Spustiť optimalizáciu",
     "ready_description": "Vyberte zbraň a upravte priority pre optimálnu zostavu",
     "true_ergo": "TrueErgo (TED)",
-    "true_ergo_tooltip": "Keď je zapnuté, váha ergonómie optimalizuje TrueErgo Delta (TED) namiesto surovej ergonómie. E = clamp(clamp(surová ergo, 0, 100) × (1+b), 0, 100); TED = E − max(0, 100 − 300/W), W v kg. Pri W ≤ 3 platí TED = E. Modifikátory výstroja sa uplatnia na cieľ TED aj na obmedzenie prekmitu. Funguje aj s rozšíreným Tchebycheffom.",
+    "true_ergo_tooltip": "Keď je zapnuté, váha ergonómie optimalizuje TrueErgo Delta (TED) namiesto surovej ergonómie.\n`E = clamp(clamp(surová ergo, 0, 100) × (1+b), 0, 100)\nTED = E − max(0, 100 − 300/W)`\nW je hmotnosť v kg. Pri W ≤ 3 platí TED = E.\nModifikátory výstroja sa uplatnia na cieľ TED aj na obmedzenie prekmitu. Funguje aj s rozšíreným Tchebycheffom.",
     "tchebycheff": "Režim Zlatého Stredu (Tchebycheff)",
     "tchebycheff_tooltip": "Optimalizuje pre vyvážené zostavy s vysokou efektivitou vyvážením ergonómie, spätného rázu a ceny."
   },
@@ -141,13 +141,13 @@
     "min_mag_capacity": "Min. kapacita zásobníka",
     "max_moa": "Max. MOA (rozptyl)",
     "exact_moa_floor": "Presné minimum posuvníka",
-    "exact_moa_floor_tooltip": "Keď je zapnuté, minimum posuvníka určí riešič: najmenšie MOA, ktoré vaše ostatné obmedzenia dovolia v predbežnom modeli MOA (pomalšie, až 30 s). Keď je vypnuté, minimum je teoretický odhad, ktorý nemusí byť dosiahnuteľný.",
+    "exact_moa_floor_tooltip": "Keď je zapnuté, minimum posuvníka určí riešič: najmenšie MOA, ktoré vaše ostatné obmedzenia dovolia v predbežnom modeli MOA (pomalšie, až 30 s).\nKeď je vypnuté, minimum je teoretický odhad, ktorý nemusí byť dosiahnuteľný.",
     "min_mag_unit": "nábojov",
     "off": "Vyp.",
     "prevent_overswing": "Zabrániť prekmitu mierenia",
-    "prevent_overswing_tooltip": "Vyžaduje W × (1 − E/100) ≤ 3, teda TED ≥ 0. Rovnosť sa za prekmit nepovažuje. W je hmotnosť v kg; E je ergonómia upravená výstrojom a obmedzená na 0–100. Nejde o limit hmotnosti 7 kg.",
+    "prevent_overswing_tooltip": "Vyžaduje:\n`W × (1 − E/100) ≤ 3 ⇔ TED ≥ 0`\nRovnosť sa za prekmit nepovažuje.\nW je hmotnosť v kg; E je ergonómia upravená výstrojom a obmedzená na 0–100.\nNejde o limit hmotnosti 7 kg.",
     "equip_ergo_penalty": "Postih ergonómie výstroja (b)",
-    "equip_ergo_penalty_tooltip": "Celkový modifikátor ergonómie výstroja: −20 % znamená b = −0,20. Surová ergonómia sa obmedzí na 0–100, vynásobí (1+b) a znova obmedzí na 0–100. Platí pre cieľ TrueErgo, aj keď je Zabrániť prekmitu vypnuté."
+    "equip_ergo_penalty_tooltip": "Celkový modifikátor ergonómie výstroja: −20 % znamená b = −0,20.\nSurová ergonómia sa obmedzí na 0–100, vynásobí (1+b) a znova obmedzí na 0–100.\nPlatí pre cieľ TrueErgo, aj keď je Zabrániť prekmitu vypnuté."
   },
   "results": {
     "optimization_status": "Stav optimalizácie",

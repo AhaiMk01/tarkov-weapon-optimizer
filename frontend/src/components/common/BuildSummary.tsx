@@ -50,7 +50,7 @@ export function BuildSummary({ ergonomics, recoilVertical, recoilHorizontal, wei
         {moa != null && moa > 0 && cell(
           <>
             {/* The displayed MOA is the provisional model's value (ADR 0006), not a measured in-game figure: the label is plain, the caveat is in the info tooltip. */}
-            {t('ui.moa_label')} <HelpTip icon="info" tone="tertiary" title={t('ui.moa_provisional_tooltip')} />
+            {t('ui.moa_label')} <HelpTip icon="info" tone="tertiary" heading={t('ui.moa_label')} title={t('ui.moa_provisional_tooltip')} />
           </>,
           'moa',
           moa,

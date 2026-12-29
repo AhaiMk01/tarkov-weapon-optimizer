@@ -269,7 +269,7 @@ export function WeightAdjuster({
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Space size={4}>
                     <Text type="secondary" style={{ fontSize: 12 }}>{t('constraints.equip_ergo_penalty')}</Text>
-                    <HelpTip title={t('constraints.equip_ergo_penalty_tooltip')} size={11} />
+                    <HelpTip heading={t('constraints.equip_ergo_penalty')} title={t('constraints.equip_ergo_penalty_tooltip')} size={11} />
                   </Space>
                   <InputNumber
                     size="small"

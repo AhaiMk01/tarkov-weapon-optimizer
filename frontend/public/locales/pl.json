@@ -23,7 +23,7 @@
     "fast": "Szybki",
     "auto": "Auto",
     "precise": "Precyzyjny",
-    "solver_precision_tooltip": "Auto: Precyzyjny, ale Szybki dla największych broni z włączonym TrueErgo lub „Zapobiegaj bezwładności celowania” (Analiza pozostaje przy Precyzyjnym). Szybki: szybki, ale przybliżony. Precyzyjny: dowodzi najlepszego buildu albo że żaden nie istnieje, jeśli skończy na czas."
+    "solver_precision_tooltip": "Auto: Precyzyjny, ale Szybki dla największych broni z włączonym TrueErgo lub „Zapobiegaj bezwładności celowania” (Analiza pozostaje przy Precyzyjnym).\nSzybki: szybki, ale przybliżony.\nPrecyzyjny: dowodzi najlepszego buildu albo że żaden nie istnieje, jeśli skończy na czas."
   },
   "advanced": {
     "title": "Zaawansowane",
@@ -122,7 +122,7 @@
     "generate_btn": "Rozpocznij Optymalizację",
     "ready_description": "Wybierz broń i dostosuj priorytety dla optymalnej konfiguracji",
     "true_ergo": "TrueErgo (TED)",
-    "true_ergo_tooltip": "Po włączeniu waga ergonomii optymalizuje TrueErgo Delta (TED), a nie surową ergonomię. E = clamp(clamp(surowe ergo, 0, 100) × (1+b), 0, 100); TED = E − max(0, 100 − 300/W), gdzie W to waga w kg. Przy W ≤ 3 TED = E. Modyfikatory wyposażenia wpływają na cel TED i ograniczenie bezwładności. Działa z rozszerzoną metodą Czebyszewa (Tchebycheff).",
+    "true_ergo_tooltip": "Po włączeniu waga ergonomii optymalizuje TrueErgo Delta (TED), a nie surową ergonomię.\n`E = clamp(clamp(surowe ergo, 0, 100) × (1+b), 0, 100)\nTED = E − max(0, 100 − 300/W)`\nW to waga w kg. Przy W ≤ 3 TED = E.\nModyfikatory wyposażenia wpływają na cel TED i ograniczenie bezwładności. Działa z rozszerzoną metodą Czebyszewa (Tchebycheff).",
     "tchebycheff": "Tryb Złotego Środka (Tchebycheff)",
     "tchebycheff_tooltip": "Optymalizuje pod kątem wyważonych konfiguracji o wysokiej efektywności, równoważąc ergonomię, odrzut i cenę."
   },
@@ -141,13 +141,13 @@
     "min_mag_capacity": "Min. pojemność magazynka",
     "max_moa": "Maks. MOA (rozrzut)",
     "exact_moa_floor": "Dokładne minimum suwaka",
-    "exact_moa_floor_tooltip": "Po włączeniu minimum suwaka wyznacza solwer: najmniejsze MOA, na jakie pozwalają twoje pozostałe ograniczenia w tymczasowym modelu MOA (wolniej, do 30 s). Po wyłączeniu minimum to teoretyczne oszacowanie, które może być nieosiągalne.",
+    "exact_moa_floor_tooltip": "Po włączeniu minimum suwaka wyznacza solwer: najmniejsze MOA, na jakie pozwalają twoje pozostałe ograniczenia w tymczasowym modelu MOA (wolniej, do 30 s).\nPo wyłączeniu minimum to teoretyczne oszacowanie, które może być nieosiągalne.",
     "min_mag_unit": "naboi",
     "off": "Wył.",
     "prevent_overswing": "Zapobiegaj bezwładności celowania",
-    "prevent_overswing_tooltip": "Wymaga W × (1 − E/100) ≤ 3, czyli TED ≥ 0. Równość nie oznacza bezwładności. W to waga w kg; E to ergonomia z uwzględnieniem wyposażenia, ograniczona do 0–100. Nie nakłada to limitu wagi 7 kg.",
+    "prevent_overswing_tooltip": "Wymaga:\n`W × (1 − E/100) ≤ 3 ⇔ TED ≥ 0`\nRówność nie oznacza bezwładności.\nW to waga w kg; E to ergonomia z uwzględnieniem wyposażenia, ograniczona do 0–100.\nNie nakłada to limitu wagi 7 kg.",
     "equip_ergo_penalty": "Kara ergonomii wyposażenia (b)",
-    "equip_ergo_penalty_tooltip": "Łączny modyfikator ergonomii wyposażenia: −20% oznacza b = −0.20. Surowa ergonomia jest ograniczana do 0–100, mnożona przez (1+b), a potem znowu ograniczana do 0–100. Działa w celu TrueErgo nawet przy wyłączonym „Zapobiegaj bezwładności celowania”."
+    "equip_ergo_penalty_tooltip": "Łączny modyfikator ergonomii wyposażenia: −20% oznacza b = −0.20.\nSurowa ergonomia jest ograniczana do 0–100, mnożona przez (1+b), a potem znowu ograniczana do 0–100.\nDziała w celu TrueErgo nawet przy wyłączonym „Zapobiegaj bezwładności celowania”."
   },
   "results": {
     "optimization_status": "Status Optymalizacji",

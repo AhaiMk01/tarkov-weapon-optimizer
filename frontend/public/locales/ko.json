@@ -23,7 +23,7 @@
     "fast": "빠름",
     "auto": "자동",
     "precise": "정밀",
-    "solver_precision_tooltip": "자동: 정밀을 사용하되, TrueErgo나 조준 초과 방지를 켜면 가장 큰 무기는 빠름을 사용합니다('분석'은 정밀 유지). 빠름: 빠르지만 근사치입니다. 정밀: 시간 안에 끝나면 최고의 빌드 또는 빌드가 없음을 증명합니다."
+    "solver_precision_tooltip": "자동: 정밀을 사용하되, TrueErgo나 조준 초과 방지를 켜면 가장 큰 무기는 빠름을 사용합니다('분석'은 정밀 유지).\n빠름: 빠르지만 근사치입니다.\n정밀: 시간 안에 끝나면 최고의 빌드 또는 빌드가 없음을 증명합니다."
   },
   "advanced": {
     "title": "고급",
@@ -122,7 +122,7 @@
     "generate_btn": "최적화 시작",
     "ready_description": "무기 선택 및 우선순위 조정으로 최적 빌드 생성",
     "true_ergo": "TrueErgo (TED)",
-    "true_ergo_tooltip": "켜면 에르고 가중치가 원래 에르고 대신 TrueErgo Delta(TED)를 최적화합니다. E = clamp(clamp(원래 에르고, 0, 100) × (1+b), 0, 100); TED = E − max(0, 100 − 300/W), W는 kg 단위 무게입니다. W ≤ 3이면 TED = E입니다. 장비 보정은 TED 목표와 조준 초과 제약 모두에 적용됩니다. 증강 체비쇼프와 함께 사용할 수 있습니다.",
+    "true_ergo_tooltip": "켜면 에르고 가중치가 원래 에르고 대신 TrueErgo Delta(TED)를 최적화합니다.\n`E = clamp(clamp(원래 에르고, 0, 100) × (1+b), 0, 100)\nTED = E − max(0, 100 − 300/W)`\nW는 kg 단위 무게입니다. W ≤ 3이면 TED = E입니다.\n장비 보정은 TED 목표와 조준 초과 제약 모두에 적용됩니다. 증강 체비쇼프와 함께 사용할 수 있습니다.",
     "tchebycheff": "스위트 스팟 모드 (체비쇼프)",
     "tchebycheff_tooltip": "인체공학, 반동, 가격의 격차를 균형 있게 최적화하여 선형 가중치로 찾을 수 없는 고효율 절충 빌드를 탐색합니다."
   },
@@ -141,13 +141,13 @@
     "min_mag_capacity": "최소 탄창 용량",
     "max_moa": "최대 MOA (산포)",
     "exact_moa_floor": "정확한 하한",
-    "exact_moa_floor_tooltip": "켜면 슬라이더의 최솟값을 솔버가 구합니다: 잠정 MOA 모델에서 다른 제약이 허용하는 가장 낮은 MOA입니다(느림, 최대 30초). 끄면 최솟값은 이론적인 추정값이며 실제로는 도달하지 못할 수 있습니다.",
+    "exact_moa_floor_tooltip": "켜면 슬라이더의 최솟값을 솔버가 구합니다: 잠정 MOA 모델에서 다른 제약이 허용하는 가장 낮은 MOA입니다(느림, 최대 30초).\n끄면 최솟값은 이론적인 추정값이며 실제로는 도달하지 못할 수 있습니다.",
     "min_mag_unit": "발",
     "off": "끔",
     "prevent_overswing": "조준 초과 방지",
-    "prevent_overswing_tooltip": "W × (1 − E/100) ≤ 3, 즉 TED ≥ 0을 요구합니다. 정확히 같으면 오버스윙이 아닙니다. W는 kg 단위 무게, E는 장비 보정 후 0–100으로 제한한 에르고입니다. 7 kg 무게 제한을 두는 것은 아닙니다.",
+    "prevent_overswing_tooltip": "조건:\n`W × (1 − E/100) ≤ 3 ⇔ TED ≥ 0`\n정확히 같으면 오버스윙이 아닙니다.\nW는 kg 단위 무게, E는 장비 보정 후 0–100으로 제한한 에르고입니다.\n7 kg 무게 제한을 두는 것은 아닙니다.",
     "equip_ergo_penalty": "장비 인체공학 페널티 (b)",
-    "equip_ergo_penalty_tooltip": "장비 에르고 보정의 합계: −20%는 b = −0.20을 뜻합니다. 원래 에르고를 0–100으로 제한하고 (1+b)를 곱한 뒤 다시 0–100으로 제한합니다. 조준 초과 방지를 꺼도 TrueErgo 목표에는 적용됩니다."
+    "equip_ergo_penalty_tooltip": "장비 에르고 보정의 합계: −20%는 b = −0.20을 뜻합니다.\n원래 에르고를 0–100으로 제한하고 (1+b)를 곱한 뒤 다시 0–100으로 제한합니다.\n조준 초과 방지를 꺼도 TrueErgo 목표에는 적용됩니다."
   },
   "results": {
     "optimization_status": "최적화 상태",

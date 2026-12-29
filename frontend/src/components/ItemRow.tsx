@@ -11,6 +11,7 @@ import { CopyName } from './common/CopyName'
 import { PartIcon } from './common/PartIcon'
 import { isShownTedDelta } from '../solver/trueErgo'
 import { FocusTooltip } from './common/FocusTooltip'
+import { RichTip } from './common/RichTip'
 import { formatSeller } from './common/shoppingList'
 
 const { Text } = Typography
@@ -40,15 +41,26 @@ function BarterTooltip({ requirements, name, children }: { requirements?: Barter
   // count and throw (e.g. toggling barters on and re-solving).
   const { t } = useTranslation()
   if (!requirements?.length) return children
-  const lines = requirements.map((r, i) => (
-    <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
-      {r.icon && <PartIcon src={r.icon} size={40} />}
-      <span>{r.count}x {r.name} — {formatPrice(r.unit_price)}{r.count > 1 ? ` (${formatPrice(r.count * r.unit_price)})` : ''}</span>
-    </div>
-  ))
   const total = requirements.reduce((s, r) => s + r.count * r.unit_price, 0)
+  const content = (
+    <RichTip heading={t('ui.barter_req_label')}>
+      <div className="barter-tip">
+        {requirements.map((r, i) => (
+          <div key={i} className="barter-tip-row">
+            {r.icon && <PartIcon src={r.icon} size={32} />}
+            <span className="barter-tip-name">
+              {r.count}× {r.name}
+              {r.count > 1 && <small>{formatPrice(r.unit_price)} × {r.count}</small>}
+            </span>
+            <span>{formatPrice(r.count * r.unit_price)}</span>
+          </div>
+        ))}
+        <div className="barter-tip-row barter-tip-total"><span>{t('ui.total_label')}</span><span>{formatPrice(total)}</span></div>
+      </div>
+    </RichTip>
+  )
   return (
-    <FocusTooltip styles={{ root: { maxWidth: 400 } }} title={<div style={{ fontSize: 13 }}><div style={{ fontWeight: 600, marginBottom: 6 }}>{t('ui.barter_req_label')}:</div>{lines}<div style={{ marginTop: 6, borderTop: '1px solid rgba(255,255,255,0.2)', paddingTop: 6, fontWeight: 600 }}>{t('ui.total_label')}: {formatPrice(total)}</div></div>}>
+    <FocusTooltip title={content}>
       {cloneElement(children, { tabIndex: 0, 'aria-label': `${name}: ${t('ui.barter_details')}` } as object)}
     </FocusTooltip>
   )
@@ -151,22 +163,20 @@ const shortNameOverlayStyle = (token: GlobalToken): CSSProperties => ({
 export function ItemTooltip({ item, children }: { item: ItemDetail; children: React.ReactElement }) {
   const { t } = useTranslation()
   const { token } = theme.useToken()
-  const lines: React.ReactNode[] = []
-  if (item.capacity) lines.push(<div key="cap">{t('ui.capacity_label')}: {item.capacity} {t('ui.rounds_unit')}</div>)
   const tooltipImg = item.image_large ?? item.icon
-  if (!lines.length && !tooltipImg) return children
+  if (!item.capacity && !tooltipImg) return children
   const content = (
-    <div style={{ fontSize: 12 }}>
+    <RichTip>
       {tooltipImg && (
-        <div style={{ position: 'relative', width: 200, height: 140, margin: '0 auto 6px' }}>
+        <div className="media-stage" style={{ position: 'relative', width: 200, height: 140, margin: '0 auto' }}>
           <img src={tooltipImg} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} />
           {item.short_name && <span style={{ ...shortNameOverlayStyle(token), fontSize: 11, lineHeight: '14px', padding: '1px 5px' }}>{item.short_name}</span>}
         </div>
       )}
-      {lines}
-    </div>
+      {!!item.capacity && <p>{t('ui.capacity_label')}: {item.capacity} {t('ui.rounds_unit')}</p>}
+    </RichTip>
   )
-  return <Tooltip title={content} styles={{ root: { maxWidth: 240 } }}>{children}</Tooltip>
+  return <Tooltip title={content}>{children}</Tooltip>
 }
 
 export function ItemNameCell({ item }: { item: ItemDetail }) {
@@ -195,7 +205,7 @@ function ItemStats({ item, style }: { item: ItemDetail; style?: CSSProperties })
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', columnGap: 12, rowGap: 2, fontSize: 12, lineHeight: 1.4, ...style }}>
       {stats.map(({ kind, label, value, tip }) => (
-        <Tooltip key={kind} title={tip}>
+        <Tooltip key={kind} title={tip && <RichTip>{tip}</RichTip>}>
           <span style={{ whiteSpace: 'nowrap', cursor: tip ? 'help' : undefined }}>
             <span style={{ color: token.colorTextSecondary }}>{label}</span> <Stat kind={kind} value={value} />
           </span>
