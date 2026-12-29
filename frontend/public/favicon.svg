@@ -1,9 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-  <circle cx="64" cy="64" r="56" fill="none" stroke="#fa8c16" stroke-width="8"/>
-  <circle cx="64" cy="64" r="28" fill="none" stroke="#fa8c16" stroke-width="6"/>
-  <circle cx="64" cy="64" r="6" fill="#fa8c16"/>
-  <line x1="64" y1="4" x2="64" y2="28" stroke="#fa8c16" stroke-width="6"/>
-  <line x1="64" y1="100" x2="64" y2="124" stroke="#fa8c16" stroke-width="6"/>
-  <line x1="4" y1="64" x2="28" y2="64" stroke="#fa8c16" stroke-width="6"/>
-  <line x1="100" y1="64" x2="124" y2="64" stroke="#fa8c16" stroke-width="6"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="lpvo-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1e2533"/>
+      <stop offset="100%" stop-color="#0f131b"/>
+    </linearGradient>
+    <mask id="lpvo-cut">
+      <rect width="64" height="64" fill="#fff"/>
+      <circle cx="28.2" cy="25.4" r="7.8" fill="#000"/>
+    </mask>
+  </defs>
+  <rect x="25" y="1" width="14" height="6.5" rx="2" fill="#526075"/>
+  <rect x="56.5" y="25" width="6.5" height="14" rx="2" fill="#526075"/>
+  <circle cx="32" cy="32" r="25.5" fill="url(#lpvo-bg)" stroke="#64748b" stroke-width="3"/>
+  <path d="M32 51.5 V55.5 M8.5 32 H12.5" stroke="#64748b" stroke-width="2" stroke-linecap="round"/>
+  <path mask="url(#lpvo-cut)" d="M16 47 Q21 21 48 18" fill="none" stroke="#94a3b8" stroke-width="3.6" stroke-linecap="round"/>
+  <circle cx="19.3" cy="36.7" r="3" fill="#cbd5e1"/>
+  <circle cx="39.9" cy="19.5" r="3" fill="#cbd5e1"/>
+  <circle cx="28.2" cy="25.4" r="7.4" fill="none" stroke="#ff9c27" stroke-width="2.3"/>
+  <circle cx="28.2" cy="25.4" r="4" fill="#ffd166"/>
 </svg>
