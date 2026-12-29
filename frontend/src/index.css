@@ -1,75 +1,69 @@
 :root {
   color-scheme: dark;
   background-color: #1e2127;
-  font-family: Inter, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "WenQuanYi Micro Hei", system-ui, Avenir, Helvetica, Arial, sans-serif;
   line-height: 1.5;
   font-weight: 400;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  --scrollbar-thumb: rgba(0, 0, 0, 0.15);
-  --scrollbar-thumb-hover: rgba(0, 0, 0, 0.3);
-  --scrollbar-track: rgba(0, 0, 0, 0.04);
-}
-
-
-:root[data-theme='light'] {
-  color-scheme: light;
-}
-
-:root[data-theme='dark'][data-dark-palette='github'] {
-  background-color: #010409;
-}
-
-:root[data-theme='dark'][data-dark-palette='tokyo'] {
-  background-color: #1a1b2a;
-}
-
-:root[data-theme='amoled'] {
-  background-color: #000000;
-}
-
-[data-theme='light'][data-light-palette='primer'] {
-  --scrollbar-thumb: rgba(31, 35, 40, 0.22);
-  --scrollbar-thumb-hover: rgba(31, 35, 40, 0.38);
-  --scrollbar-track: rgba(246, 248, 250, 0.95);
-}
-
-[data-theme='light'][data-light-palette='paper'] {
-  --scrollbar-thumb: rgba(55, 53, 47, 0.2);
-  --scrollbar-thumb-hover: rgba(55, 53, 47, 0.35);
-  --scrollbar-track: rgba(247, 246, 243, 0.95);
-}
-
-[data-theme='light'][data-light-palette='latte'] {
-  --scrollbar-thumb: rgba(76, 79, 105, 0.28);
-  --scrollbar-thumb-hover: rgba(76, 79, 105, 0.45);
-  --scrollbar-track: rgba(239, 241, 245, 0.9);
-}
-
-[data-theme='dark'][data-dark-palette='onedark'] {
   --scrollbar-thumb: #7e848f;
   --scrollbar-thumb-hover: #8e95a1;
   --scrollbar-track: rgba(40, 44, 52, 0.55);
 }
 
-[data-theme='dark'][data-dark-palette='github'] {
+:root[data-theme='dark_github'] {
+  background-color: #010409;
   --scrollbar-thumb: #8b949e;
   --scrollbar-thumb-hover: #a5adb8;
   --scrollbar-track: rgba(13, 17, 23, 0.55);
 }
 
-[data-theme='dark'][data-dark-palette='tokyo'] {
+:root[data-theme='dark_tokyo'] {
+  background-color: #1a1b2a;
   --scrollbar-thumb: #737aa2;
   --scrollbar-thumb-hover: #8890bb;
   --scrollbar-track: rgba(36, 40, 59, 0.5);
 }
 
-[data-theme='amoled'] {
+:root[data-theme='amoled'] {
+  background-color: #000000;
   --scrollbar-thumb: #7a808a;
   --scrollbar-thumb-hover: #9aa0ab;
   --scrollbar-track: rgba(0, 0, 0, 0.35);
+}
+
+:root[data-theme='light_primer'] {
+  color-scheme: light;
+  background-color: #e5e9f0;
+  --scrollbar-thumb: #8591a5;
+  --scrollbar-thumb-hover: #4c566a;
+  --scrollbar-track: rgba(59, 86, 132, 0.09);
+  --stage-bg: #303642;
+  --stage-border: #434c5e;
+  --stage-text: #eceff4;
+  --stage-muted: #9aa5b8;
+}
+
+:root[data-theme='light_paper'] {
+  color-scheme: light;
+  background-color: #e6e4d9;
+  --scrollbar-thumb: #8f8d86;
+  --scrollbar-thumb-hover: #5f5e5b;
+  --scrollbar-track: rgba(90, 80, 48, 0.1);
+  --stage-bg: #32302c;
+  --stage-border: #484540;
+  --stage-text: #f2f0e5;
+  --stage-muted: #a8a59e;
+}
+
+/* Weapon cutouts and part tiles are dark artwork: a light theme shows them on a dark stage, a dark theme has no stage. */
+:root[data-theme^='light_'] .media-stage {
+  box-sizing: content-box;
+  padding: 6px;
+  border: 1px solid var(--stage-border);
+  border-radius: 6px;
+  background: var(--stage-bg);
 }
 
 input, textarea, button, select {
@@ -125,40 +119,119 @@ html, body {
   scrollbar-gutter: stable;
 }
 
-/* Mode switch in header: frame + Segmented thumb use per-mode accent (see App.tsx mainModeAccent) */
-.app-main-mode-nav .ant-segmented-item-selected {
+.app-main-mode-nav .ant-segmented-item-selected,
+.app-game-mode .ant-segmented-item-selected {
   font-weight: 600;
 }
 
-.app-title {
-  display: flex;
+.app-game-mode .ant-segmented-item-selected,
+.app-game-mode .ant-segmented-thumb {
+  box-shadow: inset 0 0 0 1px var(--app-game-mode-ring);
+}
+
+.ant-btn.app-tool {
+  height: 30px;
+  min-width: 30px;
+  padding: 0 7px;
+}
+
+.app-language-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+
+.app-brand {
+  position: relative;
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  column-gap: 8px;
   align-items: center;
-  gap: 8px;
-  max-width: 100%;
+  min-width: 0;
+}
+
+.app-brand > img {
+  grid-row: 1 / span 2;
+}
+
+/* One line tall: where the title and the version do not both fit, the version wraps out of sight and the title keeps the width. */
+.app-brand-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  height: 18px;
+  overflow: hidden;
+}
+
+.app-brand h1 {
+  min-width: 0;
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 18px;
+  letter-spacing: -0.02em;
+}
+
+.app-brand button {
   padding: 0;
   border: 0;
   background: none;
   color: inherit;
   font: inherit;
-  font-weight: 600;
-  text-align: start;
+  letter-spacing: inherit;
   cursor: pointer;
 }
 
-.app-title > img {
-  flex: none;
-}
-
-.app-title > span {
+.app-brand h1 button {
+  display: block;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.app-title:focus-visible {
+.app-brand h1 button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.app-brand .app-version {
+  position: relative;
+  flex: none;
+  color: var(--app-brand-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-brand .app-version:hover {
+  text-decoration: underline;
+}
+
+.app-brand button:focus-visible {
   outline: 2px solid currentColor;
-  outline-offset: 4px;
+  outline-offset: -2px;
   border-radius: 2px;
+}
+
+.app-tagline {
+  color: var(--app-brand-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10px;
+  line-height: 14px;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+  .app-brand > img {
+    grid-row: 1;
+  }
+
+  .app-tagline {
+    display: none;
+  }
 }
 
 .copy-name:focus-visible {

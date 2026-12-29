@@ -6,6 +6,7 @@ import { TernaryPlot } from '../TernaryPlot'
 import { CancelButton } from './ResultStatus'
 import { ResetButton } from './ResetButton'
 import { HelpTip } from './HelpTip'
+import { PanelLabel } from './PanelLabel'
 import { floorLineOf } from './floorView'
 import { groupedNumber } from './groupedNumber'
 import { defaultMinMag, labelledCapacities } from './magCapacity'
@@ -169,7 +170,7 @@ export function WeightAdjuster({
       <Collapse size="small" defaultActiveKey={['weight']} items={[
         {
           key: 'weight',
-          label: <span style={{ userSelect: 'none' }}>{t('optimize.header')}</span>,
+          label: <PanelLabel title={t('optimize.header')} />,
           extra: <ResetButton onReset={() => onWeightChange(33, 34, 33)} />,
           children: (
             <Space orientation="vertical" style={{ width: '100%' }}>
@@ -228,7 +229,7 @@ export function WeightAdjuster({
       <Collapse size="small" defaultActiveKey={['constraints']} items={[
         {
           key: 'constraints',
-          label: <span style={{ userSelect: 'none' }}>{t('constraints.header')}</span>,
+          label: <PanelLabel title={t('constraints.header')} />,
           extra: <ResetButton onReset={() => { onUseBudgetChange(false); onMaxPriceChange(200000); onMinErgoChange(0); onUseMinMagChange(false); onMinMagCapacityChange(0); onUseMOAChange(false); onMaxMOAChange(0); onPreventOverswingChange(false); onEquipErgoPenaltyChange(0) }} />,
           children: (
             <Space orientation="vertical" style={{ width: '100%' }}>

@@ -3,8 +3,8 @@ declare const __APP_VERSION__: string;
 import { Fragment, lazy, Suspense, useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback, useSyncExternalStore, type CSSProperties } from 'react'
 import { flushSync } from 'react-dom'
 import { useTranslation } from 'react-i18next'
-import { ConfigProvider, Layout, Select, Segmented, Spin, message, App as AntApp, theme, Typography, Tag, Space, Grid, Dropdown, Button, Tooltip } from 'antd'
-import { ThunderboltOutlined, BarChartOutlined, DisconnectOutlined, ToolOutlined, MoonOutlined, MenuOutlined, BlockOutlined, GithubOutlined, CloudOutlined, HistoryOutlined, ReloadOutlined, BulbOutlined } from '@ant-design/icons'
+import { ConfigProvider, Layout, Select, Segmented, Spin, message, App as AntApp, theme, Typography, Space, Grid, Dropdown, Button, Tooltip } from 'antd'
+import { ThunderboltOutlined, BarChartOutlined, DisconnectOutlined, ToolOutlined, MoonOutlined, MenuOutlined, BlockOutlined, SunOutlined, ReadOutlined, GithubOutlined, CloudOutlined, HistoryOutlined, ReloadOutlined, BulbOutlined, GlobalOutlined } from '@ant-design/icons'
 import { getInfo, optimize, explore, getWeaponMods, getGunsmithTasks, computeMOAFloor, diagnose, clearDataCache } from './api/client'
 import type { Gun, OptimizeResponse, ModInfo, ModCompatibility, ModCategoryOption, GunsmithTask, GameMode, PrecisionRequest } from './api/client'
 import { exploreRequestOf, floorRequestKey, floorRequestOf, gunsmithRequestOf, optimizeRequestOf } from './api/requestDomain'
@@ -33,11 +33,8 @@ import { ExplorePanel } from './components/explore/ExplorePanel'
 import { GunsmithPanel } from './components/gunsmith/GunsmithPanel'
 import { GunsmithResult } from './components/gunsmith/GunsmithResult'
 import { FLAGS, type FlagCode } from './flags'
-import { amoledDarkToken } from './theme/amoledDark'
-import { darkPaletteTokens, type DarkPaletteId } from './theme/darkPalettes'
-import { onColor } from './theme/contrast'
-import { segmentedTokens } from './theme/segmented'
-import { lightPaletteTokens, type LightPaletteId } from './theme/lightPalettes'
+import { antdTheme } from './theme/antdTheme'
+import { readStoredTheme, storeTheme, type ThemeId } from './theme/themes'
 import { includeCategoryInModFilter } from './solver/modCategoryFilter'
 import { DEFAULT_TRADER_LEVELS, TRADER_DISABLED, type TraderLevels } from './solver/types'
 import { createViewLoader } from './lazyView'
@@ -79,13 +76,6 @@ const languages: { code: string; name: string; country: FlagCode }[] = [
   { code: 'sk', name: 'Slovenčina', country: 'sk' },
 ]
 
-/** Current theme preference (canonical localStorage key). */
-const THEME_STORAGE_KEY = 'theme'
-/** Legacy keys — read once for migration, removed on save. */
-const THEME_CHOICE_LEGACY = 'themeChoice'
-const THEME_MODE_LEGACY = 'themeMode'
-const AUTO_DARK_PALETTE_KEY = 'autoDarkPalette'
-const AUTO_LIGHT_PALETTE_KEY = 'autoLightPalette'
 const LEVEL_CONFIG_STORAGE_KEY = 'levelConfig'
 
 const MIN_LOADING_MS = 500
@@ -149,78 +139,6 @@ function readStoredLevelConfig(): { playerLevel: number; fleaAvailable: boolean;
   }
 }
 
-export type ThemeChoice =
-  | 'light_primer'
-  | 'light_paper'
-  | 'light_latte'
-  | 'auto'
-  | 'amoled'
-  | 'dark_onedark'
-  | 'dark_github'
-  | 'dark_tokyo'
-
-function choiceToDarkPalette(c: ThemeChoice): DarkPaletteId | null {
-  if (c === 'dark_onedark') return 'onedark'
-  if (c === 'dark_github') return 'github'
-  if (c === 'dark_tokyo') return 'tokyo'
-  return null
-}
-
-function choiceToLightPalette(c: ThemeChoice): LightPaletteId | null {
-  if (c === 'light_primer') return 'primer'
-  if (c === 'light_paper') return 'paper'
-  if (c === 'light_latte') return 'latte'
-  return null
-}
-
-function normalizeStoredThemeRaw(raw: string | null): ThemeChoice {
-  if (!raw) return 'dark_onedark'
-  // Light themes disabled — fall back to dark
-  if (raw === 'light_primer' || raw === 'light_paper' || raw === 'light_latte' || raw === 'light') return 'dark_onedark'
-  if (raw === 'auto') return 'dark_onedark'
-  if (raw === 'amoled') return raw
-  if (raw === 'dark_onedark' || raw === 'dark_github' || raw === 'dark_tokyo') return raw
-  if (raw === 'dark') return 'dark_onedark'
-  return 'dark_onedark'
-}
-
-function readStoredThemeChoice(): ThemeChoice {
-  const fromTheme = localStorage.getItem(THEME_STORAGE_KEY)
-  const fromLegacy =
-    localStorage.getItem(THEME_CHOICE_LEGACY) ?? localStorage.getItem(THEME_MODE_LEGACY)
-  const result = normalizeStoredThemeRaw(fromTheme ?? fromLegacy)
-  if (!fromTheme && fromLegacy) {
-    try {
-      localStorage.setItem(THEME_STORAGE_KEY, result)
-      localStorage.removeItem(THEME_CHOICE_LEGACY)
-      localStorage.removeItem(THEME_MODE_LEGACY)
-    } catch {
-      /* ignore quota / private mode */
-    }
-  }
-  return result
-}
-
-function readStoredAutoDarkPalette(): DarkPaletteId {
-  const raw = localStorage.getItem(AUTO_DARK_PALETTE_KEY)
-  if (raw === 'github' || raw === 'tokyo' || raw === 'onedark') return raw
-  return 'onedark'
-}
-
-function readStoredAutoLightPalette(): LightPaletteId {
-  const raw = localStorage.getItem(AUTO_LIGHT_PALETTE_KEY)
-  if (raw === 'primer' || raw === 'paper' || raw === 'latte') return raw
-  return 'primer'
-}
-
-function initialAutoDarkPalette(): DarkPaletteId {
-  return choiceToDarkPalette(readStoredThemeChoice()) ?? readStoredAutoDarkPalette()
-}
-
-function initialAutoLightPalette(): LightPaletteId {
-  return choiceToLightPalette(readStoredThemeChoice()) ?? readStoredAutoLightPalette()
-}
-
 function modCategoryOptionsFrom(mods: ModInfo[]): ModCategoryOption[] {
   const usedIds = new Set(mods.map(m => m.category_id).filter(Boolean))
   const byId = new Map<string, { name: string; normalized: string; childIds: string[] }>()
@@ -250,11 +168,11 @@ function modCategoryOptionsFrom(mods: ModInfo[]): ModCategoryOption[] {
 }
 
 function AppContent({
-  themeChoice,
-  setThemeChoice,
+  themeId,
+  onThemeChange,
 }: {
-  themeChoice: ThemeChoice
-  setThemeChoice: (c: ThemeChoice) => void
+  themeId: ThemeId
+  onThemeChange: (id: ThemeId) => void
 }) {
   const { t, i18n } = useTranslation()
   const { token } = useToken()
@@ -425,15 +343,12 @@ function AppContent({
   // header's compact trigger button.
   const themeOptions = useMemo(
     () => [
-      // Light themes disabled — item images lack transparent backgrounds
-      // { value: 'light_primer' as const, icon: <SunOutlined />, label: t('ui.theme_light_primer') },
-      // { value: 'light_paper' as const, icon: <ReadOutlined />, label: t('ui.theme_light_paper') },
-      // { value: 'light_latte' as const, icon: <CoffeeOutlined />, label: t('ui.theme_light_latte') },
       { value: 'dark_onedark' as const, icon: <MoonOutlined />, label: t('ui.theme_dark_onedark') },
       { value: 'dark_github' as const, icon: <GithubOutlined />, label: t('ui.theme_dark_github') },
       { value: 'dark_tokyo' as const, icon: <CloudOutlined />, label: t('ui.theme_dark_tokyo') },
       { value: 'amoled' as const, icon: <BlockOutlined />, label: t('ui.theme_amoled') },
-      // { value: 'auto' as const, icon: <SyncOutlined />, label: t('ui.theme_auto') },
+      { value: 'light_primer' as const, icon: <SunOutlined />, label: t('ui.theme_light_primer') },
+      { value: 'light_paper' as const, icon: <ReadOutlined />, label: t('ui.theme_light_paper') },
     ],
     [t],
   )
@@ -446,7 +361,7 @@ function AppContent({
     () => themeOptions.map(o => ({ value: o.value, label: <Space size={6}>{o.icon}{o.label}</Space> })),
     [themeOptions],
   )
-  const activeTheme = themeOptions.find(o => o.value === themeChoice) ?? themeOptions[0]
+  const activeTheme = themeOptions.find(o => o.value === themeId) ?? themeOptions[0]
   const activeLanguage = languages.find(l => i18n.language?.startsWith(l.code)) ?? languages[0]
   useEffect(() => {
     document.title = t('app.title')
@@ -1141,28 +1056,6 @@ function AppContent({
     },
   ]
 
-  const mainModeAccent = useMemo(() => {
-    switch (activeTab) {
-      case 'explore':
-        return { primary: token.colorInfo, bg: token.colorInfoBg, border: token.colorInfo }
-      case 'gunsmith':
-        return { primary: token.colorSuccess, bg: token.colorSuccessBg, border: token.colorSuccess }
-      default:
-        return { primary: token.colorWarning, bg: token.colorWarningBg, border: token.colorWarning }
-    }
-  }, [activeTab, token])
-
-  const mainModeNavWrapStyle: CSSProperties = useMemo(
-    () => ({
-      borderRadius: token.borderRadiusLG,
-      padding: 2,
-      background: mainModeAccent.bg,
-      border: `1px solid ${mainModeAccent.border}`,
-      boxShadow: `0 0 0 1px ${mainModeAccent.border}1a, 0 2px 10px ${mainModeAccent.border}24`,
-    }),
-    [mainModeAccent, token.borderRadiusLG],
-  )
-
   const mainModeNavOptions = [
     {
       value: 'optimize',
@@ -1177,6 +1070,21 @@ function AppContent({
       label: <span style={{ userSelect: 'none', whiteSpace: 'nowrap' }}><ToolOutlined /> {t('tabs.gunsmith')}</span>,
     },
   ]
+
+  const gameModeControl = (
+    <ConfigProvider theme={{ components: { Segmented: { controlHeight: 30, itemSelectedBg: token.colorBgElevated, itemSelectedColor: token.colorText } } }}>
+      <Segmented
+        block={isMobile}
+        className="app-game-mode"
+        style={{ '--app-game-mode-ring': token.colorBorderSecondary } as CSSProperties}
+        styles={isMobile ? { item: { flex: 'auto' } } : undefined}
+        aria-label={t('ui.game_mode')}
+        value={gameMode}
+        onChange={(v) => setGameMode(v as GameMode)}
+        options={gameModeOptions}
+      />
+    </ConfigProvider>
+  )
 
   const footer = (
     <Footer
@@ -1227,37 +1135,34 @@ function AppContent({
       ) : (
       <Layout style={{ display: 'flex', flexDirection: 'column', height: '100dvh', overflow: 'hidden' }}>
         <Header style={{ flexShrink: 0, display: 'flex', flexDirection: 'column', gap: isMobile ? 8 : 10, padding: isMobile ? '8px 16px' : '12px 24px', height: 'auto', lineHeight: 'normal', background: token.colorBgContainer, borderBottom: `1px solid ${token.colorBorderSecondary}` }}>
-          <div style={{ display: 'flex', flexWrap: isMobile ? 'nowrap' : 'wrap', alignItems: 'center', gap: '8px 16px', width: '100%' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-              <h1 style={{ margin: 0, minWidth: 0, fontSize: isMobile ? 16 : 18, lineHeight: 1.25 }}>
-                <button type="button" className="app-title" title={t('gallery.nothing_selected')} onClick={openWeaponPicker}>
-                  <img src={import.meta.env.BASE_URL + 'favicon.svg'} alt="" width={24} height={24} draggable={false} />
-                  <span>{t('app.title')}</span>
-                </button>
-              </h1>
-              {!isMobile && <Tag color="orange" style={{ margin: 0 }}>v{__APP_VERSION__}</Tag>}
+          <div style={{ display: 'flex', flexWrap: isMobile ? 'nowrap' : 'wrap', alignItems: 'center', gap: isMobile ? 8 : '8px 16px', width: '100%' }}>
+            <div className="app-brand" style={{ '--app-brand-muted': token.colorTextTertiary } as CSSProperties}>
+              <img src={import.meta.env.BASE_URL + 'favicon.svg'} alt="" width={30} height={30} draggable={false} />
+              <div className="app-brand-line">
+                <h1>
+                  <button type="button" title={t('gallery.nothing_selected')} onClick={openWeaponPicker}>{t('app.title')}</button>
+                </h1>
+                <button type="button" className="app-version" aria-label={`${t('ui.changelog_title')} v${__APP_VERSION__}`} onClick={() => setChangelogOpen(true)}>v{__APP_VERSION__}</button>
+              </div>
+              <span className="app-tagline" lang="en">LOADOUT SOLVER · EFT</span>
             </div>
             {!isMobile && (
-              <span className="app-main-mode-nav" data-active-mode={activeTab} style={{ ...mainModeNavWrapStyle, display: 'inline-flex' }}>
-                <ConfigProvider theme={{ token: { colorPrimary: mainModeAccent.primary }, components: { Segmented: segmentedTokens(mainModeAccent.primary) } }}>
-                  <Segmented aria-label={t('ui.main_mode')} value={activeTab} onChange={openTab} options={mainModeNavOptions} />
-                </ConfigProvider>
-              </span>
+              <Segmented className="app-main-mode-nav" aria-label={t('ui.main_mode')} value={activeTab} onChange={openTab} options={mainModeNavOptions} />
             )}
-            <div style={{ marginLeft: 'auto', flexShrink: 0, display: 'flex', justifyContent: 'flex-end' }}>
+            <div style={{ marginLeft: 'auto', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 4 }}>
             {isMobile ? (
               <Dropdown
                 trigger={['click']}
                 popupRender={() => (
-                  <div style={{ width: 'min(360px, calc(100vw - 24px))', padding: 12, boxSizing: 'border-box', background: token.colorBgElevated, borderRadius: 8, boxShadow: token.boxShadowSecondary, display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  <div style={{ width: 'min(360px, calc(100vw - 24px))', padding: 12, boxSizing: 'border-box', background: token.colorBgElevated, borderRadius: token.borderRadiusLG, boxShadow: token.boxShadowSecondary, display: 'flex', flexDirection: 'column', gap: 12 }}>
                     <Button block icon={<ReloadOutlined spin={refreshing} />} onClick={handleForceRefresh} loading={refreshing}>{t('ui.refresh_data')}</Button>
-                    <Segmented block styles={{ item: { flex: 'auto' } }} aria-label={t('ui.game_mode')} value={gameMode} onChange={(v) => setGameMode(v as GameMode)} options={gameModeOptions} />
+                    {gameModeControl}
                     <Select
                       aria-label={t('ui.theme')}
                       style={{ width: '100%' }}
                       popupMatchSelectWidth={false}
-                      value={themeChoice}
-                      onChange={(v) => setThemeChoice(v as ThemeChoice)}
+                      value={themeId}
+                      onChange={onThemeChange}
                       options={themeSelectOptions}
                     />
                     <Select aria-label={t('ui.language')} style={{ width: '100%' }} value={languages.find(l => i18n.language?.startsWith(l.code))?.code || 'en'} onChange={(v) => i18n.changeLanguage(v)} options={languages.map(l => ({ value: l.code, label: <span><Flag country={l.country} style={{ marginRight: 6 }} />{l.name}</span> }))} />
@@ -1267,15 +1172,12 @@ function AppContent({
                 <Button icon={<MenuOutlined />} aria-label={t('ui.menu')} />
               </Dropdown>
             ) : (
-              <Space wrap style={{ justifyContent: 'flex-end' }}>
+              <>
+                {gameModeControl}
                 <Tooltip title={t('ui.refresh_data_tooltip')}>
-                  <Button icon={<ReloadOutlined spin={refreshing} />} onClick={handleForceRefresh} loading={refreshing} aria-label={t('ui.refresh_data')} />
+                  <Button type="text" className="app-tool" icon={<ReloadOutlined spin={refreshing} />} onClick={handleForceRefresh} loading={refreshing} aria-label={t('ui.refresh_data')} />
                 </Tooltip>
-                <Segmented aria-label={t('ui.game_mode')} value={gameMode} onChange={(v) => setGameMode(v as GameMode)} options={gameModeOptions} />
-                {/* Theme and language collapse to icon triggers: the two full
-                    Selects cost ~430px of header width and wrapped the row on
-                    narrow desktops. The current choice stays readable as the
-                    button's icon, with the name in its tooltip. */}
+                <span aria-hidden style={{ width: 1, height: 18, margin: '0 4px', background: token.colorBorderSecondary }} />
                 {/* Tooltip must sit OUTSIDE Dropdown: Dropdown clones its single
                     child to inject the trigger handler, and a Tooltip in between
                     swallows the click so the menu never opens. */}
@@ -1284,12 +1186,12 @@ function AppContent({
                     trigger={['click']}
                     menu={{
                       selectable: true,
-                      selectedKeys: [themeChoice],
+                      selectedKeys: [themeId],
                       items: themeOptions.map(o => ({ key: o.value, icon: o.icon, label: o.label })),
-                      onClick: ({ key }) => setThemeChoice(key as ThemeChoice),
+                      onClick: ({ key }) => onThemeChange(key as ThemeId),
                     }}
                   >
-                    <Button icon={activeTheme.icon} aria-label={activeTheme.label} />
+                    <Button type="text" className="app-tool" icon={activeTheme.icon} aria-label={activeTheme.label} />
                   </Dropdown>
                 </Tooltip>
                 <Tooltip title={activeLanguage.name}>
@@ -1307,19 +1209,17 @@ function AppContent({
                       onClick: ({ key }) => i18n.changeLanguage(key),
                     }}
                   >
-                    <Button icon={<Flag country={activeLanguage.country} />} aria-label={activeLanguage.name} />
+                    <Button type="text" className="app-tool" icon={<GlobalOutlined />} aria-label={activeLanguage.name}>
+                      <span className="app-language-code">{activeLanguage.code.toUpperCase()}</span>
+                    </Button>
                   </Dropdown>
                 </Tooltip>
-              </Space>
+              </>
             )}
             </div>
           </div>
           {isMobile && (
-            <span className="app-main-mode-nav" data-active-mode={activeTab} style={{ ...mainModeNavWrapStyle, display: 'block', width: '100%', boxSizing: 'border-box' }}>
-              <ConfigProvider theme={{ token: { colorPrimary: mainModeAccent.primary }, components: { Segmented: segmentedTokens(mainModeAccent.primary) } }}>
-                <Segmented block size="small" aria-label={t('ui.main_mode')} style={{ width: '100%' }} value={activeTab} onChange={openTab} options={mainModeNavOptions} />
-              </ConfigProvider>
-            </span>
+            <Segmented block size="small" className="app-main-mode-nav" aria-label={t('ui.main_mode')} value={activeTab} onChange={openTab} options={mainModeNavOptions} />
           )}
         </Header>
         <Content
@@ -1355,82 +1255,19 @@ function AppContent({
 }
 
 function App() {
-  const [themeChoice, setThemeChoiceState] = useState<ThemeChoice>(readStoredThemeChoice)
-  const [autoDarkPalette, setAutoDarkPalette] = useState<DarkPaletteId>(initialAutoDarkPalette)
-  const [autoLightPalette, setAutoLightPalette] = useState<LightPaletteId>(initialAutoLightPalette)
-  const [systemDark, setSystemDark] = useState(() => window.matchMedia('(prefers-color-scheme: dark)').matches)
-  useEffect(() => {
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
-    const handler = (e: MediaQueryListEvent) => setSystemDark(e.matches)
-    mediaQuery.addEventListener('change', handler)
-    return () => mediaQuery.removeEventListener('change', handler)
-  }, [])
-
-  const setThemeChoice = (c: ThemeChoice) => {
-    setThemeChoiceState(c)
-    localStorage.setItem(THEME_STORAGE_KEY, c)
-    localStorage.removeItem(THEME_CHOICE_LEGACY)
-    localStorage.removeItem(THEME_MODE_LEGACY)
-    const darkP = choiceToDarkPalette(c)
-    if (darkP) {
-      localStorage.setItem(AUTO_DARK_PALETTE_KEY, darkP)
-      setAutoDarkPalette(darkP)
-    }
-    const lightP = choiceToLightPalette(c)
-    if (lightP) {
-      localStorage.setItem(AUTO_LIGHT_PALETTE_KEY, lightP)
-      setAutoLightPalette(lightP)
-    }
+  const [themeId, setThemeId] = useState(readStoredTheme)
+  const changeTheme = (id: ThemeId) => {
+    setThemeId(id)
+    storeTheme(id)
   }
-
-  const useAmoled = themeChoice === 'amoled'
-  const isExplicitDark = choiceToDarkPalette(themeChoice) !== null
-  const isDark =
-    isExplicitDark || useAmoled || (themeChoice === 'auto' && systemDark)
-  const effectiveDarkWhenColored: DarkPaletteId =
-    choiceToDarkPalette(themeChoice) ?? (themeChoice === 'auto' && systemDark ? autoDarkPalette : 'onedark')
-
-  const effectiveLightPalette: LightPaletteId =
-    choiceToLightPalette(themeChoice) ?? (themeChoice === 'auto' && !systemDark ? autoLightPalette : 'primer')
-
   useEffect(() => {
-    const root = document.documentElement
-    root.setAttribute('data-theme', useAmoled ? 'amoled' : isDark ? 'dark' : 'light')
-    if (!useAmoled && isDark) {
-      root.setAttribute('data-dark-palette', effectiveDarkWhenColored)
-      root.removeAttribute('data-light-palette')
-    } else if (!isDark) {
-      root.removeAttribute('data-dark-palette')
-      root.setAttribute('data-light-palette', effectiveLightPalette)
-    } else {
-      root.removeAttribute('data-dark-palette')
-      root.removeAttribute('data-light-palette')
-    }
-  }, [isDark, useAmoled, effectiveDarkWhenColored, effectiveLightPalette])
-
-  const paletteToken = useAmoled
-    ? amoledDarkToken
-    : isDark
-      ? darkPaletteTokens[effectiveDarkWhenColored]
-      : lightPaletteTokens[effectiveLightPalette]
-  const onPrimary = onColor(paletteToken.colorPrimary ?? '#1677ff')
+    document.documentElement.dataset.theme = themeId
+  }, [themeId])
+  const config = useMemo(() => antdTheme(themeId), [themeId])
 
   return (
-    <ConfigProvider
-      theme={{
-        algorithm: isDark ? theme.darkAlgorithm : theme.defaultAlgorithm,
-        token: {
-          fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji'",
-          ...paletteToken,
-        },
-        components: {
-          Button: { primaryColor: onPrimary },
-          Checkbox: { colorWhite: onPrimary },
-          Segmented: segmentedTokens(paletteToken.colorPrimary ?? '#1677ff'),
-        },
-      }}
-    >
-      <AppContent themeChoice={themeChoice} setThemeChoice={setThemeChoice} />
+    <ConfigProvider theme={config}>
+      <AppContent themeId={themeId} onThemeChange={changeTheme} />
     </ConfigProvider>
   )
 }

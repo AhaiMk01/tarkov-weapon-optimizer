@@ -69,17 +69,17 @@ export const GalleryCard = memo(function GalleryCard({
         onClick={() => onPick?.(itemId)}
       />
       <div className="wg-card-shadow" aria-hidden="true" />
-      {image ? (
-        <img
-          src={image}
-          alt=""
-          loading="lazy"
-          onLoad={e => e.currentTarget.classList.add('wg-loaded')}
-          onError={e => e.currentTarget.classList.add('wg-loaded')}
-        />
-      ) : (
-        <div className="wg-card-img-slot" aria-hidden="true" />
-      )}
+      <div className="wg-card-media media-stage">
+        {image && (
+          <img
+            src={image}
+            alt=""
+            loading="lazy"
+            onLoad={e => e.currentTarget.classList.add('wg-loaded')}
+            onError={e => e.currentTarget.classList.add('wg-loaded')}
+          />
+        )}
+      </div>
       <div className="wg-name">{name}</div>
       <div className="wg-meta">{meta}</div>
       <div className="wg-card-light" aria-hidden="true" />

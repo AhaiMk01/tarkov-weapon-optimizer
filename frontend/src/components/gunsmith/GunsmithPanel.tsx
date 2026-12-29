@@ -107,7 +107,7 @@ function TaskDetails({ task, caliber, partIcons, copy }: { task: GunsmithTask; c
   return (
     <>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 8, border: `1px solid ${token.colorBorderSecondary}`, borderRadius: 6, background: token.colorFillQuaternary }}>
-        {task.weapon_image && <img src={task.weapon_image} alt="" style={{ flexShrink: 0, width: 112, height: 56, objectFit: 'contain' }} />}
+        {task.weapon_image && <img className="media-stage" src={task.weapon_image} alt="" style={{ flexShrink: 0, width: 112, height: 56, objectFit: 'contain' }} />}
         <div style={{ minWidth: 0, overflowWrap: 'anywhere', lineHeight: 1.35 }}>
           <CopyName name={task.weapon_name} copy={copy} style={{ maxWidth: '100%', textAlign: 'start' }} />
           <Text type="secondary" style={{ display: 'block', fontSize: 12 }}>{[task.task_name, caliberLabel(caliber)].filter(Boolean).join(' · ')}</Text>

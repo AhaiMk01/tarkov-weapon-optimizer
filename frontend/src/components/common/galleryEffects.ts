@@ -47,8 +47,9 @@ export function galleryVars(token: GlobalToken): CSSProperties {
     '--wg-accent-ring': rgba(token.colorPrimary, 0.75),
     '--wg-on-accent': onColor(token.colorPrimary),
     '--wg-danger': token.colorError,
+    '--wg-on-danger': onColor(token.colorError),
     '--wg-danger-bg': token.colorErrorBg,
-    '--wg-card-bg': dark ? token.colorBgContainer : token.colorBgLayout,
+    '--wg-card-bg': token.colorFillQuaternary,
     '--wg-border': token.colorBorderSecondary,
     '--wg-name': token.colorText,
     '--wg-muted': token.colorTextTertiary,
@@ -58,9 +59,6 @@ export function galleryVars(token: GlobalToken): CSSProperties {
       ? '0 6px 12px -2px rgba(0, 0, 0, 0.7)'
       : '0 4px 10px -3px rgba(0, 0, 0, 0.18)',
     '--wg-card-wash': dark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.04)',
-    '--wg-light-strong': dark ? 'rgba(255, 248, 224, 0.05)' : 'rgba(255, 255, 255, 0.6)',
-    '--wg-light-weak': dark ? 'rgba(255, 248, 224, 0.016)' : 'rgba(255, 255, 255, 0.2)',
-    '--wg-contact-shadow': dark ? 'rgba(0, 0, 0, 0.6)' : 'rgba(0, 0, 0, 0.22)',
     '--wg-shimmer-a': token.colorFillSecondary,
     '--wg-shimmer-b': token.colorFillTertiary,
   } as CSSProperties

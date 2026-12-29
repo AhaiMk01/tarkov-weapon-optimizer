@@ -6,7 +6,7 @@ React 19 + TypeScript + Vite + Ant Design 5 web UI for the Tarkov Weapon Mod Opt
 
 - **React 19** with TypeScript
 - **Vite** for fast development and building
-- **Ant Design 5** component library with theme switching (light/dark/auto)
+- **Ant Design 6** component library with 4 dark and 2 light themes
 - **i18next** for internationalization (16 languages)
 - **Recharts** for data visualization
 - **Axios** for API communication

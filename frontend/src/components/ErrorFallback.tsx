@@ -1,12 +1,14 @@
 import { useTranslation } from 'react-i18next'
-import { Button, ConfigProvider, Result, theme } from 'antd'
+import { Button, ConfigProvider, Result } from 'antd'
 import type { FallbackProps } from 'react-error-boundary'
+import { antdTheme } from '../theme/antdTheme'
+import { readStoredTheme } from '../theme/themes'
 
 export function ErrorFallback({ error }: FallbackProps) {
   const { t } = useTranslation()
   const errorMessage = error instanceof Error ? error.message : String(error)
   return (
-    <ConfigProvider theme={{ algorithm: theme.darkAlgorithm, token: { colorTextDescription: 'rgba(255, 255, 255, 0.65)' } }}>
+    <ConfigProvider theme={antdTheme(readStoredTheme())}>
       <Result
         status="error"
         title={t('error.title')}

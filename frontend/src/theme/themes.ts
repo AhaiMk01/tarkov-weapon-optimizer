@@ -1,0 +1,44 @@
+import type { GlobalToken } from 'antd'
+import { amoledDarkPalette } from './amoledDark'
+import { githubDarkPalette, oneDarkPalette, tokyoNightPalette } from './darkPalettes'
+import { flexokiPaperPalette, nordSnowPalette } from './lightPalettes'
+
+/**
+ * What a theme decides. Surfaces are tiers, each lighter than the one below: page (`colorBgLayout`), panel (`colorBgContainer`),
+ * overlay (`colorBgElevated`). Rows and image wells inside a panel or an overlay use `colorFillQuaternary`, which works on both.
+ */
+export type Palette = Pick<GlobalToken,
+  | 'colorPrimary' | 'colorSuccess' | 'colorWarning' | 'colorError' | 'colorInfo'
+  | 'colorLink' | 'colorLinkHover' | 'colorLinkActive'
+  | 'colorBgBase' | 'colorBgLayout' | 'colorBgContainer' | 'colorBgElevated' | 'colorBgSpotlight'
+  | 'colorText' | 'colorTextSecondary' | 'colorTextTertiary' | 'colorTextQuaternary'
+  | 'colorBorder' | 'colorBorderSecondary'
+  | 'colorFill' | 'colorFillSecondary' | 'colorFillTertiary' | 'colorFillQuaternary'>
+
+export const themes = {
+  dark_onedark: { scheme: 'dark', palette: oneDarkPalette },
+  dark_github: { scheme: 'dark', palette: githubDarkPalette },
+  dark_tokyo: { scheme: 'dark', palette: tokyoNightPalette },
+  amoled: { scheme: 'dark', palette: amoledDarkPalette },
+  light_primer: { scheme: 'light', palette: nordSnowPalette },
+  light_paper: { scheme: 'light', palette: flexokiPaperPalette },
+} satisfies Record<string, { scheme: 'dark' | 'light'; palette: Palette }>
+
+export type ThemeId = keyof typeof themes
+
+const STORAGE_KEY = 'theme'
+const LEGACY_KEYS = ['themeChoice', 'themeMode']
+
+export function readStoredTheme(): ThemeId {
+  try {
+    const raw = [STORAGE_KEY, ...LEGACY_KEYS].map(key => localStorage.getItem(key)).find(value => value !== null)
+    return raw != null && Object.hasOwn(themes, raw) ? raw as ThemeId : 'dark_onedark'
+  } catch {
+    return 'dark_onedark'
+  }
+}
+
+export function storeTheme(id: ThemeId): void {
+  localStorage.setItem(STORAGE_KEY, id)
+  for (const key of LEGACY_KEYS) localStorage.removeItem(key)
+}

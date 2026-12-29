@@ -84,7 +84,7 @@ UI Component → api/client.ts → Web Worker (solver.worker.ts) → solver.ts �
 
 **UI Stack:**
 - React 19 + TypeScript + Vite
-- Ant Design 6 (theming via ConfigProvider, light/dark/auto modes)
+- Ant Design 6; `src/theme/themes.ts` lists the 4 dark and 2 light themes and `antdTheme.ts` turns one into the ConfigProvider theme (accents exactly as the palette declares them, one shell for Card and Collapse)
 - recharts for Pareto frontier visualization
 - `TernaryPlot.tsx` — Barycentric coordinate widget for 3-way weight adjustment (ergo/recoil/price)
 - i18next for 16 languages, translations in `frontend/public/locales/*.json`

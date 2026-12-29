@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Card, Tag, Typography, message, Grid, Tooltip, Collapse, Space, Table } from 'antd'
 import { CopyName } from './CopyName'
+import { PanelLabel } from './PanelLabel'
 import { TraderIcon, ItemRow, ItemNameCell } from '../ItemRow'
 import type { OptimizeResponse, ItemDetail } from '../../api/client'
 import { FocusTooltip } from './FocusTooltip'
@@ -62,6 +63,7 @@ export function UsingPresetCard({ preset, retainedItems, usage, compactMode, vie
         {preset.icon && (
           <Tooltip title={tooltipContent} styles={{ root: { maxWidth: 340 } }}>
             <img
+              className="media-stage"
               src={preset.icon}
               alt=""
               style={{ width: isMobile ? 80 : 100, height: isMobile ? 50 : 60, objectFit: 'contain', flexShrink: 0 }}
@@ -101,7 +103,7 @@ export function UsingPresetCard({ preset, retainedItems, usage, compactMode, vie
             key: 'retained',
             label: (
               <Space style={{ userSelect: 'none' }}>
-                <Text type="secondary">{t('ui.retained_from_preset_short')}</Text>
+                <PanelLabel title={t('ui.retained_from_preset_short')} />
                 <Tag color="blue" title={usage ? t('ui.preset_usage_tooltip', { installed: usage.installed, supplied: usage.supplied }) : undefined}>
                   {usage ? `${usage.installed}/${usage.supplied}` : retainedItems.length}
                 </Tag>
