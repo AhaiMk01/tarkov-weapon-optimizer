@@ -149,8 +149,8 @@ root `tasks.json`, which is not refreshed.
 
 ## CI/CD
 
-- `.github/workflows/deploy.yml` — GitHub Pages. Two jobs run on every PR to `master`, on Node 26: `build` (`npm ci` + `npm run build`, which includes `tsc`) and `test` (`npm run lint` + `npm run test:unit`; the pinned-capture tests skip there because the captures are not in the repository, and `test:reference` still runs only locally). The `deploy` job needs both, and runs only on push to `master`, or a manual dispatch on `master`. (The `frontend-only-ghpages` branch is abandoned; deploys moved to `master` in 09cdbd9.)
-- `.github/workflows/docker.yml` — **runs on every `v*` tag push**: builds the multi-arch frontend image and publishes it to `ghcr.io/<owner>/tarkov-optimizer-frontend` (semver + `sha-` tags). So step 8 of the release checklist publishes an image. A manual dispatch from a branch publishes `<branch>` and `sha-` tags only.
+- `.github/workflows/deploy.yml` — GitHub Pages. Two jobs run on every PR to `master`, every push to `master` and every `v*` tag push, on Node 26: `build` (`npm ci` + `npm run build`, which includes `tsc`) and `test` (`npm run lint` + `npm run test:unit`; the pinned-capture tests skip there because the captures are not in the repository, and `test:reference` still runs only locally). The `deploy` job needs both, and runs only on a `v*` tag push or a manual dispatch, so **a merge to `master` does not change the live site**. A manual dispatch deploys the ref it is started on, including unreleased commits on `master`. The `github-pages` environment (repository Settings → Environments) decides which refs may deploy: it must allow the branch `master` and the tag pattern `v*`, or the `deploy` job fails. (The `frontend-only-ghpages` branch is abandoned.)
+- `.github/workflows/docker.yml` — **runs on every `v*` tag push**: builds the multi-arch frontend image and publishes it to `ghcr.io/<owner>/tarkov-optimizer-frontend` (semver + `sha-` tags). So step 8 of the release checklist publishes an image and deploys the site. A manual dispatch from a branch publishes `<branch>` and `sha-` tags only.
 - `.github/workflows/build.yml` — PyInstaller executables + GitHub Release. **Manual dispatch only**: its `v*` tag trigger is commented out while executable builds are paused, and its actions are still on the pre-Node-24 versions.
 - `.github/dependabot.yml` — monthly PRs for GitHub Actions versions and for npm in `frontend/` (minor and patch bumps in one grouped PR; packages that only install together are grouped; TypeScript majors are ignored until `typescript-eslint` supports them).
 
@@ -179,7 +179,7 @@ When adding translations, add keys to `zh.json` first (source of truth), then sy
 5. Run i18n sync: programmatically find missing keys in `en.json` vs all other locale files, patch missing keys with English fallbacks
 6. Stage all changed files, commit with message: `feat: vX.Y.Z — <summary>`
 7. Create git tag: `git tag vX.Y.Z`
-8. Push commit and tag: `git push && git push --tags`
+8. Push the commit, then only the new tag: `git push && git push origin vX.Y.Z`. The tag push deploys GitHub Pages (`deploy.yml`) and publishes the Docker image (`docker.yml`). Do not use `git push --tags`: every `v*` tag it pushes would deploy
 
 **Changelog format** (Keep a Changelog style):
 ```

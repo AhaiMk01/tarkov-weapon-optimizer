@@ -3,19 +3,21 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [master]
+    tags: ['v*']
   # Builds without deploying, so a change to this file or to the build is
   # exercised before it reaches master rather than by the production deploy.
   pull_request:
     branches: [master]
-  # On master this redeploys; on any other ref it only builds.
+  # Redeploys the chosen ref. The github-pages environment rejects refs it does not allow.
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  # Keyed by ref so a pull-request build cannot cancel a production deploy.
-  group: pages-${{ github.ref }}
+  # Deploying runs share one group so the newest wins and a merge to master
+  # cannot cancel them. The condition must match the deploy job's `if`.
+  group: pages-${{ (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch') && 'deploy' || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -69,10 +71,10 @@ jobs:
         working-directory: frontend
 
   # Split from the build so only this job holds the Pages token and the
-  # github-pages environment; pull requests never reach it.
+  # github-pages environment.
   deploy:
     needs: [build, test]
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     permissions:
       pages: write
