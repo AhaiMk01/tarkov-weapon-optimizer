@@ -502,6 +502,7 @@
     "mod_ban": "Ban this part",
     "mod_unban": "Stop banning",
     "mods_loading": "Loading parts…",
+    "mods_no_match": "No part matches this search",
     "mods_count": "{{count}} parts",
     "zoom": "Magnification",
     "zoom_variable": "Variable",

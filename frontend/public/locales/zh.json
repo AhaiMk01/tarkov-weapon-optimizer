@@ -502,6 +502,7 @@
     "mod_ban": "禁用此配件",
     "mod_unban": "取消禁用",
     "mods_loading": "正在加载配件…",
+    "mods_no_match": "没有匹配的配件",
     "mods_count": "{{count}} 个配件",
     "zoom": "倍率",
     "zoom_variable": "可变倍",

@@ -2,7 +2,7 @@
 // the live tarkov.dev ones.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { searchMatcher } from '../../src/components/common/searchMatch';
+import { partMatcher, searchMatcher } from '../../src/components/common/searchMatch';
 
 const GUNS = {
   ak74: ['Kalashnikov AK-74 5.45x39 assault rifle', '5.45x39'],
@@ -67,4 +67,12 @@ test('other scripts and accents match, and an absent field is skipped', () => {
   assert.equal(searchMatcher('mjolnir')('Mk-18 Mjölnir'), true);
   assert.equal(searchMatcher('ak')(undefined, 'AK-74'), true);
   assert.equal(searchMatcher('ak')(undefined), false);
+});
+
+test('a part is found by its short name, also when the full name does not contain it', () => {
+  const sight = { name: 'AR-15 Daniel Defense Fixed Front Sight', short_name: 'DD FFS' };
+  assert.equal(partMatcher('DD FFS')(sight), true);
+  assert.equal(partMatcher('daniel front')(sight), true);
+  assert.equal(partMatcher('DD FFS')({ name: 'AR-15 Daniel Defense Fixed Rear Sight', short_name: 'DD FRS' }), false);
+  assert.equal(partMatcher('DD FFS')({ name: sight.name }), false);
 });

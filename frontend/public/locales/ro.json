@@ -502,6 +502,7 @@
     "mod_ban": "Interzice această piesă",
     "mod_unban": "Nu mai interzice",
     "mods_loading": "Se încarcă piesele…",
+    "mods_no_match": "Nicio piesă nu corespunde căutării",
     "mods_count": "{{count}} piese",
     "zoom": "Mărire",
     "zoom_variable": "Variabilă",

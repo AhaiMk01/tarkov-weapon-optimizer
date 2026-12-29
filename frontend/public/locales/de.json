@@ -502,6 +502,7 @@
     "mod_ban": "Dieses Teil verbieten",
     "mod_unban": "Nicht mehr verbieten",
     "mods_loading": "Teile werden geladen…",
+    "mods_no_match": "Kein Teil passt zu dieser Suche",
     "mods_count": "{{count}} Teile",
     "zoom": "Vergrößerung",
     "zoom_variable": "Variabel",

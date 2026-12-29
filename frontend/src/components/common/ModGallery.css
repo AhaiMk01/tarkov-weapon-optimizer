@@ -279,6 +279,14 @@
   cursor: not-allowed;
 }
 
+.mod-gallery-footer,
+.mod-gallery-counts {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 /* A touch screen has no hover to reveal the button with. */
 @media (hover: hover) {
   .mod-card[data-state='none']:hover {
@@ -325,6 +333,45 @@
 
   .mod-card-mark {
     right: 1px;
+  }
+
+  .mod-gallery-footer,
+  .mod-gallery-counts {
+    flex-wrap: wrap;
+  }
+
+  .mod-gallery-counts {
+    order: -1;
+    flex-basis: 100%;
+    justify-content: center;
+    gap: 0 12px;
+  }
+
+  .mod-gallery-footer > .ant-btn {
+    flex: 1;
+  }
+}
+
+@media (pointer: coarse) {
+  .mod-card-ban {
+    width: 30px;
+    height: 44px;
+  }
+}
+
+@media (pointer: coarse) and (max-width: 575px) {
+  .mod-card-pick > .part-icon {
+    margin-left: 8px;
+  }
+
+  .mod-card-ban {
+    left: 0;
+    width: calc((100% - var(--mod-icon)) / 2 + 2px);
+  }
+
+  .mod-card-mark {
+    right: 0;
+    width: 16px;
   }
 }
 

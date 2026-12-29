@@ -19,7 +19,7 @@ export interface StoredSetup {
   minMagCapacity: number;
   useMOA: boolean;
   maxMOA: number;
-  /** The weapon, game mode and language the part filters were chosen for. */
+  /** The weapon and game mode the part filters were chosen for. */
   filterScope: string;
   includedModIds: string[];
   excludedModIds: string[];
@@ -64,5 +64,7 @@ export function readSetup(raw: string | null): StoredSetup {
   }
   const known = Object.entries(VALID).filter(([field, valid]) => valid(stored[field])).map(([field]) => [field, stored[field]]);
   const setup: StoredSetup = { ...DEFAULT_SETUP, ...Object.fromEntries(known) };
-  return { ...setup, priceWeight: Math.max(MIN_PRICE_WEIGHT, setup.priceWeight) };
+  // Up to v3.7.0 the scope ended in the language.
+  const filterScope = setup.filterScope.split('|').slice(0, 2).join('|');
+  return { ...setup, filterScope, priceWeight: Math.max(MIN_PRICE_WEIGHT, setup.priceWeight) };
 }

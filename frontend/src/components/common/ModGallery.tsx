@@ -9,7 +9,7 @@ import { ModCard } from './ModCard'
 import { categorizeMods, categoryLabel, isWithinCategory, type ModCategoryNode } from './modCategories'
 import { ALL_OPEN, collapsedKeys, modSections, sectionKeys, underFilter, withCollapsed } from './modSections'
 import { ModSectionList } from './ModSectionList'
-import { searchMatcher } from './searchMatch'
+import { partMatcher, searchMatcher } from './searchMatch'
 import { shortNameOverlayStyle } from './shortNameOverlay'
 import { galleryVars } from './galleryEffects'
 import './WeaponGallery.css'
@@ -131,7 +131,7 @@ export function ModGallery({
   const activeZoom = zoomFilter != null && zoomOptions.some(o => o.value === zoomFilter) ? zoomFilter : null
 
   const sections = useMemo(() => {
-    const matches = searchMatcher(deferredSearch)
+    const matches = partMatcher(deferredSearch)
     const matched = mods.filter(m => {
       if (activeCategory && !isWithinCategory(categories.keyOf.get(m.id) ?? '', activeCategory)) return false
       if (activeZoom) {
@@ -150,7 +150,7 @@ export function ModGallery({
           if (!(lo <= want && want <= hi)) return false
         }
       }
-      return matches(m.name, m.short_name)
+      return matches(m)
     })
 
     matched.sort((a, b) => a.name.localeCompare(b.name))
@@ -176,7 +176,8 @@ export function ModGallery({
     scrollEl?.scrollTo({ top: 0 })
   }, [scrollEl, filter])
 
-  const vars = galleryVars(token)
+  const iconSize = phone ? 48 : 64
+  const vars = { ...galleryVars(token), '--mod-icon': `${iconSize}px` }
   const banLabel = t('gallery.mod_ban')
   const unbanLabel = t('gallery.mod_unban')
   const blockedTitle = t('gallery.mod_blocked')
@@ -185,6 +186,7 @@ export function ModGallery({
     <Modal
       open={open}
       onCancel={onClose}
+      afterClose={() => setSearch('')}
       width="94vw"
       centered
       destroyOnHidden
@@ -197,7 +199,7 @@ export function ModGallery({
         </Space>
       }
       footer={
-        <Space>
+        <div className="mod-gallery-footer">
           <Button
             danger
             disabled={includedIds.length === 0 && excludedIds.length === 0}
@@ -205,21 +207,19 @@ export function ModGallery({
           >
             {t('gallery.clear_all')}
           </Button>
-          {blockedIds.size > 0 && (
-            <Typography.Text type="secondary">
-              {t('gallery.mods_blocked_count', { count: blockedIds.size })}
-            </Typography.Text>
-          )}
-          <Typography.Text type="secondary">
-            {t('gallery.mods_selected', {
-              included: includedIds.length,
-              excluded: excludedIds.length,
-            })}
+          <Typography.Text type="secondary" className="mod-gallery-counts">
+            {blockedIds.size > 0 && <span>{t('gallery.mods_blocked_count', { count: blockedIds.size })}</span>}
+            <span>
+              {t('gallery.mods_selected', {
+                included: includedIds.length,
+                excluded: excludedIds.length,
+              })}
+            </span>
           </Typography.Text>
           <Button type="primary" onClick={onClose}>
             {t('gallery.done')}
           </Button>
-        </Space>
+        </div>
       }
       styles={{
         container: { padding: '12px clamp(8px, 1.2vw, 16px)' },
@@ -283,7 +283,7 @@ export function ModGallery({
         <div className="wg-scroll" ref={setScrollEl} style={{ flex: 1, minHeight: 0 }}>
           {total === 0 ? (
             <Empty
-              description={loading ? t('gallery.mods_loading') : t('gallery.no_match')}
+              description={loading ? t('gallery.mods_loading') : t('gallery.mods_no_match')}
               style={{ marginTop: 48 }}
             >
               {!loading && (
@@ -315,7 +315,7 @@ export function ModGallery({
                     shortName={mod.short_name}
                     shortNameStyle={shortNameStyle}
                     icon={mod.icon}
-                    iconSize={phone ? 54 : 64}
+                    iconSize={iconSize}
                     meta={zoomLabel(mod)}
                     state={state}
                     cannotRequireReason={blockedIds.has(mod.id) ? blockedTitle : undefined}

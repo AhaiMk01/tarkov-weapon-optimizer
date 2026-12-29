@@ -25,6 +25,8 @@ import type { RunAction } from './components/common/RunButton'
 import { keepKnownPicks } from './components/common/weaponPick'
 import { readSetup, SETUP_STORAGE_KEY } from './components/common/storedSetup'
 import type { StoredSetup } from './components/common/storedSetup'
+import { editRules, hasRules, NO_RULES, rulesThatApply } from './components/common/partRules'
+import type { KnownParts, PartRules } from './components/common/partRules'
 import type { ExploreTradeoff } from './runs/runState'
 import { createRunLifecycle } from './runs/runLifecycle'
 import { OptimizePanel } from './components/optimize/OptimizePanel'
@@ -81,6 +83,9 @@ const languages: { code: string; name: string; country: FlagCode }[] = [
   { code: 'ro', name: 'Română', country: 'ro' },
   { code: 'sk', name: 'Slovenčina', country: 'sk' },
 ]
+
+/** The browser may report a regional tag such as `en-US`. */
+const languageOf = (tag: string | undefined) => languages.find(l => tag?.startsWith(l.code)) ?? languages[0]
 
 const LEVEL_CONFIG_STORAGE_KEY = 'levelConfig'
 
@@ -173,6 +178,13 @@ function modCategoryOptionsFrom(mods: ModInfo[]): ModCategoryOption[] {
     .sort((a, b) => a.name.localeCompare(b.name))
 }
 
+const toggled = (ids: string[], id: string): string[] => ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id]
+
+const knownPartsOf = (mods: ModInfo[]): KnownParts => ({
+  modIds: new Set(mods.map(m => m.id)),
+  categoryIds: new Set(modCategoryOptionsFrom(mods).map(c => c.id)),
+})
+
 function AppContent({
   themeId,
   onThemeChange,
@@ -191,13 +203,15 @@ function AppContent({
   const [stored] = useState(() => readSetup(localStorage.getItem(SETUP_STORAGE_KEY)))
   const [selectedGunId, setSelectedGunId] = useState(stored.weaponId)
   const [pickerOpen, setPickerOpen] = useState(false)
-  const lang = i18n.language || 'en'
+  const activeLanguage = languageOf(i18n.language)
+  const lang = activeLanguage.code
   const dataKey = `${gameMode}|${lang}`
   const [loaded, setLoaded] = useState<{ key: string; ok: boolean } | null>(null)
   const [loadAttempt, setLoadAttempt] = useState(0)
   const loading = loaded?.key !== dataKey
   const dataReady = !loading && loaded.ok
   const [availableMods, setAvailableMods] = useState<ModInfo[]>([])
+  const [availableModsFor, setAvailableModsFor] = useState('')
   const [modCompat, setModCompat] = useState<ModCompatibility>({ conflicts: {}, slots_by_item: {} })
   const [loadingMods, setLoadingMods] = useState(false)
   const [ergoWeight, setErgoWeight] = useState(stored.ergoWeight)
@@ -217,11 +231,11 @@ function AppContent({
   const [useExactMOAFloor, setUseExactMOAFloor] = useState<boolean>(() => localStorage.getItem('useExactMOAFloor') !== 'false')
   /** Raised by the Retry button: asks the floor again for an unchanged domain after a cancel or a failure. */
   const [floorRetry, setFloorRetry] = useState(0)
-  const [includedModIds, setIncludedModIds] = useState(stored.includedModIds)
-  const [excludedModIds, setExcludedModIds] = useState(stored.excludedModIds)
+  const [rules, setRules] = useState<PartRules>(() => {
+    const { includedModIds, excludedModIds, includedCategories, excludedCategories } = stored
+    return { includedModIds, excludedModIds, includedCategories, excludedCategories }
+  })
   const [modSearch, setModSearch] = useState('')
-  const [includedCategories, setIncludedCategories] = useState(stored.includedCategories)
-  const [excludedCategories, setExcludedCategories] = useState(stored.excludedCategories)
   const [categorySearch, setCategorySearch] = useState('')
   const initialLevelConfig = useMemo(() => readStoredLevelConfig(), [])
   const [playerLevel, setPlayerLevel] = useState(initialLevelConfig.playerLevel)
@@ -245,7 +259,7 @@ function AppContent({
    *  so it multiplies with the number of weapons being compared. */
   const [exploreSteps, setExploreSteps] = useState(stored.exploreSteps)
   const [exploreWeaponIds, setExploreWeaponIds] = useState(stored.exploreIds)
-  const [exploreAvailableMods, setExploreAvailableMods] = useState<ModInfo[]>([])
+  const [exploreModsByGun, setExploreModsByGun] = useState<ReadonlyMap<string, ModInfo[]>>(new Map())
   const [loadingExploreMods, setLoadingExploreMods] = useState(false)
   const exploreModsRequestSeq = useRef(0)
   const [useExploreBudget, setUseExploreBudget] = useState(stored.useExploreBudget)
@@ -293,6 +307,8 @@ function AppContent({
   }))
   const { optimize: optimizeRun, lastBuild, diagnosis, explore: exploreRun, gunsmith: gunsmithRun, floor } = useSyncExternalStore(runs.subscribe, runs.getState)
 
+  const changeLanguage = (code: string) => { if (code !== lang) void i18n.changeLanguage(code) }
+
   const handleForceRefresh = async () => {
     if (refreshing) return
     setRefreshing(true)
@@ -327,16 +343,16 @@ function AppContent({
     )
   }, [playerLevel, fleaAvailable, barterAvailable, barterExcludeDogtags, traderLevels])
 
-  const filterScope = `${exploreWeaponIds[0] ?? selectedGunId}|${dataKey}`
+  const filterScope = `${exploreWeaponIds[0] ?? selectedGunId}|${gameMode}`
   useEffect(() => {
     const setup: StoredSetup = {
       weaponId: selectedGunId, exploreIds: exploreWeaponIds, ergoWeight, recoilWeight, priceWeight, useBudget, maxPrice, minErgo, useMinMag, minMagCapacity,
-      useMOA, maxMOA, filterScope, includedModIds, excludedModIds, includedCategories, excludedCategories, exploreTradeoff, exploreSteps, useExploreBudget,
+      useMOA, maxMOA, filterScope, ...rules, exploreTradeoff, exploreSteps, useExploreBudget,
       exploreBudgetValue, gunsmithTaskId: selectedTaskId,
     }
     localStorage.setItem(SETUP_STORAGE_KEY, JSON.stringify(setup))
   }, [selectedGunId, exploreWeaponIds, ergoWeight, recoilWeight, priceWeight, useBudget, maxPrice, minErgo, useMinMag, minMagCapacity, useMOA, maxMOA, filterScope,
-    includedModIds, excludedModIds, includedCategories, excludedCategories, exploreTradeoff, exploreSteps, useExploreBudget, exploreBudgetValue, selectedTaskId])
+    rules, exploreTradeoff, exploreSteps, useExploreBudget, exploreBudgetValue, selectedTaskId])
   // Canonical theme list. Icon and text are kept apart so the same entry can
   // render as a full-width Select row (mobile sheet) and as a bare icon on the
   // header's compact trigger button.
@@ -361,7 +377,6 @@ function AppContent({
     [themeOptions],
   )
   const activeTheme = themeOptions.find(o => o.value === themeId) ?? themeOptions[0]
-  const activeLanguage = languages.find(l => i18n.language?.startsWith(l.code)) ?? languages[0]
   useEffect(() => {
     document.title = t('app.title')
     document.documentElement.lang = i18n.language?.split('-')[0] || 'en'
@@ -389,6 +404,24 @@ function AppContent({
     return () => { current = false }
   }, [runs, gameMode, lang, dataKey, loadAttempt])
 
+  const modsLoaded = availableModsFor === `${selectedGunId}|${dataKey}`
+  const optimizeKnown = useMemo(() => {
+    const mods = modsLoaded ? availableMods : exploreModsByGun.get(selectedGunId)
+    return mods ? knownPartsOf(mods) : null
+  }, [modsLoaded, availableMods, exploreModsByGun, selectedGunId])
+  const optimizeRules = useMemo(() => rulesThatApply(rules, optimizeKnown), [rules, optimizeKnown])
+
+  const exploreComparing = exploreWeaponIds.length > 1
+  const exploreFilterMods = useMemo(
+    () => exploreComparing ? [...new Map(exploreWeaponIds.flatMap(id => exploreModsByGun.get(id) ?? []).map(mod => [mod.id, mod])).values()] : availableMods,
+    [exploreComparing, exploreWeaponIds, exploreModsByGun, availableMods],
+  )
+  const exploreKnown = useMemo(() => {
+    if (!exploreComparing) return optimizeKnown
+    return exploreWeaponIds.every(id => exploreModsByGun.has(id)) ? knownPartsOf(exploreFilterMods) : null
+  }, [exploreComparing, optimizeKnown, exploreWeaponIds, exploreModsByGun, exploreFilterMods])
+  const exploreRules = useMemo(() => rulesThatApply(rules, exploreKnown), [rules, exploreKnown])
+
   // The request domain of the current controls, shared by Optimize, Explore and the MOA floor. The floor is asked about the SAME hard constraints and
   // acquisition settings as Optimize (everything except the MOA cap it searches), not just the weapon id.
   const domainState = useMemo<RequestDomainState>(() => ({
@@ -401,17 +434,15 @@ function AppContent({
     useTrueErgo,
     preventOverswing,
     equipErgoPenalty,
-    includedModIds,
-    excludedModIds,
-    includedCategories,
-    excludedCategories,
+    ...optimizeRules,
     traderLevels,
     playerLevel,
     fleaAvailable,
     barterAvailable,
     barterExcludeDogtags,
-  }), [selectedGunId, useBudget, maxPrice, minErgo, useMinMag, minMagCapacity, useTrueErgo, preventOverswing, equipErgoPenalty, includedModIds, excludedModIds,
-    includedCategories, excludedCategories, traderLevels, playerLevel, fleaAvailable, barterAvailable, barterExcludeDogtags])
+  }), [selectedGunId, useBudget, maxPrice, minErgo, useMinMag, minMagCapacity, useTrueErgo, preventOverswing, equipErgoPenalty, optimizeRules,
+    traderLevels, playerLevel, fleaAvailable, barterAvailable, barterExcludeDogtags])
+  const exploreDomainState = useMemo<RequestDomainState>(() => ({ ...domainState, ...exploreRules }), [domainState, exploreRules])
   const floorRequest = useMemo(() => floorRequestOf(domainState), [domainState])
   const floorKey = floorRequestKey(floorRequest, gameMode, lang)
 
@@ -433,6 +464,7 @@ function AppContent({
       .then(data => {
         if (seq !== modsRequestSeq.current) return
         setAvailableMods(data.mods)
+        setAvailableModsFor(`${selectedGunId}|${dataKey}`)
         setModCompat({ conflicts: data.conflicts ?? {}, slots_by_item: data.slots_by_item ?? {} })
         setLoadingMods(false)
       })
@@ -441,7 +473,7 @@ function AppContent({
         if (seq !== modsRequestSeq.current) return
         setLoadingMods(false)
       })
-  }, [selectedGunId, dataReady, gameMode, lang])
+  }, [selectedGunId, dataReady, gameMode, lang, dataKey])
 
   useEffect(() => {
     const ids = (exploreWeaponIds && exploreWeaponIds.length > 1)
@@ -450,7 +482,7 @@ function AppContent({
     if (ids.length <= 1 || !dataReady) {
       exploreModsRequestSeq.current += 1
       // eslint-disable-next-line react-hooks/set-state-in-effect -- fewer than two guns: drop the shared list
-      setExploreAvailableMods([])
+      setExploreModsByGun(new Map())
       setLoadingExploreMods(false)
       return
     }
@@ -459,11 +491,7 @@ function AppContent({
     Promise.all(ids.map(id => getWeaponMods(id, gameMode, lang)))
       .then(results => {
         if (seq !== exploreModsRequestSeq.current) return
-        const byId = new Map<string, ModInfo>()
-        for (const data of results) {
-          for (const mod of data.mods) byId.set(mod.id, mod)
-        }
-        setExploreAvailableMods([...byId.values()])
+        setExploreModsByGun(new Map(ids.map((id, i) => [id, results[i].mods])))
         setLoadingExploreMods(false)
       })
       .catch(err => {
@@ -477,15 +505,10 @@ function AppContent({
   useEffect(() => {
     if (filtersChosenFor.current === filterScope) return
     filtersChosenFor.current = filterScope
-    setIncludedModIds([])
-    setExcludedModIds([])
-    setIncludedCategories([])
-    setExcludedCategories([])
+    setRules(NO_RULES)
   }, [filterScope])
 
   const modCategoryOptions = useMemo(() => modCategoryOptionsFrom(availableMods), [availableMods])
-  const exploreComparing = exploreWeaponIds.length > 1
-  const exploreFilterMods = exploreComparing ? exploreAvailableMods : availableMods
   const exploreModCategoryOptions = useMemo(() => modCategoryOptionsFrom(exploreFilterMods), [exploreFilterMods])
   const availableMagCapacities = useMemo(() => {
     const caps = availableMods.filter(m => m.capacity && m.capacity > 0).map(m => m.capacity!)
@@ -547,8 +570,8 @@ function AppContent({
   }, [taskWeaponId, dataReady, gameMode, lang])
 
   const askedMaxMOA = useMOA ? effectiveMaxMOA : null
-  const sharedRequest = useMemo<SharedRequest>(() => ({ ...floorRequest, max_moa: askedMaxMOA ?? undefined }), [floorRequest, askedMaxMOA])
-  useEffect(() => runs.settingsAre('optimize', sharedRequest), [runs, sharedRequest])
+  useEffect(() => runs.settingsAre('optimize', { ...floorRequest, max_moa: askedMaxMOA ?? undefined }), [runs, floorRequest, askedMaxMOA])
+  const sharedRequest = useMemo<SharedRequest>(() => ({ ...floorRequestOf(exploreDomainState), max_moa: askedMaxMOA ?? undefined }), [exploreDomainState, askedMaxMOA])
 
   const optimizeRequestFor = (state: RequestDomainState, maxMoa: number | null) => optimizeRequestOf(state, {
     ergoWeight,
@@ -564,10 +587,13 @@ function AppContent({
 
   const optimizeWith = (state: RequestDomainState, maxMoa: number | null) => {
     if (!selectedGunId) return
-    void runs.run('optimize', () => optimizeRequestFor(state, maxMoa), gameMode, () => i18n.language || 'en')
+    void runs.run('optimize', () => optimizeRequestFor(state, maxMoa), gameMode, () => languageOf(i18n.language).code)
   }
 
   const handleOptimize = () => optimizeWith(domainState, askedMaxMOA)
+
+  const editOptimizeRules = (patch: Partial<PartRules>) => setRules(prev => editRules(prev, optimizeRules, patch))
+  const editExploreRules = (patch: Partial<PartRules>) => setRules(prev => editRules(prev, exploreRules, patch))
 
   const controlSetters: { [K in keyof ControlPatch]-?: (value: NonNullable<ControlPatch[K]>) => void } = {
     maxPrice: setMaxPrice,
@@ -575,10 +601,10 @@ function AppContent({
     useMinMag: setUseMinMag,
     minMagCapacity: setMinMagCapacity,
     preventOverswing: setPreventOverswing,
-    includedModIds: ids => setIncludedModIds([...ids]),
-    excludedModIds: ids => setExcludedModIds([...ids]),
-    includedCategories: ids => setIncludedCategories([...ids]),
-    excludedCategories: ids => setExcludedCategories([...ids]),
+    includedModIds: ids => editOptimizeRules({ includedModIds: [...ids] }),
+    excludedModIds: ids => editOptimizeRules({ excludedModIds: [...ids] }),
+    includedCategories: ids => editOptimizeRules({ includedCategories: [...ids] }),
+    excludedCategories: ids => editOptimizeRules({ excludedCategories: [...ids] }),
     traderLevels: setTraderLevels,
     playerLevel: setPlayerLevel,
     fleaAvailable: setFleaAvailable,
@@ -623,7 +649,7 @@ function AppContent({
     }
   }
 
-  const exploreRequestFor = (id: string) => exploreRequestOf({ ...domainState, weaponId: id }, {
+  const exploreRequestFor = (id: string) => exploreRequestOf({ ...exploreDomainState, weaponId: id }, {
     ignore: exploreTradeoff,
     steps: exploreSteps,
     maxMoa: askedMaxMOA,
@@ -658,10 +684,10 @@ function AppContent({
     min_mag_capacity: () => { setUseMinMag(false); setMinMagCapacity(0) },
     max_moa: () => setUseMOA(false),
     prevent_overswing: () => setPreventOverswing(false),
-    include_items: () => setIncludedModIds([]),
-    include_categories: () => setIncludedCategories([]),
-    exclude_items: () => setExcludedModIds([]),
-    exclude_categories: () => setExcludedCategories([]),
+    include_items: () => editExploreRules({ includedModIds: [] }),
+    include_categories: () => editExploreRules({ includedCategories: [] }),
+    exclude_items: () => editExploreRules({ excludedModIds: [] }),
+    exclude_categories: () => editExploreRules({ excludedCategories: [] }),
     axis_limit: () => setUseExploreBudget(false),
     flea_available: () => setFleaAvailable(true),
     barter_available: () => setBarterAvailable(true),
@@ -670,7 +696,8 @@ function AppContent({
   const handleOpenInOptimize = (build: OptimizeResponse, weaponId: string) => {
     const otherWeapon = weaponId !== '' && weaponId !== selectedGunId
     if (otherWeapon) handleGunChange(weaponId)
-    const shownFor = otherWeapon ? optimizeRequestFor({ ...domainState, weaponId, useMinMag: false }, null) : optimizeRequestFor(domainState, askedMaxMOA)
+    const otherMods = exploreModsByGun.get(weaponId)
+    const shownFor = otherWeapon ? optimizeRequestFor({ ...domainState, ...rulesThatApply(rules, otherMods ? knownPartsOf(otherMods) : null), weaponId, useMinMag: false }, null) : optimizeRequestFor(domainState, askedMaxMOA)
     runs.showOptimizeBuild(withoutCurveProof(build), exploreStale ? exploreRun.askedKey : askedKeyOf(shownFor, gameMode, lang))
     flushSync(() => openTab('optimize'))
     optimizeResultRef.current?.scrollIntoView({ block: 'start' })
@@ -685,7 +712,7 @@ function AppContent({
 
   const gunsmithWith = (state: RequestDomainState) => {
     if (!selectedTask) return
-    void runs.run('gunsmith', () => gunsmithRequestOf(state, selectedTask, allowRepeatedParts, timeLimitSec), gameMode, () => i18n.language || 'en', selectedTask)
+    void runs.run('gunsmith', () => gunsmithRequestOf(state, selectedTask, allowRepeatedParts, timeLimitSec), gameMode, () => languageOf(i18n.language).code, selectedTask)
   }
 
   const handleGunsmithOptimize = () => gunsmithWith(domainState)
@@ -705,12 +732,10 @@ function AppContent({
   // infeasible. Shared by the build manifest and the mod gallery; stable
   // identities because the gallery passes them to memoised cards.
   const toggleLock = useCallback((id: string) => {
-    setIncludedModIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id])
-    setExcludedModIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : prev)
+    setRules(prev => ({ ...prev, includedModIds: toggled(prev.includedModIds, id), excludedModIds: prev.excludedModIds.filter(x => x !== id) }))
   }, [])
   const toggleExclude = useCallback((id: string) => {
-    setExcludedModIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id])
-    setIncludedModIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : prev)
+    setRules(prev => ({ ...prev, excludedModIds: toggled(prev.excludedModIds, id), includedModIds: prev.includedModIds.filter(x => x !== id) }))
   }, [])
 
   const copyToClipboard = (content: string) => {
@@ -821,14 +846,6 @@ function AppContent({
     modCompat,
     loadingMods,
     modCategoryOptions,
-    includedCategories,
-    excludedCategories,
-    onIncludedCategoriesChange: setIncludedCategories,
-    onExcludedCategoriesChange: setExcludedCategories,
-    includedModIds,
-    excludedModIds,
-    onIncludedModIdsChange: setIncludedModIds,
-    onExcludedModIdsChange: setExcludedModIds,
     onToggleModInclude: toggleLock,
     onToggleModExclude: toggleExclude,
     categorySearch,
@@ -853,12 +870,20 @@ function AppContent({
     onTimeLimitSecChange: setTimeLimitSec,
   }
 
+  const rulePropsOf = (shown: PartRules, edit: (patch: Partial<PartRules>) => void) => ({
+    ...shown,
+    onIncludedCategoriesChange: (includedCategories: string[]) => edit({ includedCategories }),
+    onExcludedCategoriesChange: (excludedCategories: string[]) => edit({ excludedCategories }),
+    onIncludedModIdsChange: (includedModIds: string[]) => edit({ includedModIds }),
+    onExcludedModIdsChange: (excludedModIds: string[]) => edit({ excludedModIds }),
+  })
+
   const optimizeAction: RunAction = {
     label: t(optimizeRun.result ? 'ui.reoptimize_btn' : 'optimize.generate_btn'),
     icon: <OptimizeIcon />,
     running: optimizeRun.phase === 'running',
     cancelling: optimizeCtl.cancelling,
-    disabled: !selectedGunId,
+    disabled: !selectedGunId || (loadingMods && optimizeKnown === null && hasRules(rules)),
     onRun: handleOptimize,
     onCancel: optimizeCtl.cancel,
   }
@@ -876,7 +901,7 @@ function AppContent({
     icon: <ExploreIcon />,
     running: exploreRun.phase === 'running',
     cancelling: exploreCtl.cancelling,
-    disabled: exploreWeaponIds.length === 0,
+    disabled: exploreWeaponIds.length === 0 || ((exploreComparing ? loadingExploreMods : loadingMods) && exploreKnown === null && hasRules(rules)),
     onRun: handleExplore,
     onCancel: exploreCtl.cancel,
   }
@@ -893,6 +918,7 @@ function AppContent({
           left={
             <OptimizePanel
               {...commonPanelProps}
+              {...rulePropsOf(optimizeRules, editOptimizeRules)}
               ergoWeight={ergoWeight}
               recoilWeight={recoilWeight}
               priceWeight={priceWeight}
@@ -943,8 +969,8 @@ function AppContent({
               action={optimizeAction}
               onCopy={copyBuild}
               weaponId={selectedGunId}
-              lockedIds={includedModIds}
-              excludedIds={excludedModIds}
+              lockedIds={optimizeRules.includedModIds}
+              excludedIds={optimizeRules.excludedModIds}
               onToggleLock={toggleLock}
               onToggleExclude={toggleExclude}
               showTed={useTrueErgo}
@@ -965,6 +991,7 @@ function AppContent({
           left={
             <ExplorePanel
               {...commonPanelProps}
+              {...rulePropsOf(exploreRules, editExploreRules)}
               availableMods={exploreFilterMods}
               // One weapon's slot graph says nothing about the others, so blocking
               // is only offered when the list is a single weapon's.
@@ -1081,27 +1108,27 @@ function AppContent({
     >
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: stacked ? '8px 16px' : '4px 12px', fontSize: 12, color: token.colorTextSecondary }}>
         <span>{t('ui.footer_copyright', { year: new Date().getFullYear() })}</span>
-        <span style={{ opacity: 0.3 }}>•</span>
+        <span aria-hidden="true" style={{ opacity: 0.3 }}>•</span>
         <Link href={GITHUB_PROFILE_URL} target="_blank" rel="noopener noreferrer" style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 'inherit' }}>
           <GithubIcon />
           {t('ui.footer_github')}
         </Link>
-        <span style={{ opacity: 0.3 }}>•</span>
+        <span aria-hidden="true" style={{ opacity: 0.3 }}>•</span>
         <Button type="link" size="small" icon={<BulbIcon />} style={{ padding: 0, height: 'auto', fontSize: 'inherit', gap: 4 }} onClick={() => setMethodologyOpen(true)}>
           {t('ui.methodology_title')}
         </Button>
-        <span style={{ opacity: 0.3 }}>•</span>
+        <span aria-hidden="true" style={{ opacity: 0.3 }}>•</span>
         <Button type="link" size="small" icon={<HistoryIcon />} style={{ padding: 0, height: 'auto', fontSize: 'inherit', gap: 4 }} onClick={() => setChangelogOpen(true)}>
           {t('ui.changelog_title')}
         </Button>
-        <span style={{ opacity: 0.3 }}>•</span>
+        <span aria-hidden="true" style={{ opacity: 0.3 }}>•</span>
         <span>
           {t('ui.footer_data_from')}{' '}
           <Link href={TARKOV_DEV_URL} target="_blank" rel="noopener noreferrer" style={{ fontSize: 'inherit' }}>
             Tarkov.dev
           </Link>
         </span>
-        <span style={{ opacity: 0.3 }}>•</span>
+        <span aria-hidden="true" style={{ opacity: 0.3 }}>•</span>
         <span>Made with ❤️</span>
       </div>
     </Footer>
@@ -1150,7 +1177,7 @@ function AppContent({
                       onChange={onThemeChange}
                       options={themeSelectOptions}
                     />
-                    <Select aria-label={t('ui.language')} style={{ width: '100%' }} value={languages.find(l => i18n.language?.startsWith(l.code))?.code || 'en'} onChange={(v) => i18n.changeLanguage(v)} options={languages.map(l => ({ value: l.code, label: <span><Flag country={l.country} style={{ marginRight: 6 }} />{l.name}</span> }))} />
+                    <Select aria-label={t('ui.language')} style={{ width: '100%' }} value={lang} onChange={changeLanguage} options={languages.map(l => ({ value: l.code, label: <span><Flag country={l.country} style={{ marginRight: 6 }} />{l.name}</span> }))} />
                   </div>
                 )}
               >
@@ -1191,7 +1218,7 @@ function AppContent({
                         icon: <Flag country={l.country} />,
                         label: l.name,
                       })),
-                      onClick: ({ key }) => i18n.changeLanguage(key),
+                      onClick: ({ key }) => changeLanguage(key),
                     }}
                   >
                     <Button type="text" className="app-tool" icon={<GlobeIcon />} aria-label={activeLanguage.name}>

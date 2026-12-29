@@ -502,6 +502,7 @@
     "mod_ban": "Alkatrész tiltása",
     "mod_unban": "Tiltás feloldása",
     "mods_loading": "Alkatrészek betöltése…",
+    "mods_no_match": "Nincs a keresésnek megfelelő alkatrész",
     "mods_count": "{{count}} alkatrész",
     "zoom": "Nagyítás",
     "zoom_variable": "Változó",

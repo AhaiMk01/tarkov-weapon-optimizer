@@ -502,6 +502,7 @@
     "mod_ban": "Zakázať tento diel",
     "mod_unban": "Zrušiť zákaz",
     "mods_loading": "Načítavam diely…",
+    "mods_no_match": "Hľadaniu nezodpovedá žiadny diel",
     "mods_count": "{{count}} dielov",
     "zoom": "Zväčšenie",
     "zoom_variable": "Premenlivé",

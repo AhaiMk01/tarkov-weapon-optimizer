@@ -502,6 +502,7 @@
     "mod_ban": "Bannir cette pièce",
     "mod_unban": "Ne plus bannir",
     "mods_loading": "Chargement des pièces…",
+    "mods_no_match": "Aucune pièce ne correspond à cette recherche",
     "mods_count": "{{count}} pièces",
     "zoom": "Grossissement",
     "zoom_variable": "Variable",

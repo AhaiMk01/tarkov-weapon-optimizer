@@ -7,7 +7,7 @@ import type { StoredSetup } from '../../src/components/common/storedSetup';
 
 const SETUP: StoredSetup = {
   weaponId: 'm4', exploreIds: ['m4', 'ak'], ergoWeight: 70, recoilWeight: 20, priceWeight: 10, useBudget: true, maxPrice: 150_000, minErgo: 45, useMinMag: true,
-  minMagCapacity: 30, useMOA: true, maxMOA: 1.25, filterScope: 'm4|regular|en', includedModIds: ['grip'], excludedModIds: ['stock'], includedCategories: ['sight'],
+  minMagCapacity: 30, useMOA: true, maxMOA: 1.25, filterScope: 'm4|regular', includedModIds: ['grip'], excludedModIds: ['stock'], includedCategories: ['sight'],
   excludedCategories: ['muzzle'], exploreTradeoff: 'ergo', exploreSteps: 24, useExploreBudget: true, exploreBudgetValue: 90_000, gunsmithTaskId: 'task-7',
 };
 
@@ -29,4 +29,8 @@ test('a field that is missing or not valid is its default, and the others are ke
   assert.deepEqual(readSetup(JSON.stringify(damaged)), {
     ...SETUP, ergoWeight: 33, maxPrice: 200_000, includedModIds: [], exploreTradeoff: 'price', exploreSteps: 10, useMOA: false,
   });
+});
+
+test('filters stored by a version whose scope ended in the language still belong to their weapon and game mode', () => {
+  assert.deepEqual(readSetup(JSON.stringify({ ...SETUP, filterScope: 'm4|regular|en-US' })), SETUP);
 });

@@ -77,6 +77,17 @@ test('a filtered list keeps the order of the tree, counts only what it shows and
   assert.deepEqual(sectionsOf(MODS, []), []);
 });
 
+test('the sections are the same in a browser without Map.groupBy', () => {
+  const groupBy = Object.getOwnPropertyDescriptor(Map, 'groupBy');
+  const expected = outline(sectionsOf(MODS));
+  try {
+    delete (Map as { groupBy?: unknown }).groupBy;
+    assert.deepEqual(outline(sectionsOf(MODS)), expected);
+  } finally {
+    if (groupBy) Object.defineProperty(Map, 'groupBy', groupBy);
+  }
+});
+
 test('a collapsed branch hides everything below it and nothing else', () => {
   assert.deepEqual(onScreen(html(new Set())), EVERYTHING);
   assert.deepEqual(onScreen(html(new Set([key('Functional')]))), ['- Functional', '+ Gear', '+ Magazines', 'magazine', '+ Stocks', 'stock']);
