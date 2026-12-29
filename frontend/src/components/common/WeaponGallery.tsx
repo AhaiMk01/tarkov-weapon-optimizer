@@ -1,17 +1,16 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
-import { App as AntApp, Button, Card, Empty, Input, Modal, Segmented, Select, Space, Typography, theme } from 'antd'
+import { App as AntApp, Button, Card, Empty, Input, Modal, Select, Space, Typography, theme } from 'antd'
 import { SearchOutlined } from '@ant-design/icons'
 import type { Gun } from '../../api/client'
+import { FIRE_MODES } from '../../solver/fireMode'
 import { caliberLabel, caliberRank, categoryRank } from './caliberLabels'
 import { GalleryCard } from './GalleryCard'
-import { searchMatcher } from './searchMatch'
 import { galleryVars, useCardProximityEffect } from './galleryEffects'
+import { groupWeapons, NO_FILTERS, type WeaponFilters } from './weaponGroups'
 import './WeaponGallery.css'
 
 const { useToken } = theme
-
-type GroupMode = 'caliber' | 'category'
 
 /** Group "select all" past this many weapons needs a confirm: a precise
  *  comparison is ~11 solves per weapon at ~21s each. */
@@ -53,44 +52,21 @@ export function WeaponGallery({
   // the active theme -- it comes up in default light on a dark app. The App
   // instance is themed.
   const { modal } = AntApp.useApp()
-  const [search, setSearch] = useState('')
-  const [groupMode, setGroupMode] = useState<GroupMode>('caliber')
-  // Caliber/class narrowing lives here rather than in the sidebar: it is a way of
-  // reading this grid, not app state, so it must not disturb the current pick.
-  const [caliberFilter, setCaliberFilter] = useState<string | null>(null)
-  const [categoryFilter, setCategoryFilter] = useState<string | null>(null)
+  // Narrowing lives here rather than in the sidebar: it is a way of reading this
+  // grid, not app state, so it must not disturb the current pick.
+  const [filters, setFilters] = useState<WeaponFilters>(NO_FILTERS)
+  const narrow = (change: Partial<WeaponFilters>) => setFilters(prev => ({ ...prev, ...change }))
   const [scrollEl, setScrollEl] = useState<HTMLDivElement | null>(null)
 
   const atLimit = maxCount != null && selectedIds.length >= maxCount
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds])
 
-  const groups = useMemo(() => {
-    const matches = searchMatcher(search)
-    const matched = guns.filter(g => {
-      if (caliberFilter && caliberLabel(g.caliber) !== caliberFilter) return false
-      if (categoryFilter && g.category !== categoryFilter) return false
-      return matches(g.name, g.caliber, caliberLabel(g.caliber), g.category)
-    })
-    const bucket = new Map<string, Gun[]>()
-    for (const gun of matched) {
-      const key = (groupMode === 'caliber' ? caliberLabel(gun.caliber) : gun.category) || '—'
-      const list = bucket.get(key)
-      if (list) list.push(gun)
-      else bucket.set(key, [gun])
-    }
-    const rank = groupMode === 'caliber' ? caliberRank : categoryRank
-    return Array.from(bucket.entries())
-      .map(([name, list]) => ({
-        name,
-        guns: list.toSorted((a, b) => a.name.localeCompare(b.name)),
-      }))
-      .sort((a, b) => rank(a.name) - rank(b.name) || a.name.localeCompare(b.name))
-  }, [guns, search, groupMode, caliberFilter, categoryFilter])
+  const groups = useMemo(() => groupWeapons(guns, filters), [guns, filters])
 
   const total = groups.reduce((n, g) => n + g.guns.length, 0)
 
   const caliberOptions = useMemo(() => {
-    const labels = [...new Set(guns.map(g => caliberLabel(g.caliber)))]
+    const labels = [...new Set(guns.map(g => caliberLabel(g.caliber)))].filter(Boolean)
     return labels
       .sort((a, b) => caliberRank(a) - caliberRank(b) || a.localeCompare(b))
       .map(value => ({ value, label: value }))
@@ -104,7 +80,7 @@ export function WeaponGallery({
   }, [guns])
 
   // Stagger only when the whole list changes shape, not on every selection.
-  const staggerKey = `${groupMode}:${search}:${caliberFilter ?? ''}:${categoryFilter ?? ''}`
+  const staggerKey = Object.values(filters).join(':')
   useCardProximityEffect(scrollEl, [staggerKey, guns])
 
   useEffect(() => {
@@ -135,57 +111,49 @@ export function WeaponGallery({
           aria-label={t('gallery.search_placeholder')}
           prefix={<SearchOutlined />}
           placeholder={t('gallery.search_placeholder')}
-          value={search}
-          onChange={e => setSearch(e.target.value)}
+          value={filters.search}
+          onChange={e => narrow({ search: e.target.value })}
           style={{ flex: 1, minWidth: 200 }}
         />
         <Select
           allowClear
-          aria-label={t('ui.weapon_category')}
-          value={categoryFilter}
-          onChange={v => setCategoryFilter(v ?? null)}
-          placeholder={t('ui.weapon_category')}
-          options={categoryOptions}
-          style={{ minWidth: 150 }}
+          className="wg-filter"
+          aria-label={t('ui.caliber_type')}
+          value={filters.caliber}
+          onChange={v => narrow({ caliber: v ?? null })}
+          placeholder={t('ui.caliber_type')}
+          options={caliberOptions}
         />
         <Select
           allowClear
-          aria-label={t('ui.caliber_type')}
-          value={caliberFilter}
-          onChange={v => setCaliberFilter(v ?? null)}
-          placeholder={t('ui.caliber_type')}
-          options={caliberOptions}
-          style={{ minWidth: 130 }}
+          className="wg-filter"
+          aria-label={t('ui.fire_mode')}
+          value={filters.fireMode}
+          onChange={v => narrow({ fireMode: v ?? null })}
+          placeholder={t('ui.fire_mode')}
+          options={FIRE_MODES.map(value => ({ value, label: t(`fire_mode.${value}`) }))}
         />
-        <Segmented<GroupMode>
-          aria-label={t('gallery.group_by')}
-          value={groupMode}
-          onChange={setGroupMode}
-          options={[
-            { label: t('gallery.by_caliber'), value: 'caliber' },
-            { label: t('gallery.by_category'), value: 'category' },
-          ]}
+        <Select
+          allowClear
+          className="wg-filter"
+          aria-label={t('ui.weapon_category')}
+          value={filters.category}
+          onChange={v => narrow({ category: v ?? null })}
+          placeholder={t('ui.weapon_category')}
+          options={categoryOptions}
         />
       </div>
 
       <div className="wg-scroll" ref={setScrollEl} style={{ flex: 1, minHeight: 0 }}>
         {total === 0 ? (
           <Empty description={t('gallery.no_match')} style={{ marginTop: 48 }}>
-            <Button
-              onClick={() => {
-                setSearch('')
-                setCaliberFilter(null)
-                setCategoryFilter(null)
-              }}
-            >
-              {t('gallery.clear_filters')}
-            </Button>
+            <Button onClick={() => setFilters(NO_FILTERS)}>{t('gallery.clear_filters')}</Button>
           </Empty>
         ) : (
           groups.map(group => (
-            <div className="wg-grid" key={`${staggerKey}:${group.name}`}>
+            <div className="wg-grid" key={`${staggerKey}:${group.caliber}:${group.fireMode}`}>
               <div className="wg-group-header">
-                {group.name}
+                {[group.caliber, t(`fire_mode.${group.fireMode}`)].filter(Boolean).join(' · ')}
                 <span className="wg-group-count">{group.guns.length}</span>
                 {multiple && onPickMany && (
                   <Button
@@ -229,7 +197,7 @@ export function WeaponGallery({
                     index={i}
                     state={selected ? 'on' : 'none'}
                     blocked={multiple && atLimit && !selected}
-                    meta={groupMode === 'caliber' ? gun.category : caliberLabel(gun.caliber)}
+                    meta={gun.category}
                     showBadge={multiple}
                     onPick={handlePick}
                   />

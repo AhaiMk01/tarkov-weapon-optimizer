@@ -5,6 +5,7 @@ import type {
 import {
   DEFAULT_EXPLORE_TIME_LIMIT_MS, DEFAULT_FLOOR_TIME_LIMIT_MS, DEFAULT_OPTIMIZE_TIME_LIMIT_MS, DIAGNOSIS_TIME_LIMIT_MS, resolveTimeLimit,
 } from '../solver/workerProtocol';
+import type { FireMode } from '../solver/fireMode';
 import { WorkerChannel } from './workerChannel';
 import type { RequestOptions, WorkerLike } from './workerChannel';
 // The shared transport contract (ADR 0013 section 5). Its leaf types are defined once in solver/types.ts (DOM-free, so the solver and the
@@ -27,6 +28,7 @@ export interface Gun {
   image?: string;
   category: string;
   caliber: string;
+  fire_mode: FireMode;
   base_moa?: number;
 }
 

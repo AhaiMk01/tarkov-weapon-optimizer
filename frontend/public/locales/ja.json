@@ -227,6 +227,7 @@
     "initializing": "初期化中...",
     "weapon_category": "武器カテゴリ",
     "caliber_type": "口径",
+    "fire_mode": "射撃モード",
     "vert_recoil": "垂直反動",
     "horiz_recoil": "水平反動",
     "total_cost": "総コスト",
@@ -433,13 +434,15 @@
     "glossary_status_desc": "証明済み：精密モードの探索が完了し、最良の構成が見つかったか、構成がないことが確認されました。近似：高速モード、または MOA の上限を使った探索が完了しました。実行可能：すべての制約を満たす構成です。さらに良い構成がある可能性があります。未完了：構成が見つかりませんでした。",
     "details_hint": "結果の下にある「詳細」を開くと、証明の状態、これらの範囲、モデルの注記を確認できます。メイン画面には短くわかりやすい要約だけを表示します。"
   },
+  "fire_mode": {
+    "fullauto": "フルオート",
+    "burst": "バースト",
+    "single": "単発"
+  },
   "gallery": {
     "title": "武器ギャラリー",
     "count": "{{count}} 丁",
     "search_placeholder": "名前、口径、種類で検索...",
-    "by_caliber": "口径別",
-    "by_category": "種類別",
-    "group_by": "グループ化",
     "no_match": "一致する武器がありません",
     "selected_count": "{{count}} / {{max}} 選択中",
     "done": "完了",

@@ -227,6 +227,7 @@
     "initializing": "Inicializando...",
     "weapon_category": "Categoría de Arma",
     "caliber_type": "Calibre",
+    "fire_mode": "Modo de disparo",
     "vert_recoil": "Retroceso Vert.",
     "horiz_recoil": "Retroceso Horiz.",
     "total_cost": "Costo Total",
@@ -433,13 +434,15 @@
     "glossary_status_desc": "Demostrado: una búsqueda Precisa terminó y encontró el mejor build, o confirmó que no hay ninguno. Aproximado: una búsqueda terminada en modo Rápido o con un límite de MOA. Viable: el build cumple todas tus restricciones y puede existir uno mejor. Incompleto: no se encontró ningún build.",
     "details_hint": "Abre Detalles bajo un resultado para ver el estado de la prueba, estos límites y las notas del modelo; la vista principal muestra solo un resumen breve y sencillo."
   },
+  "fire_mode": {
+    "fullauto": "Automático",
+    "burst": "Ráfaga",
+    "single": "Tiro a tiro"
+  },
   "gallery": {
     "title": "Galería de armas",
     "count": "{{count}} armas",
     "search_placeholder": "Buscar por nombre, calibre o clase...",
-    "by_caliber": "Por calibre",
-    "by_category": "Por clase",
-    "group_by": "Agrupar por",
     "no_match": "Ningún arma coincide con esta búsqueda",
     "selected_count": "{{count}} / {{max}} seleccionadas",
     "done": "Listo",

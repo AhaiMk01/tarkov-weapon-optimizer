@@ -227,6 +227,7 @@
     "initializing": "Başlatılıyor...",
     "weapon_category": "Silah Kategorisi",
     "caliber_type": "Kalibre",
+    "fire_mode": "Atış modu",
     "vert_recoil": "Dikey Geri Tepme",
     "horiz_recoil": "Yatay Geri Tepme",
     "total_cost": "Toplam Maliyet",
@@ -433,13 +434,15 @@
     "glossary_status_desc": "Kanıtlanmış: bir Hassas arama tamamlandı ve en iyi build'i buldu ya da hiç olmadığını doğruladı. Yaklaşık: Hızlı modda veya bir MOA sınırıyla tamamlanmış bir arama. Uygulanabilir: build tüm kısıtlamalarınızı karşılar ve daha iyisi olabilir. Eksik: build bulunamadı.",
     "details_hint": "Kanıt durumunu, bu sınırları ve model notlarını görmek için bir sonucun altındaki Ayrıntılar'ı açın; ana görünüm kısa ve sade bir özet sunar."
   },
+  "fire_mode": {
+    "fullauto": "Tam otomatik",
+    "burst": "Üçlü atış",
+    "single": "Tek atış"
+  },
   "gallery": {
     "title": "Silah galerisi",
     "count": "{{count}} silah",
     "search_placeholder": "Ad, kalibre veya sınıf ara...",
-    "by_caliber": "Kalibreye göre",
-    "by_category": "Sınıfa göre",
-    "group_by": "Grupla",
     "no_match": "Bu aramayla eşleşen silah yok",
     "selected_count": "{{count}} / {{max}} seçildi",
     "done": "Tamam",

@@ -227,6 +227,7 @@
     "initializing": "Se inițializează...",
     "weapon_category": "Categorie Armă",
     "caliber_type": "Calibru",
+    "fire_mode": "Mod de tragere",
     "vert_recoil": "Recul Vert.",
     "horiz_recoil": "Recul Oriz.",
     "total_cost": "Cost Total",
@@ -433,13 +434,15 @@
     "glossary_status_desc": "Dovedit: o căutare Precisă s-a încheiat și a găsit cel mai bun build sau a confirmat că nu există niciunul. Aproximativ: o căutare încheiată în modul Rapid sau cu o limită MOA. Fezabil: buildul respectă toate constrângerile tale și poate exista unul mai bun. Incomplet: nu s-a găsit niciun build.",
     "details_hint": "Deschide Detalii sub un rezultat pentru a vedea starea dovezii, aceste limite și notele despre model; vizualizarea principală rămâne un rezumat scurt și simplu."
   },
+  "fire_mode": {
+    "fullauto": "Automat",
+    "burst": "Rafală",
+    "single": "Foc cu foc"
+  },
   "gallery": {
     "title": "Galerie de arme",
     "count": "{{count}} arme",
     "search_placeholder": "Caută după nume, calibru sau clasă...",
-    "by_caliber": "După calibru",
-    "by_category": "După clasă",
-    "group_by": "Grupează după",
     "no_match": "Nicio armă nu corespunde căutării",
     "selected_count": "{{count}} / {{max}} selectate",
     "done": "Gata",

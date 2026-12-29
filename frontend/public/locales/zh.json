@@ -227,6 +227,7 @@
     "initializing": "加载中…",
     "weapon_category": "武器类型",
     "caliber_type": "口径",
+    "fire_mode": "开火模式",
     "vert_recoil": "垂直后坐",
     "horiz_recoil": "水平后坐",
     "total_cost": "总花费",
@@ -433,13 +434,15 @@
     "glossary_status_desc": "已证明：精确搜索已完成，找到了最优配装，或确认没有配装。近似：快速模式或带 MOA 限制的搜索已完成。可行：配装满足你的所有限制，可能还有更好的。未完成：没有找到配装。",
     "details_hint": "点开结果下方的“详情”可查看证明状态、上述界限和模型说明；主界面只给出简短直白的摘要。"
   },
+  "fire_mode": {
+    "fullauto": "全自动",
+    "burst": "点射",
+    "single": "单发"
+  },
   "gallery": {
     "title": "武器图库",
     "count": "{{count}} 把武器",
     "search_placeholder": "搜索名称、口径或类型...",
-    "by_caliber": "按口径",
-    "by_category": "按类型",
-    "group_by": "分组方式",
     "no_match": "没有匹配的武器",
     "selected_count": "已选 {{count}} / {{max}}",
     "done": "完成",

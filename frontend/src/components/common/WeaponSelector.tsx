@@ -1,11 +1,12 @@
-import { useState, type CSSProperties } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button, Card, Space, Tooltip, Typography, theme } from 'antd'
+import { Button, Card, Space, Typography, theme } from 'antd'
 import { CloseOutlined, PlusOutlined, SwapOutlined } from '@ant-design/icons'
 import type { Gun } from '../../api/client'
 import { WeaponGallery } from './WeaponGallery'
 import { caliberLabel } from './caliberLabels'
 import { FocusTooltip } from './FocusTooltip'
+import { galleryVars } from './galleryEffects'
 import { weaponShortLabel } from './weaponShortLabel'
 
 const { useToken } = theme
@@ -84,120 +85,21 @@ function SelectedRow({ gun, onOpen }: { gun: Gun; onOpen: () => void }) {
   )
 }
 
-/**
- * Square variant used when several weapons are picked at once (Explore). Stacking
- * full-width cards there costs a lot of sidebar height for what is really just a
- * set of picks, so these read as a compact tray; the full name moves to a tooltip.
- */
-function SelectedTile({
-  gun,
-  onOpen,
-  onRemove,
-}: {
-  gun: Gun
-  onOpen: () => void
-  onRemove: () => void
-}) {
-  const { token } = useToken()
-  const [hover, setHover] = useState(false)
+/** One picked weapon in Explore: short enough that a whole caliber fits in a few rows. The full name is in the tooltip. */
+function SelectedChip({ gun, onOpen, onRemove }: { gun: Gun; onOpen: () => void; onRemove: () => void }) {
+  const { t } = useTranslation()
+  const details = [gun.name, caliberLabel(gun.caliber), t(`fire_mode.${gun.fire_mode}`)].filter(Boolean).join(' · ')
   return (
-    <FocusTooltip title={`${gun.name} · ${caliberLabel(gun.caliber)}`}>
-      <div
-        className="wg-tile"
-        onMouseEnter={() => setHover(true)}
-        onMouseLeave={() => setHover(false)}
-        style={{
-          '--wg-tile-ring': token.colorPrimary,
-          position: 'relative',
-          aspectRatio: '1 / 1',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: 4,
-          cursor: 'pointer',
-          border: `1px solid ${hover ? token.colorPrimary : token.colorBorderSecondary}`,
-          borderRadius: token.borderRadius,
-          background: hover ? token.colorPrimaryBg : token.colorFillQuaternary,
-          transition: 'border-color 0.15s, background 0.15s',
-        } as CSSProperties}
-      >
-        <button type="button" className="wg-tile-pick" aria-label={gun.name} onClick={onOpen} />
-        {gun.image && (
-          <img
-            src={gun.image}
-            alt=""
-            style={{
-              width: '100%',
-              flex: '1 1 0',
-              minHeight: 0,
-              objectFit: 'contain',
-              filter: hover ? 'brightness(1.1)' : undefined,
-              transition: 'filter 0.2s',
-              userSelect: 'none',
-              pointerEvents: 'none',
-            }}
-          />
-        )}
-        <span aria-hidden style={{ width: '100%', fontSize: 11, lineHeight: 1.3, textAlign: 'center', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          {weaponShortLabel(gun.name)}
-        </span>
-        <Button
-          size="small"
-          type="text"
-          icon={<CloseOutlined />}
-          aria-label={`${gun.name} ✕`}
-          onClick={onRemove}
-          style={{
-            zIndex: 2,
-            position: 'absolute',
-            top: 0,
-            right: 0,
-            width: 20,
-            height: 20,
-            minWidth: 20,
-            fontSize: 10,
-          }}
-        />
+    <FocusTooltip title={details}>
+      <div className="wg-chip">
+        <button type="button" className="wg-chip-pick" aria-label={gun.name} onClick={onOpen} />
+        {gun.image && <img src={gun.image} alt="" />}
+        <span className="wg-chip-name" aria-hidden>{weaponShortLabel(gun.name)}</span>
+        <button type="button" className="wg-chip-remove" aria-label={`${gun.name} ✕`} onClick={onRemove}>
+          <CloseOutlined />
+        </button>
       </div>
     </FocusTooltip>
-  )
-}
-
-/** Square counterpart to AddSlot, so the tray stays on one grid. */
-function AddTile({ label, onOpen }: { label: string; onOpen: () => void }) {
-  const { token } = useToken()
-  const [hover, setHover] = useState(false)
-  return (
-    <Tooltip title={label}>
-      <div
-        role="button"
-        tabIndex={0}
-        aria-label={label}
-        onClick={onOpen}
-        onKeyDown={e => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault()
-            onOpen()
-          }
-        }}
-        onMouseEnter={() => setHover(true)}
-        onMouseLeave={() => setHover(false)}
-        style={{
-          aspectRatio: '1 / 1',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          cursor: 'pointer',
-          border: `1px dashed ${hover ? token.colorPrimary : token.colorBorder}`,
-          borderRadius: token.borderRadius,
-          color: hover ? token.colorPrimary : token.colorTextTertiary,
-          transition: 'border-color 0.15s, color 0.15s',
-        }}
-      >
-        <PlusOutlined />
-      </div>
-    </Tooltip>
   )
 }
 
@@ -249,6 +151,7 @@ export function WeaponSelector({
   hint,
 }: WeaponSelectorProps) {
   const { t } = useTranslation()
+  const { token } = useToken()
   const [galleryOpen, setGalleryOpen] = useState(false)
 
   const selectedIds = multiple
@@ -289,6 +192,7 @@ export function WeaponSelector({
     }
   }
 
+  const addLabel = selectedGuns.length === 0 ? t('gallery.nothing_selected') : t('gallery.add_weapon')
   const clearAll = () => onGunIdsChange?.([])
   const open = () => setGalleryOpen(true)
 
@@ -313,30 +217,15 @@ export function WeaponSelector({
     >
       <Space orientation="vertical" style={{ width: '100%' }} size={8}>
         {multiple ? (
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(78px, 1fr))',
-              gap: 8,
-            }}
-          >
+          <div className="wg-chips" style={galleryVars(token)}>
             {selectedGuns.map(gun => (
-              <SelectedTile
-                key={gun.id}
-                gun={gun}
-                onOpen={open}
-                onRemove={() => removeId(gun.id)}
-              />
+              <SelectedChip key={gun.id} gun={gun} onOpen={open} onRemove={() => removeId(gun.id)} />
             ))}
             {canAddMore && (
-              <AddTile
-                label={
-                  selectedGuns.length === 0
-                    ? t('gallery.nothing_selected')
-                    : t('gallery.add_weapon')
-                }
-                onOpen={open}
-              />
+              <button type="button" className="wg-chip-add" title={addLabel} aria-label={addLabel} onClick={open}>
+                <PlusOutlined />
+                {selectedGuns.length === 0 && addLabel}
+              </button>
             )}
           </div>
         ) : (

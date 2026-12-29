@@ -227,6 +227,7 @@
     "initializing": "초기화 중...",
     "weapon_category": "무기 카테고리",
     "caliber_type": "구경",
+    "fire_mode": "발사 모드",
     "vert_recoil": "수직 반동",
     "horiz_recoil": "수평 반동",
     "total_cost": "총 비용",
@@ -433,13 +434,15 @@
     "glossary_status_desc": "증명됨: 정밀 탐색이 끝나 가장 좋은 빌드를 찾았거나 빌드가 없음을 확인했습니다. 근사: 빠른 모드 또는 MOA 한도가 있는 탐색이 끝났습니다. 실행 가능: 모든 제약을 충족하는 빌드이며, 더 나은 빌드가 있을 수 있습니다. 미완료: 빌드를 찾지 못했습니다.",
     "details_hint": "결과 아래의 '상세'를 열면 증명 상태, 이 범위들, 모델 설명을 볼 수 있습니다. 메인 화면에는 짧고 쉬운 요약만 표시합니다."
   },
+  "fire_mode": {
+    "fullauto": "자동 사격",
+    "burst": "점사",
+    "single": "단발"
+  },
   "gallery": {
     "title": "무기 갤러리",
     "count": "무기 {{count}}정",
     "search_placeholder": "이름, 구경 또는 종류 검색...",
-    "by_caliber": "구경별",
-    "by_category": "종류별",
-    "group_by": "그룹 기준",
     "no_match": "검색과 일치하는 무기가 없습니다",
     "selected_count": "{{count}} / {{max}} 선택됨",
     "done": "완료",

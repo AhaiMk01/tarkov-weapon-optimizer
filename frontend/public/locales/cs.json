@@ -227,6 +227,7 @@
     "initializing": "Inicializace...",
     "weapon_category": "Kategorie zbraně",
     "caliber_type": "Ráže",
+    "fire_mode": "Režim palby",
     "vert_recoil": "Vert. zpětný ráz",
     "horiz_recoil": "Horiz. zpětný ráz",
     "total_cost": "Celková cena",
@@ -433,13 +434,15 @@
     "glossary_status_desc": "Dokázáno: hledání Přesné skončilo a našlo nejlepší sestavu, nebo potvrdilo, že žádná není. Přibližné: dokončené hledání v režimu Rychlé nebo s limitem MOA. Proveditelné: sestava splňuje všechna vaše omezení a může existovat lepší. Neúplné: nebyla nalezena žádná sestava.",
     "details_hint": "Stav důkazu, tyto meze a poznámky k modelu najdete po otevření Podrobností pod výsledkem; hlavní zobrazení drží krátké a jednoduché shrnutí."
   },
+  "fire_mode": {
+    "fullauto": "Automaticky",
+    "burst": "Dávka",
+    "single": "Jednotlivě"
+  },
   "gallery": {
     "title": "Galerie zbraní",
     "count": "{{count}} zbraní",
     "search_placeholder": "Hledat název, ráži nebo třídu...",
-    "by_caliber": "Podle ráže",
-    "by_category": "Podle třídy",
-    "group_by": "Seskupit podle",
     "no_match": "Hledání neodpovídá žádná zbraň",
     "selected_count": "Vybráno {{count}} / {{max}}",
     "done": "Hotovo",

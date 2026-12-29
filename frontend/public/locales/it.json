@@ -227,6 +227,7 @@
     "initializing": "Inizializzazione...",
     "weapon_category": "Categoria Arma",
     "caliber_type": "Calibro",
+    "fire_mode": "Modalità di fuoco",
     "vert_recoil": "Rinculo Vert.",
     "horiz_recoil": "Rinculo Oriz.",
     "total_cost": "Costo Totale",
@@ -433,13 +434,15 @@
     "glossary_status_desc": "Dimostrato: una ricerca Precisa è terminata e ha trovato la build migliore, o ha confermato che non ce n'è nessuna. Approssimato: una ricerca terminata in modalità Veloce o con un limite di MOA. Ammissibile: la build rispetta tutti i tuoi vincoli e potrebbe esisterne una migliore. Incompleto: non è stata trovata alcuna build.",
     "details_hint": "Apri Dettagli sotto un risultato per vedere lo stato della prova, questi limiti e le note sul modello; la vista principale mostra solo un breve riepilogo semplice."
   },
+  "fire_mode": {
+    "fullauto": "Automatico",
+    "burst": "Raffica",
+    "single": "Colpo singolo"
+  },
   "gallery": {
     "title": "Galleria armi",
     "count": "{{count}} armi",
     "search_placeholder": "Cerca per nome, calibro o classe...",
-    "by_caliber": "Per calibro",
-    "by_category": "Per classe",
-    "group_by": "Raggruppa per",
     "no_match": "Nessuna arma corrisponde alla ricerca",
     "selected_count": "{{count}} / {{max}} selezionate",
     "done": "Fatto",

@@ -227,6 +227,7 @@
     "initializing": "Inicializácia...",
     "weapon_category": "Kategória zbrane",
     "caliber_type": "Kaliber",
+    "fire_mode": "Režim streľby",
     "vert_recoil": "Vert. spätný ráz",
     "horiz_recoil": "Horiz. spätný ráz",
     "total_cost": "Celková cena",
@@ -433,13 +434,15 @@
     "glossary_status_desc": "Dokázané: hľadanie Presné skončilo a našlo najlepšiu zostavu, alebo potvrdilo, že žiadna nie je. Približné: dokončené hľadanie v režime Rýchle alebo s limitom MOA. Uskutočniteľné: zostava spĺňa všetky vaše obmedzenia a môže existovať lepšia. Neúplné: nenašla sa žiadna zostava.",
     "details_hint": "Stav dôkazu, tieto hranice a poznámky k modelu nájdete po otvorení Podrobností pod výsledkom; hlavné zobrazenie drží krátke a jednoduché zhrnutie."
   },
+  "fire_mode": {
+    "fullauto": "Automaticky",
+    "burst": "Dávka",
+    "single": "Jednotlivo"
+  },
   "gallery": {
     "title": "Galéria zbraní",
     "count": "{{count}} zbraní",
     "search_placeholder": "Hľadať názov, kaliber alebo triedu...",
-    "by_caliber": "Podľa kalibru",
-    "by_category": "Podľa triedy",
-    "group_by": "Zoskupiť podľa",
     "no_match": "Hľadaniu nezodpovedá žiadna zbraň",
     "selected_count": "Vybrané {{count}} / {{max}}",
     "done": "Hotovo",
