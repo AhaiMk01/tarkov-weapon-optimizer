@@ -1,7 +1,7 @@
 {
   "app": {
     "title": "Tarkov Fegyver Mod Optimalizáló",
-    "tagline": "BUILD-KALKULÁTOR · EFT"
+    "tagline": "EFT · BUILD-KALKULÁTOR"
   },
   "sidebar": {
     "select_weapon": "Fegyver kiválasztása",

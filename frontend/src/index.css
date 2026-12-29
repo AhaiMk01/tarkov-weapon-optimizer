@@ -476,9 +476,12 @@ html, body {
 .app-brand-line {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 6px;
+  align-items: center;
+  gap: 4px 6px;
+  box-sizing: content-box;
   height: 18px;
+  margin: -2px -4px;
+  padding: 2px 4px;
   overflow: hidden;
 }
 
@@ -494,6 +497,7 @@ html, body {
 .app-brand button {
   padding: 0;
   border: 0;
+  border-radius: 2px;
   background: none;
   color: inherit;
   font: inherit;
@@ -518,20 +522,31 @@ html, body {
 .app-brand .app-version {
   position: relative;
   flex: none;
-  color: var(--ant-color-text-tertiary);
+  padding: 1px 4px 0;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: var(--ant-color-fill-tertiary);
+  color: var(--ant-color-text-secondary);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 10.5px;
+  font-size: 9px;
   font-variant-numeric: tabular-nums;
+  line-height: 10px;
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
 }
 
 .app-brand .app-version:hover {
-  text-decoration: underline;
+  border-color: var(--ant-color-border-secondary);
+  background: var(--ant-color-fill-secondary);
+  color: var(--ant-color-text);
 }
 
 .app-brand button:focus-visible {
-  outline: 2px solid currentColor;
+  outline: 2px solid var(--ant-color-primary);
   outline-offset: -2px;
-  border-radius: 2px;
+}
+
+.app-brand .app-version:focus-visible {
+  outline-offset: 2px;
 }
 
 .app-tagline {
