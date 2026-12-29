@@ -12,6 +12,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "update:tasks": "tsx scripts/update-gunsmith-tasks.ts",
+    "test:fast": "tsx --test \"tests/!(physical|solver)/**/*.test.ts\"",
     "test:reference": "tsx --test \"reference/**/*.test.ts\"",
     "test:unit": "tsx --test \"tests/**/*.test.ts\""
   },
