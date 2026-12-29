@@ -1,6 +1,7 @@
 {
   "app": {
-    "title": "Optimizator de Moduri Arme Tarkov"
+    "title": "Optimizator de Moduri Arme Tarkov",
+    "tagline": "CALCUL DE BUILD-URI · EFT"
   },
   "sidebar": {
     "select_weapon": "Selectează Arma",

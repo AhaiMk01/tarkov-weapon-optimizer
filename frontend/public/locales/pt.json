@@ -1,6 +1,7 @@
 {
   "app": {
-    "title": "Otimizador de Mods de Armas de Tarkov"
+    "title": "Otimizador de Mods de Armas de Tarkov",
+    "tagline": "CÁLCULO DE BUILDS · EFT"
   },
   "sidebar": {
     "select_weapon": "Selecionar Arma",

@@ -1,6 +1,7 @@
 {
   "app": {
-    "title": "塔科夫改枪优化器"
+    "title": "塔科夫改枪优化器",
+    "tagline": "精确配装求解 · EFT"
   },
   "sidebar": {
     "select_weapon": "选择武器",

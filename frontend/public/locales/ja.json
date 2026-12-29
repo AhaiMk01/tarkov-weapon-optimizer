@@ -1,6 +1,7 @@
 {
   "app": {
-    "title": "Tarkov 武器MODオプティマイザー"
+    "title": "Tarkov 武器MODオプティマイザー",
+    "tagline": "高精度ビルド計算 · EFT"
   },
   "sidebar": {
     "select_weapon": "武器を選択",

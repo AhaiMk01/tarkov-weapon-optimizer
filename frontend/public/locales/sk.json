@@ -1,6 +1,7 @@
 {
   "app": {
-    "title": "Optimalizátor modifikácií zbraní Tarkov"
+    "title": "Optimalizátor modifikácií zbraní Tarkov",
+    "tagline": "VÝPOČET ZOSTÁV · EFT"
   },
   "sidebar": {
     "select_weapon": "Vybrať zbraň",

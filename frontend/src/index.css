@@ -334,7 +334,6 @@ html, body {
   }
 }
 
-.app-main-mode-nav .ant-segmented-item-selected,
 .app-game-mode .ant-segmented-item-selected {
   font-weight: 600;
 }
@@ -355,13 +354,108 @@ html, body {
   font-size: 12px;
 }
 
+.ant-layout-header.app-header {
+  box-sizing: border-box;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  column-gap: 14px;
+  --mode-tab-padding: 12px;
+}
+
+.ant-layout-header.app-header[data-stacked='true'] {
+  flex-wrap: wrap;
+}
+
 .app-brand {
   position: relative;
   display: grid;
-  grid-template-columns: 30px minmax(0, 1fr);
+  grid-template-columns: 28px minmax(0, 1fr);
   column-gap: 8px;
+  align-content: center;
   align-items: center;
   min-width: 0;
+  min-height: 48px;
+}
+
+.app-header[data-stacked='true'] .app-brand {
+  flex: 1 1 0;
+}
+
+.app-brand-divider {
+  flex: none;
+  width: 1px;
+  height: 22px;
+  margin-inline-end: calc(-1 * var(--mode-tab-padding));
+  background: var(--ant-color-border-secondary);
+}
+
+.mode-tabs {
+  display: flex;
+  flex: none;
+  align-self: stretch;
+}
+
+.mode-tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 var(--mode-tab-padding);
+  border: 0;
+  background: none;
+  color: var(--ant-color-text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition: color 0.15s;
+}
+
+.mode-tab .anticon {
+  font-size: 14px;
+}
+
+.mode-tab:hover,
+.mode-tab[aria-selected='true'] {
+  color: var(--ant-color-text);
+}
+
+.mode-tab[aria-selected='true'] {
+  font-weight: 600;
+}
+
+.mode-tab[aria-selected='true'] .anticon {
+  color: var(--ant-color-primary);
+}
+
+.mode-tab[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  inset: auto var(--mode-tab-padding) 0;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--ant-color-primary);
+}
+
+.mode-tab:focus-visible {
+  outline: 2px solid var(--ant-color-primary);
+  outline-offset: -4px;
+  border-radius: 6px;
+}
+
+.app-header[data-stacked='true'] .mode-tabs {
+  flex: 1 0 calc(100% + 32px);
+  height: 40px;
+  margin-inline: -16px;
+}
+
+.app-header[data-stacked='true'] .mode-tab {
+  flex: 1 1 0;
+  padding-inline: 4px;
 }
 
 .app-brand > img {
@@ -373,7 +467,7 @@ html, body {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  column-gap: 8px;
+  column-gap: 6px;
   height: 18px;
   overflow: hidden;
 }
@@ -381,10 +475,10 @@ html, body {
 .app-brand h1 {
   min-width: 0;
   margin: 0;
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 600;
   line-height: 18px;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
 }
 
 .app-brand button {
@@ -414,7 +508,7 @@ html, body {
 .app-brand .app-version {
   position: relative;
   flex: none;
-  color: var(--app-brand-muted);
+  color: var(--ant-color-text-tertiary);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 10.5px;
   font-variant-numeric: tabular-nums;
@@ -431,11 +525,11 @@ html, body {
 }
 
 .app-tagline {
-  color: var(--app-brand-muted);
+  color: var(--ant-color-text-tertiary);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 10px;
   line-height: 14px;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   white-space: nowrap;
 }
 
@@ -519,7 +613,8 @@ html, body {
   }
 }
 
-/* Reserves the bold width, so selecting a preset does not move the columns. */
+/* Reserves the bold width, so a selection does not move its neighbours. */
+.mode-tab-label::after,
 .weight-preset-label::after {
   content: attr(data-label);
   display: block;

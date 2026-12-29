@@ -4,7 +4,7 @@ import { Fragment, lazy, Suspense, useState, useEffect, useLayoutEffect, useMemo
 import { flushSync } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { ConfigProvider, Layout, Select, Segmented, Spin, message, App as AntApp, theme, Typography, Space, Grid, Dropdown, Button, Tooltip } from 'antd'
-import { ThunderboltOutlined, BarChartOutlined, DisconnectOutlined, ToolOutlined, MoonOutlined, MenuOutlined, BlockOutlined, SunOutlined, ReadOutlined, GithubOutlined, CloudOutlined, HistoryOutlined, ReloadOutlined, BulbOutlined, GlobalOutlined } from '@ant-design/icons'
+import { ThunderboltOutlined, BarChartOutlined, DisconnectOutlined, ToolOutlined, MoonOutlined, MenuOutlined, BlockOutlined, SunOutlined, ReadOutlined, GithubOutlined, CloudOutlined, HistoryOutlined, ReloadOutlined, BulbOutlined } from '@ant-design/icons'
 import { getInfo, optimize, explore, getWeaponMods, getGunsmithTasks, computeMOAFloor, diagnose, clearDataCache } from './api/client'
 import type { Gun, OptimizeResponse, ModInfo, ModCompatibility, ModCategoryOption, GunsmithTask, GameMode, PrecisionRequest } from './api/client'
 import { exploreRequestOf, floorRequestKey, floorRequestOf, gunsmithRequestOf, optimizeRequestOf } from './api/requestDomain'
@@ -17,6 +17,8 @@ import { authorityOf, qualifierKey } from './components/common/resultView'
 import { ALLOW_REPEATED_PARTS_STORAGE_KEY, readAllowRepeatedParts, readTimeLimitSec, TIME_LIMIT_STORAGE_KEY } from './components/common/advancedDefaults'
 import { moaSliderRange } from './components/common/floorView'
 import { WeaponGallery } from './components/common/WeaponGallery'
+import { GlobeIcon } from './components/common/GlobeIcon'
+import { ModeTabs } from './components/common/ModeTabs'
 import { EmptyState } from './components/common/EmptyState'
 import type { RunAction } from './components/common/RunButton'
 import { keepKnownPicks } from './components/common/weaponPick'
@@ -49,6 +51,7 @@ const GITHUB_PROFILE_URL = 'https://github.com/AhaiMk01'
 /** Game item / mod API and site credit. */
 const TARKOV_DEV_URL = 'https://tarkov.dev'
 const { useToken } = theme
+const MODE_PANEL_ID = 'mode-panel'
 
 const viewLoader = createViewLoader({ storage: sessionStorage, reload: () => window.location.reload() })
 const ChangelogModal = lazy(() => viewLoader.load('changelog', () => import('./components/common/ChangelogModal')).then(m => ({ default: m.ChangelogModal })))
@@ -880,7 +883,8 @@ function AppContent({
   const tabItems = [
     {
       key: 'optimize',
-      label: <span style={{ userSelect: 'none' }}><ThunderboltOutlined /> {t('tabs.optimize')}</span>,
+      icon: <ThunderboltOutlined />,
+      label: t('tabs.optimize'),
       children: (
         <ResponsiveLayout
           revealRight={optimizeRun.phase === 'running'}
@@ -951,7 +955,8 @@ function AppContent({
     },
     {
       key: 'explore',
-      label: <span style={{ userSelect: 'none' }}><BarChartOutlined /> {t('tabs.explore')}</span>,
+      icon: <BarChartOutlined />,
+      label: t('tabs.explore'),
       children: (
         <ResponsiveLayout
           revealRight={exploreRun.phase === 'running'}
@@ -1002,7 +1007,8 @@ function AppContent({
     },
     {
       key: 'gunsmith',
-      label: <span style={{ userSelect: 'none' }}><ToolOutlined /> {t('tabs.gunsmith')}</span>,
+      icon: <ToolOutlined />,
+      label: t('tabs.gunsmith'),
       children: (
         <ResponsiveLayout
           revealRight={gunsmithRun.phase === 'running'}
@@ -1045,20 +1051,8 @@ function AppContent({
     },
   ]
 
-  const mainModeNavOptions = [
-    {
-      value: 'optimize',
-      label: <span style={{ userSelect: 'none', whiteSpace: 'nowrap' }}><ThunderboltOutlined /> {t('tabs.optimize')}</span>,
-    },
-    {
-      value: 'explore',
-      label: <span style={{ userSelect: 'none', whiteSpace: 'nowrap' }}><BarChartOutlined /> {t('tabs.explore')}</span>,
-    },
-    {
-      value: 'gunsmith',
-      label: <span style={{ userSelect: 'none', whiteSpace: 'nowrap' }}><ToolOutlined /> {t('tabs.gunsmith')}</span>,
-    },
-  ]
+  const openTabItem = tabItems.find(i => i.key === activeTab)
+  const modeTabs = <ModeTabs label={t('ui.main_mode')} tabs={tabItems} value={activeTab} onChange={openTab} panelId={MODE_PANEL_ID} />
 
   const gameModeControl = (
     <ConfigProvider theme={{ components: { Segmented: { controlHeight: 30, itemSelectedBg: token.colorBgElevated, itemSelectedColor: token.colorText } } }}>
@@ -1122,22 +1116,24 @@ function AppContent({
         </div>
       ) : (
       <Layout style={{ display: 'flex', flexDirection: 'column', height: '100dvh', overflow: 'hidden' }}>
-        <Header style={{ boxSizing: 'border-box', flexShrink: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 8, minHeight: 52, padding: '8px 16px', height: 'auto', lineHeight: 'normal', background: token.colorBgContainer, borderBottom: `1px solid ${token.colorBorderSecondary}` }}>
-          <div style={{ display: 'flex', flexWrap: isMobile || !stacked ? 'nowrap' : 'wrap', alignItems: 'center', gap: isMobile ? 8 : '8px 16px', width: '100%' }}>
-            <div className="app-brand" style={{ '--app-brand-muted': token.colorTextTertiary, flex: stacked ? undefined : '0 1 calc(var(--rail-width) - 16px)' } as CSSProperties}>
-              <img src={import.meta.env.BASE_URL + 'favicon.svg'} alt="" width={30} height={30} draggable={false} />
-              <div className="app-brand-line">
-                <h1>
-                  <button type="button" title={t('gallery.nothing_selected')} onClick={openWeaponPicker}>{t('app.title')}</button>
-                </h1>
-                <button type="button" className="app-version" aria-label={`${t('ui.changelog_title')} v${__APP_VERSION__}`} onClick={() => setChangelogOpen(true)}>v{__APP_VERSION__}</button>
-              </div>
-              <span className="app-tagline" lang="en">LOADOUT SOLVER · EFT</span>
+        <Header
+          className="app-header"
+          data-stacked={stacked}
+          style={{ height: stacked ? 'auto' : 52, padding: '0 16px', lineHeight: 'normal', background: token.colorBgContainer, boxShadow: `inset 0 -1px ${token.colorBorderSecondary}` }}
+        >
+          <div className="app-brand">
+            <img src={import.meta.env.BASE_URL + 'favicon.svg'} alt="" width={28} height={28} draggable={false} />
+            <div className="app-brand-line">
+              <h1>
+                <button type="button" title={t('gallery.nothing_selected')} onClick={openWeaponPicker}>{t('app.title')}</button>
+              </h1>
+              <button type="button" className="app-version" aria-label={`${t('ui.changelog_title')} v${__APP_VERSION__}`} onClick={() => setChangelogOpen(true)}>v{__APP_VERSION__}</button>
             </div>
-            {!isMobile && (
-              <Segmented className="app-main-mode-nav" style={{ flexShrink: 0 }} aria-label={t('ui.main_mode')} value={activeTab} onChange={openTab} options={mainModeNavOptions} />
-            )}
-            <div style={{ marginLeft: 'auto', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 4 }}>
+            <span className="app-tagline">{t('app.tagline')}</span>
+          </div>
+          {!stacked && <span aria-hidden className="app-brand-divider" />}
+          {!stacked && modeTabs}
+          <div style={{ marginLeft: 'auto', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 4 }}>
             {isMobile ? (
               <Dropdown
                 trigger={['click']}
@@ -1165,7 +1161,7 @@ function AppContent({
                 <Tooltip title={t('ui.refresh_data_tooltip')}>
                   <Button type="text" className="app-tool" icon={<ReloadOutlined spin={refreshing} />} onClick={handleForceRefresh} loading={refreshing} aria-label={t('ui.refresh_data')} />
                 </Tooltip>
-                <span aria-hidden style={{ width: 1, height: 18, margin: '0 4px', background: token.colorBorderSecondary }} />
+                <span aria-hidden style={{ width: 1, height: 16, margin: '0 4px', background: token.colorBorderSecondary }} />
                 {/* Tooltip must sit OUTSIDE Dropdown: Dropdown clones its single
                     child to inject the trigger handler, and a Tooltip in between
                     swallows the click so the menu never opens. */}
@@ -1197,24 +1193,21 @@ function AppContent({
                       onClick: ({ key }) => i18n.changeLanguage(key),
                     }}
                   >
-                    <Button type="text" className="app-tool" icon={<GlobalOutlined />} aria-label={activeLanguage.name}>
+                    <Button type="text" className="app-tool" icon={<GlobeIcon />} aria-label={activeLanguage.name}>
                       <span className="app-language-code">{activeLanguage.code.toUpperCase()}</span>
                     </Button>
                   </Dropdown>
                 </Tooltip>
               </>
             )}
-            </div>
           </div>
-          {isMobile && (
-            <Segmented block size="small" className="app-main-mode-nav" aria-label={t('ui.main_mode')} value={activeTab} onChange={openTab} options={mainModeNavOptions} />
-          )}
+          {stacked && modeTabs}
         </Header>
         <Content
           ref={contentRef}
           style={{ flex: 1, minHeight: 0, overflowX: 'hidden', overflowY: stacked ? 'auto' : 'hidden', background: token.colorBgLayout, display: 'flex', flexDirection: 'column' }}
         >
-          <div style={{ height: stacked && !choosingWeapon ? 'auto' : '100%', display: 'flex', flexDirection: 'column', flex: stacked && !choosingWeapon ? '1 0 auto' : '1 1 0', minHeight: stacked && !choosingWeapon ? undefined : 0 }}>
+          <div id={MODE_PANEL_ID} role="tabpanel" aria-label={openTabItem?.label} style={{ height: stacked && !choosingWeapon ? 'auto' : '100%', display: 'flex', flexDirection: 'column', flex: stacked && !choosingWeapon ? '1 0 auto' : '1 1 0', minHeight: stacked && !choosingWeapon ? undefined : 0 }}>
             {!dataReady ? (
               <EmptyState
                 icon={<DisconnectOutlined />}
@@ -1225,7 +1218,7 @@ function AppContent({
             ) : choosingWeapon ? (
               <WeaponGallery embedded guns={guns} selectedIds={selectedGunId ? [selectedGunId] : []} onPick={handleGunChange} />
             ) : (
-              <Fragment key={activeTab}>{tabItems.find(i => i.key === activeTab)?.children}</Fragment>
+              <Fragment key={activeTab}>{openTabItem?.children}</Fragment>
             )}
           </div>
           {stacked && footer}
