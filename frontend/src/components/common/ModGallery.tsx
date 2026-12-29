@@ -1,10 +1,14 @@
 import { useDeferredValue, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Button, Empty, Grid, Input, Modal, Select, Space, TreeSelect, Typography, theme } from 'antd'
 import { ChevronIcon, ErrorIcon, SearchIcon } from '../icons'
 import type { ModInfo } from '../../api/client'
+import { toggleCollapsed } from './manifestTree'
 import { ModCard } from './ModCard'
 import { categorizeMods, categoryLabel, isWithinCategory, type ModCategoryNode } from './modCategories'
+import { ALL_OPEN, collapsedKeys, modSections, sectionKeys, underFilter, withCollapsed } from './modSections'
+import { ModSectionList } from './ModSectionList'
 import { searchMatcher } from './searchMatch'
 import { shortNameOverlayStyle } from './shortNameOverlay'
 import { galleryVars } from './galleryEffects'
@@ -126,11 +130,10 @@ export function ModGallery({
   const activeCategory = categoryFilter != null && categories.pathOf.has(categoryFilter) ? categoryFilter : null
   const activeZoom = zoomFilter != null && zoomOptions.some(o => o.value === zoomFilter) ? zoomFilter : null
 
-  const groups = useMemo(() => {
+  const sections = useMemo(() => {
     const matches = searchMatcher(deferredSearch)
-    const categoryKeyOf = (m: ModInfo) => categories.keyOf.get(m.id) ?? ''
     const matched = mods.filter(m => {
-      if (activeCategory && !isWithinCategory(categoryKeyOf(m), activeCategory)) return false
+      if (activeCategory && !isWithinCategory(categories.keyOf.get(m.id) ?? '', activeCategory)) return false
       if (activeZoom) {
         const lo = m.zoom_min
         const hi = m.zoom_max
@@ -150,29 +153,28 @@ export function ModGallery({
       return matches(m.name, m.short_name)
     })
 
-    const byGroup = new Map<string, ModInfo[]>()
-    for (const m of matched) {
-      const g = categoryKeyOf(m)
-      const list = byGroup.get(g)
-      if (list) list.push(m)
-      else byGroup.set(g, [m])
-    }
-
-    // Every category keeps its own header, however small. Folding the small ones
-    // into "Other" buried real slots -- a weapon with only two barrels still has
-    // a Barrels category -- and contradicted the card meta, which named the true
-    // category anyway. Size-descending order already sinks them to the bottom.
-    const kept = [...byGroup.entries()].map(([key, list]) => ({ key, mods: list }))
-    kept.sort((a, b) => b.mods.length - a.mods.length || a.key.localeCompare(b.key))
-    for (const g of kept) g.mods.sort((a, b) => a.name.localeCompare(b.name))
-    return kept
+    matched.sort((a, b) => a.name.localeCompare(b.name))
+    return modSections(categories, matched)
   }, [mods, categories, deferredSearch, activeCategory, activeZoom])
 
-  const total = groups.reduce((n, g) => n + g.mods.length, 0)
+  const total = sections.reduce((n, section) => n + section.count, 0)
+
+  const filters = [deferredSearch.trim(), activeCategory, activeZoom]
+  const filter = filters.some(Boolean) ? JSON.stringify(filters) : ''
+  const [storedCollapse, setCollapse] = useState(ALL_OPEN)
+  const collapse = underFilter(storedCollapse, filter)
+  if (collapse !== storedCollapse) setCollapse(collapse)
+  const collapsed = collapsedKeys(collapse)
+
+  const toggleKeepingHeaderInPlace = (key: string, header: HTMLElement) => {
+    const { top } = header.getBoundingClientRect()
+    flushSync(() => setCollapse(withCollapsed(collapse, toggleCollapsed(collapsed, key))))
+    scrollEl?.scrollBy({ top: header.getBoundingClientRect().top - top })
+  }
 
   useEffect(() => {
     scrollEl?.scrollTo({ top: 0 })
-  }, [scrollEl, deferredSearch, activeCategory, activeZoom])
+  }, [scrollEl, filter])
 
   const vars = galleryVars(token)
   const banLabel = t('gallery.mod_ban')
@@ -272,6 +274,10 @@ export function ModGallery({
           <Typography.Text type="secondary" style={{ fontSize: 12 }}>
             {t('gallery.mods_hint')}
           </Typography.Text>
+          <span className="tree-all">
+            <Button size="small" type="link" disabled={total === 0} onClick={() => setCollapse(withCollapsed(collapse, new Set()))}>{t('ui.expand_all')}</Button>
+            <Button size="small" type="link" disabled={total === 0} onClick={() => setCollapse(withCollapsed(collapse, new Set(sectionKeys(sections))))}>{t('ui.collapse_all')}</Button>
+          </span>
         </div>
 
         <div className="wg-scroll" ref={setScrollEl} style={{ flex: 1, minHeight: 0 }}>
@@ -293,38 +299,33 @@ export function ModGallery({
               )}
             </Empty>
           ) : (
-            groups.map(group => {
-              const path = withoutRoot(categories.pathOf.get(group.key) ?? [])
-              return (
-                <div className="wg-grid" key={group.key}>
-                  <div className="wg-group-header">
-                    {path.length > 1 && <span className="mod-group-parents">{categoryLabel(path.slice(0, -1))}{' > '}</span>}
-                    {path.at(-1)}
-                    <span className="wg-group-count">{group.mods.length}</span>
-                  </div>
-                  {group.mods.map(mod => {
-                    const state = includedSet.has(mod.id) ? 'included' : excludedSet.has(mod.id) ? 'banned' : 'none'
-                    return (
-                      <ModCard
-                        key={mod.id}
-                        id={mod.id}
-                        name={mod.name}
-                        shortName={mod.short_name}
-                        shortNameStyle={shortNameStyle}
-                        icon={mod.icon}
-                        iconSize={phone ? 54 : 64}
-                        meta={zoomLabel(mod)}
-                        state={state}
-                        cannotRequireReason={blockedIds.has(mod.id) ? blockedTitle : undefined}
-                        banLabel={state === 'banned' ? unbanLabel : banLabel}
-                        onPick={onToggleInclude}
-                        onBan={onToggleExclude}
-                      />
-                    )
-                  })}
-                </div>
-              )
-            })
+            <ModSectionList
+              sections={sections}
+              collapsed={collapsed}
+              includedIds={includedSet}
+              excludedIds={excludedSet}
+              onToggle={toggleKeepingHeaderInPlace}
+              renderCard={mod => {
+                const state = includedSet.has(mod.id) ? 'included' : excludedSet.has(mod.id) ? 'banned' : 'none'
+                return (
+                  <ModCard
+                    key={mod.id}
+                    id={mod.id}
+                    name={mod.name}
+                    shortName={mod.short_name}
+                    shortNameStyle={shortNameStyle}
+                    icon={mod.icon}
+                    iconSize={phone ? 54 : 64}
+                    meta={zoomLabel(mod)}
+                    state={state}
+                    cannotRequireReason={blockedIds.has(mod.id) ? blockedTitle : undefined}
+                    banLabel={state === 'banned' ? unbanLabel : banLabel}
+                    onPick={onToggleInclude}
+                    onBan={onToggleExclude}
+                  />
+                )
+              }}
+            />
           )}
         </div>
       </div>

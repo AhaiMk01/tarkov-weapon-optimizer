@@ -1,5 +1,11 @@
 .wg-root.wg-parts {
-  --wg-card-min: 138px;
+  --wg-card-min: 134px;
+  --mod-top-row: 36px;
+  --mod-row: 30px;
+  --mod-chevron: 11px;
+  --mod-top-pad: 10px;
+  --mod-pad: 8px;
+  --mod-guide-gap: 6px;
   gap: 8px;
 }
 
@@ -11,18 +17,142 @@
   gap: 6px;
 }
 
-.wg-parts .wg-grid + .wg-grid {
-  margin-top: 10px;
+.wg-parts .wg-scroll {
+  --wg-room-right: 4px;
+  scroll-padding-top: calc(var(--mod-top-row) + 2 * var(--mod-row));
 }
 
-.wg-parts .wg-group-header {
-  padding-block: 3px;
+.wg-parts .tree-all {
+  display: flex;
+  margin-left: auto;
+}
+
+.mod-section {
+  --mod-header-pad: var(--mod-pad);
+}
+
+.mod-section[data-depth='0'] {
+  --mod-header-pad: var(--mod-top-pad);
+}
+
+.mod-section > .wg-grid {
+  padding-block: 4px 10px;
+}
+
+.mod-subsections {
+  margin-left: calc(var(--mod-header-pad) + (var(--mod-chevron) - 1px) / 2);
+  padding: 2px 0 6px var(--mod-guide-gap);
+  border-left: 1px solid var(--ant-color-border-secondary);
+}
+
+.mod-section-header {
+  position: sticky;
+  top: calc(var(--mod-top-row) + (var(--mod-depth) - 1) * var(--mod-row));
+  z-index: calc(8 - var(--mod-depth));
+  box-sizing: border-box;
+  height: var(--mod-row);
+  margin-right: calc(-1 * var(--wg-room-right));
+  padding: 1px var(--wg-room-right) 1px 0;
+  background: var(--wg-scroll-bg);
+}
+
+[data-depth='0'] > .mod-section-header {
+  top: 0;
+  height: var(--mod-top-row);
+  margin-left: calc(-1 * var(--wg-room-left));
+  padding: 2px var(--wg-room-right) 2px var(--wg-room-left);
+}
+
+.mod-section-header > button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  padding: 0 8px 0 var(--mod-header-pad);
+  border: 0;
+  border-radius: 5px;
+  font: inherit;
   font-size: 12px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--ant-color-text-secondary);
+  text-align: left;
+  background: none;
+  cursor: pointer;
+  user-select: none;
+  transition: color 0.12s, background-color 0.12s;
 }
 
-.mod-group-parents {
-  font-weight: 400;
-  color: var(--wg-muted);
+[data-depth='0'] > .mod-section-header > button {
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ant-color-text);
+  background-color: var(--ant-color-fill-quaternary);
+}
+
+[data-depth='1'] > .mod-section-header > button {
+  font-size: 12.5px;
+  color: var(--ant-color-text);
+}
+
+.mod-section-header > button:hover {
+  color: var(--ant-color-text);
+  background-color: var(--ant-color-fill-quaternary);
+}
+
+[data-depth='0'] > .mod-section-header > button:hover {
+  background-color: var(--ant-color-fill-tertiary);
+}
+
+.mod-section-header > button:focus-visible {
+  outline: 2px solid var(--wg-accent);
+  outline-offset: -2px;
+}
+
+.mod-section-header > button > .anticon {
+  font-size: var(--mod-chevron);
+  color: var(--ant-color-text-tertiary);
+}
+
+.mod-section-header > button > .anticon svg {
+  transition: transform 0.12s;
+}
+
+.mod-section-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mod-section-count {
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ant-color-text-tertiary);
+}
+
+.mod-section-picks {
+  display: flex;
+  gap: 4px;
+}
+
+.mod-section-picks > .ant-tag {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin: 0;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 14px;
+}
+
+.mod-section-picks > .ant-tag > .anticon + span {
+  margin: 0;
 }
 
 .mod-tree-count {
@@ -164,7 +294,11 @@
 /* Three columns on a phone from 360px, and no tooltip there to read the rest of a name. */
 @media (max-width: 575px) {
   .wg-root.wg-parts {
-    --wg-card-min: 98px;
+    --wg-card-min: 90px;
+    --mod-row: 32px;
+    --mod-top-pad: 6px;
+    --mod-pad: 4px;
+    --mod-guide-gap: 3px;
   }
 
   .wg-parts .wg-filter-long {
@@ -191,5 +325,12 @@
 
   .mod-card-mark {
     right: 1px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mod-section-header > button,
+  .mod-section-header > button > .anticon svg {
+    transition: none;
   }
 }
