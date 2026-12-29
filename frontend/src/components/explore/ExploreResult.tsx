@@ -461,7 +461,7 @@ export function ExploreResult({
                               justifyContent: 'center',
                               overflow: 'hidden',
                               background: token.colorFillQuaternary,
-                              borderRadius: 4,
+                              borderRadius: 2,
                             }}
                           >
                             {item.icon ? (

@@ -15,10 +15,10 @@ import { mergeComponents, presetSupply } from './presetSupply';
 import { legalOffers, resolveMarket } from './physical/acquisition';
 import type { PhysicalBuild, PhysicalBuildStats } from './physical/validate';
 
-const imageOf = (data: Record<string, unknown>): { icon?: string; large?: string } => ({
-  icon: (data.image512pxLink ?? data.imageLink ?? data.image8xLink ?? data.iconLink ?? data.iconLinkFallback) as string | undefined,
-  large: (data.image512pxLink ?? data.imageLink ?? data.image8xLink) as string | undefined,
-});
+const imageOf = (data: Record<string, unknown>): { icon?: string; large?: string } => {
+  const large = (data.image512pxLink ?? data.imageLink ?? data.image8xLink) as string | undefined;
+  return { icon: (data.iconLink ?? data.iconLinkFallback ?? large ?? data.baseImageLink) as string | undefined, large };
+};
 
 export function itemDetails(params: SolveParams, build: PhysicalBuild, stats: PhysicalBuildStats): ItemDetail[] {
   const equip = params.equipErgoModifier ?? 0;
