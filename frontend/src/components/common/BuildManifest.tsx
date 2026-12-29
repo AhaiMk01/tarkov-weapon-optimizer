@@ -2,14 +2,14 @@ import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ConfigProvider, Table, Space, Segmented, Button, Typography, Tooltip, Grid, theme } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
-import { BanIcon, CollapseAllIcon, CopyIcon, ExpandAllIcon, LockIcon, UnlockIcon } from '../icons'
+import { BanIcon, CopyIcon, LockIcon, UnlockIcon } from '../icons'
 import { ItemRow, ItemNameCell, TraderIcon } from '../ItemRow'
 import { PartPrice, Stat } from './Stat'
 import { EftforgeButton } from './EftforgeButton'
 import { partitionManifest } from './manifest'
-import { buildManifestTree, collectExpandableKeys } from './manifestTree'
+import { buildManifestTree } from './manifestTree'
 import { MANIFEST_VIEWS, type ManifestView } from './manifestView'
-import { ManifestTree } from './ManifestTreeView'
+import { ManifestTreeView } from './ManifestTreeView'
 import { PanelLabel } from './PanelLabel'
 import { RichTip } from './RichTip'
 import type { OptimizeResponse, ItemDetail } from '../../api/client'
@@ -71,26 +71,8 @@ export function BuildManifest({
   const collapsedIds = collapseState.forResult === result ? collapseState.ids : EMPTY_SET
 
   const listedItems = useMemo(() => partitionManifest(result).listed, [result])
-  const treeNodes = useMemo(() => (isTreeView ? buildManifestTree(result) : []), [isTreeView, result])
-  const expandableKeys = useMemo(() => (isTreeView ? collectExpandableKeys(treeNodes) : []), [isTreeView, treeNodes])
-  const allCollapsed = expandableKeys.length > 0 && expandableKeys.every(key => collapsedIds.has(key))
-
-  const toggleCollapse = useCallback((instanceId: string) => {
-    setCollapseState(prev => {
-      const base = prev.forResult === result ? prev.ids : EMPTY_SET
-      const next = new Set(base)
-      if (next.has(instanceId)) next.delete(instanceId)
-      else next.add(instanceId)
-      return { forResult: result, ids: next }
-    })
-  }, [result])
-
-  const handleToggleExpandAll = useCallback(() => {
-    setCollapseState({
-      forResult: result,
-      ids: allCollapsed ? EMPTY_SET : new Set(expandableKeys),
-    })
-  }, [result, allCollapsed, expandableKeys])
+  const tree = useMemo(() => (isTreeView ? buildManifestTree(result) : null), [isTreeView, result])
+  const setCollapsedIds = useCallback((ids: ReadonlySet<string>) => setCollapseState({ forResult: result, ids }), [result])
 
   const width = isMobile ? MOBILE_WIDTH : DESKTOP_WIDTH
   const columns = useMemo<ColumnsType<ItemDetail>>(() => [
@@ -204,17 +186,6 @@ export function BuildManifest({
         <Space wrap size="small">
           <EftforgeButton weaponId={weaponId} placements={result.slot_pairs} />
           {onCopy && <Button size="small" icon={<CopyIcon />} onClick={onCopy}>{t('ui.copy_btn')}</Button>}
-          {expandableKeys.length > 0 && (
-            <Tooltip title={allCollapsed ? t('ui.expand_all') : t('ui.collapse_all')}>
-              <Button
-                size="small"
-                type="text"
-                icon={allCollapsed ? <ExpandAllIcon /> : <CollapseAllIcon />}
-                onClick={handleToggleExpandAll}
-                aria-label={allCollapsed ? t('ui.expand_all') : t('ui.collapse_all')}
-              />
-            </Tooltip>
-          )}
           <Segmented<ManifestView>
             size="small"
             aria-label={t('ui.build_manifest')}
@@ -241,12 +212,12 @@ export function BuildManifest({
         />
       )
     }
-    if (isTreeView) {
+    if (tree) {
       return (
-        <ManifestTree
-          nodes={treeNodes}
+        <ManifestTreeView
+          tree={tree}
           collapsedIds={collapsedIds}
-          onToggleCollapse={toggleCollapse}
+          onCollapsedChange={setCollapsedIds}
           lockedIds={lockedIds}
           excludedIds={excludedIds}
           onToggleLock={onToggleLock}
@@ -270,7 +241,7 @@ export function BuildManifest({
     )
   }
 
-  const isEmpty = isTreeView ? treeNodes.length === 0 : listedItems.length === 0
+  const isEmpty = !tree && listedItems.length === 0
 
   return (
     <>

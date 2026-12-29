@@ -1,223 +1,188 @@
-import { Button, Grid, Tooltip, theme } from 'antd'
-import { ChevronIcon } from '../icons'
 import { useTranslation } from 'react-i18next'
-import { ItemRow } from '../ItemRow'
-import type { ManifestTreeNode } from './manifestTree'
+import { Button, Tag, Tooltip, Typography } from 'antd'
+import type { ItemDetail, PresetDetail } from '../../api/client'
+import { BanIcon, ChevronIcon, LockIcon, NutIcon, UnlockIcon } from '../icons'
+import { ItemStats, ItemTooltip, TraderIcon } from '../ItemRow'
+import { CopyName } from './CopyName'
+import { PartIcon } from './PartIcon'
+import { PartPrice, Stat } from './Stat'
+import { PresetTooltipContent } from './UsingPresetCard'
+import { collectExpandableKeys, toggleCollapsed, type ManifestTreeNode, type ManifestTreeRoot } from './manifestTree'
+import { useCopyText } from './useCopyText'
 
-interface ManifestTreeProps {
-  nodes: readonly ManifestTreeNode[]
-  collapsedIds: ReadonlySet<string>
-  onToggleCollapse: (instanceId: string) => void
+const { Text } = Typography
+
+interface RuleProps {
   lockedIds?: string[]
   excludedIds?: string[]
   onToggleLock?: (id: string) => void
   onToggleExclude?: (id: string) => void
 }
 
-const TOGGLE_W = 24
-const TRUNK_CENTER = TOGGLE_W / 2
-const ROW_GAP = 6
-
-interface BranchListProps extends ManifestTreeProps {
-  depth: number
+interface CollapseProps {
+  collapsedIds: ReadonlySet<string>
+  onCollapsedChange: (ids: ReadonlySet<string>) => void
 }
 
-function BranchList({
-  nodes,
-  depth,
-  collapsedIds,
-  onToggleCollapse,
-  lockedIds,
-  excludedIds,
-  onToggleLock,
-  onToggleExclude,
-}: BranchListProps) {
+type TreeProps = RuleProps & CollapseProps
+
+function BranchToggle({ id, name, collapsedIds, onCollapsedChange }: CollapseProps & { id: string; name: string }) {
   const { t } = useTranslation()
-  const { token } = theme.useToken()
-  const screens = Grid.useBreakpoint()
-  const isMobile = !screens.sm
-
-  const indent = isMobile ? 20 : 28
-  const lineX = TRUNK_CENTER - indent
-  const branchW = indent - TRUNK_CENTER - 2
-  const anyBranchHere = nodes.some(n => n.children.length > 0)
-
+  const open = !collapsedIds.has(id)
+  const label = t(open ? 'ui.collapse_branch' : 'ui.expand_branch')
   return (
-    <div
-      style={{ display: 'flex', flexDirection: 'column', gap: depth === 0 ? ROW_GAP : 0 }}
-    >
-      {nodes.map((node, index) => {
-        const hasChildren = node.children.length > 0
-        const isCollapsed = hasChildren && collapsedIds.has(node.instanceId)
-        const isExpanded = hasChildren && !isCollapsed
-        const isLast = index === nodes.length - 1
-        const showConnector = depth > 0
+    <Tooltip title={label} placement="topLeft">
+      <Button
+        className="tree-toggle"
+        size="small"
+        type="text"
+        icon={<ChevronIcon rotate={open ? 0 : -90} />}
+        onClick={() => onCollapsedChange(toggleCollapsed(collapsedIds, id))}
+        aria-expanded={open}
+        aria-label={`${label}: ${name}`}
+      />
+    </Tooltip>
+  )
+}
 
-        return (
-          <div
-            key={node.instanceId}
-            style={{
-              position: 'relative',
-              paddingTop: showConnector ? ROW_GAP : 0,
-            }}
-          >
-            {/* Full-height vertical trunk connecting non-last siblings across any expanded subtree */}
-            {showConnector && !isLast && (
-              <span
-                aria-hidden="true"
-                style={{
-                  position: 'absolute',
-                  left: lineX,
-                  top: 0,
-                  bottom: 0,
-                  width: 1,
-                  background: token.colorBorder,
-                  pointerEvents: 'none',
-                }}
-              />
-            )}
-
-            {/* This node's own row (connector ticks target the vertical midpoint of this card, not its subtree) */}
-            <div style={{ position: 'relative', display: 'flex', alignItems: 'stretch' }}>
-              {showConnector && !isLast && (
-                <span
-                  aria-hidden="true"
-                  style={{
-                    position: 'absolute',
-                    left: lineX,
-                    top: '50%',
-                    width: branchW,
-                    height: 1,
-                    background: token.colorBorder,
-                    pointerEvents: 'none',
-                  }}
-                />
-              )}
-
-              {showConnector && isLast && (
-                <span
-                  aria-hidden="true"
-                  style={{
-                    position: 'absolute',
-                    left: lineX,
-                    top: -ROW_GAP,
-                    width: branchW,
-                    height: `calc(50% + ${ROW_GAP}px)`,
-                    borderLeft: `1px solid ${token.colorBorder}`,
-                    borderBottom: `1px solid ${token.colorBorder}`,
-                    borderBottomLeftRadius: 6,
-                    boxSizing: 'border-box',
-                    pointerEvents: 'none',
-                  }}
-                />
-              )}
-
-              {/* Vertical stub connecting an expanded parent's chevron down into its children */}
-              {isExpanded && (
-                <span
-                  aria-hidden="true"
-                  style={{
-                    position: 'absolute',
-                    left: TRUNK_CENTER,
-                    top: 'calc(50% + 12px)',
-                    bottom: 0,
-                    width: 1,
-                    background: token.colorBorder,
-                    pointerEvents: 'none',
-                  }}
-                />
-              )}
-
-              {anyBranchHere && (
-                <div
-                  style={{
-                    width: TOGGLE_W,
-                    flexShrink: 0,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 2,
-                    marginRight: 4,
-                  }}
-                >
-                  {hasChildren && (
-                    <>
-                      <Tooltip title={isCollapsed ? t('ui.expand_branch') : t('ui.collapse_branch')}>
-                        <Button
-                          size="small"
-                          type="text"
-                          icon={<ChevronIcon rotate={isCollapsed ? -90 : 0} />}
-                          onClick={() => onToggleCollapse(node.instanceId)}
-                          aria-expanded={isExpanded}
-                          aria-label={`${isCollapsed ? t('ui.expand_branch') : t('ui.collapse_branch')}: ${node.item.name}`}
-                          style={{
-                            width: 22,
-                            height: 22,
-                            minWidth: 22,
-                            padding: 0,
-                            color: token.colorTextSecondary,
-                          }}
-                        />
-                      </Tooltip>
-                      {isCollapsed && (
-                        <button
-                          type="button"
-                          onClick={() => onToggleCollapse(node.instanceId)}
-                          title={t('ui.expand_branch')}
-                          style={{
-                            border: `1px solid ${token.colorBorderSecondary}`,
-                            background: token.colorFillAlter,
-                            color: token.colorTextSecondary,
-                            borderRadius: 8,
-                            fontSize: 10,
-                            lineHeight: '14px',
-                            padding: '0 4px',
-                            cursor: 'pointer',
-                            fontVariantNumeric: 'tabular-nums',
-                          }}
-                        >
-                          +{node.descendantCount}
-                        </button>
-                      )}
-                    </>
-                  )}
-                </div>
-              )}
-
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <ItemRow
-                  item={node.item}
-                  fromPreset={node.fromPreset}
-                  lockedIds={lockedIds}
-                  excludedIds={excludedIds}
-                  onToggleLock={onToggleLock}
-                  onToggleExclude={onToggleExclude}
-                />
-              </div>
-            </div>
-
-            {isExpanded && (
-              <div style={{ paddingLeft: indent }}>
-                <BranchList
-                  nodes={node.children}
-                  depth={depth + 1}
-                  collapsedIds={collapsedIds}
-                  onToggleCollapse={onToggleCollapse}
-                  lockedIds={lockedIds}
-                  excludedIds={excludedIds}
-                  onToggleLock={onToggleLock}
-                  onToggleExclude={onToggleExclude}
-                />
-              </div>
-            )}
-          </div>
-        )
-      })}
+function RuleButtons({ item, lockedIds, excludedIds, onToggleLock, onToggleExclude }: RuleProps & { item: ItemDetail }) {
+  const { t } = useTranslation()
+  if (!onToggleLock && !onToggleExclude) return null
+  const locked = lockedIds?.includes(item.id) ?? false
+  const banned = excludedIds?.includes(item.id) ?? false
+  const lockLabel = t(locked ? 'ui.lock_action_tooltip_remove' : 'ui.lock_action_tooltip_add')
+  const banLabel = t(banned ? 'ui.ban_action_tooltip_remove' : 'ui.ban_action_tooltip_add')
+  return (
+    <div className="tree-rules">
+      {onToggleLock && (
+        <Tooltip title={lockLabel} placement="topRight">
+          <Button
+            size="small"
+            type={locked ? 'primary' : 'text'}
+            icon={locked ? <LockIcon /> : <UnlockIcon />}
+            onClick={() => onToggleLock(item.id)}
+            aria-label={`${lockLabel}: ${item.name}`}
+            aria-pressed={locked}
+          />
+        </Tooltip>
+      )}
+      {onToggleExclude && (
+        <Tooltip title={banLabel} placement="topRight">
+          <Button
+            size="small"
+            type={banned ? 'primary' : 'text'}
+            danger={banned}
+            icon={<BanIcon />}
+            onClick={() => onToggleExclude(item.id)}
+            aria-label={`${banLabel}: ${item.name}`}
+            aria-pressed={banned}
+          />
+        </Tooltip>
+      )}
     </div>
   )
 }
 
-export function ManifestTree(props: ManifestTreeProps) {
-  return <BranchList {...props} depth={0} />
+function PartRow({ node, collapsedIds, onCollapsedChange, ...rules }: TreeProps & { node: ManifestTreeNode }) {
+  const { t } = useTranslation()
+  const copy = useCopyText()
+  const { item, instanceId, fromPreset, descendantCount } = node
+  const isBranch = descendantCount > 0
+  const path = item.handbook_categories
+  return (
+    <div className="tree-row" data-branch={isBranch} data-open={isBranch && !collapsedIds.has(instanceId)}>
+      {isBranch && <BranchToggle id={instanceId} name={item.name} collapsedIds={collapsedIds} onCollapsedChange={onCollapsedChange} />}
+      <ItemTooltip item={item}>
+        <PartIcon src={item.icon} alt={item.name} size={isBranch ? 40 : 36} fallback={<NutIcon />} />
+      </ItemTooltip>
+      <div className="tree-main">
+        <div className="tree-name">
+          <CopyName name={item.name} copy={copy} />
+          {isBranch && <span className="tree-count" title={t('gallery.mods_count', { count: descendantCount })}>{descendantCount}</span>}
+          {fromPreset && <Tag title={t('ui.acq_preset_tooltip')}>{t('ui.acq_preset')}</Tag>}
+        </div>
+        <div className="tree-meta">
+          <Text type="secondary" title={path?.length ? path.toReversed().join(' > ') : item.category}>
+            {path?.[0] ?? item.category?.split(/->|>|\//).pop()?.trim()}
+          </Text>
+          <ItemStats item={item} style={{ display: 'contents' }} />
+          {item.weight ? <Stat kind="weight" value={item.weight} /> : null}
+        </div>
+      </div>
+      <div className="tree-offer">
+        {fromPreset ? <Stat kind="price" value={0} /> : (
+          <>
+            <PartPrice item={item} />
+            <TraderIcon source={item.source} traderLevel={item.trader_level} size={20} barterRequirements={item.barter_requirements} />
+          </>
+        )}
+      </div>
+      <RuleButtons item={item} {...rules} />
+    </div>
+  )
+}
+
+function baseLabel(base: PresetDetail): string {
+  if (base.acquisition.source === 'owned') return 'ui.acq_owned'
+  return base.id === base.receiver_id ? 'ui.naked_receiver' : 'ui.base_preset_used'
+}
+
+function WeaponRow({ tree, collapsedIds, onCollapsedChange }: CollapseProps & { tree: ManifestTreeRoot }) {
+  const { t } = useTranslation()
+  const copy = useCopyText()
+  const { base, children, descendantCount, instanceId } = tree
+  const name = base?.name ?? t('ui.naked_receiver')
+  const branchIds = collectExpandableKeys(children)
+  const isBranch = descendantCount > 0
+  return (
+    <div className="tree-row tree-weapon" data-open={isBranch && !collapsedIds.has(instanceId)}>
+      {isBranch && <BranchToggle id={instanceId} name={name} collapsedIds={collapsedIds} onCollapsedChange={onCollapsedChange} />}
+      {base?.icon && (
+        <Tooltip title={<PresetTooltipContent preset={base} />}>
+          <img className="tree-weapon-image media-stage" src={base.icon} alt="" />
+        </Tooltip>
+      )}
+      <div className="tree-main">
+        <div className="tree-name"><CopyName name={name} copy={copy} /></div>
+        <div className="tree-meta">
+          {base && <Tag>{t(baseLabel(base))}</Tag>}
+          <span className="tree-count">{t('gallery.mods_count', { count: descendantCount })}</span>
+          {branchIds.length > 0 && (
+            <span className="tree-all">
+              <Button size="small" type="link" onClick={() => onCollapsedChange(new Set())}>{t('ui.expand_all')}</Button>
+              <Button size="small" type="link" onClick={() => onCollapsedChange(new Set(branchIds))}>{t('ui.collapse_all')}</Button>
+            </span>
+          )}
+        </div>
+      </div>
+      {base?.acquisition.source === 'offer' && (
+        <div className="tree-offer">
+          <Stat kind="price" value={base.price} />
+          <TraderIcon source={base.source} traderLevel={base.trader_level} size={20} barterRequirements={base.barter_requirements} />
+        </div>
+      )}
+    </div>
+  )
+}
+
+function PartList({ nodes, ...props }: TreeProps & { nodes: readonly ManifestTreeNode[] }) {
+  return (
+    <ul className="tree-parts" data-deep={nodes[0].depth > 4}>
+      {nodes.map(node => (
+        <li key={node.instanceId} className="tree-node">
+          <PartRow node={node} {...props} />
+          {node.children.length > 0 && !props.collapsedIds.has(node.instanceId) && <PartList nodes={node.children} {...props} />}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+export function ManifestTreeView({ tree, ...props }: TreeProps & { tree: ManifestTreeRoot }) {
+  return (
+    <div className="manifest-tree tree-node">
+      <WeaponRow tree={tree} collapsedIds={props.collapsedIds} onCollapsedChange={props.onCollapsedChange} />
+      {tree.children.length > 0 && !props.collapsedIds.has(tree.instanceId) && <PartList nodes={tree.children} {...props} />}
+    </div>
+  )
 }

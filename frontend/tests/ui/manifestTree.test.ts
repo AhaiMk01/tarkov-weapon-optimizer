@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { ItemDetail } from '../../src/api/client';
-import { buildManifestTree, collectExpandableKeys } from '../../src/components/common/manifestTree';
+import { buildManifestTree, collectExpandableKeys, toggleCollapsed } from '../../src/components/common/manifestTree';
 import { buildCompatibilityMap } from '../../src/solver/compatibilityMap';
 import { solve } from '../../src/solver/solver';
 import type { ItemLookup, SolveParams } from '../../src/solver/types';
@@ -33,33 +33,36 @@ test('builds a multi-level assembly tree from a real solve and keeps preset pare
   const response = await solve(paramsOf(lookup, { priceWeight: 0.01 }));
   assert.equal(response.status, 'optimal', response.reason ?? `status is ${String(response.status)}`);
 
-  const tree = buildManifestTree(response);
+  const root = buildManifestTree(response);
+  assert.equal(root.base?.id, 'pre', 'the preset the build starts from is the root');
+  assert.equal(root.descendantCount, 4, 'the root counts every installed part');
+  const tree = root.children;
   assert.equal(tree.length, 2, 'upper and grip are direct children of the weapon receiver');
 
   const upper = tree.find(n => n.item.id === 'upper');
   const grip = tree.find(n => n.item.id === 'grip');
-  assert.ok(upper, 'upper node present at root');
-  assert.ok(grip, 'grip node present at root');
-  assert.equal(upper.depth, 0);
+  assert.ok(upper, 'upper is mounted on the weapon');
+  assert.ok(grip, 'grip is mounted on the weapon');
+  assert.equal(upper.depth, 1);
   assert.equal(upper.fromPreset, true, 'preset-supplied parent stays in the tree with fromPreset flag');
   assert.equal(upper.descendantCount, 2, 'barrel + muzzle under upper');
   assert.equal(upper.children.length, 1);
 
   const barrel = upper.children[0];
   assert.equal(barrel.item.id, 'barrel');
-  assert.equal(barrel.depth, 1);
+  assert.equal(barrel.depth, 2);
   assert.equal(barrel.fromPreset, false);
   assert.equal(barrel.descendantCount, 1);
   assert.equal(barrel.children.length, 1);
 
   const muzzle = barrel.children[0];
   assert.equal(muzzle.item.id, 'muzzle');
-  assert.equal(muzzle.depth, 2);
+  assert.equal(muzzle.depth, 3);
   assert.equal(muzzle.fromPreset, false);
   assert.equal(muzzle.descendantCount, 0);
   assert.equal(muzzle.children.length, 0);
 
-  assert.equal(grip.depth, 0);
+  assert.equal(grip.depth, 1);
   assert.equal(grip.fromPreset, false);
   assert.equal(grip.children.length, 0);
   assert.equal(grip.descendantCount, 0);
@@ -79,7 +82,7 @@ test('keeps repeated templates as separate branches keyed by instanceId', async 
   const response = await solve(paramsOf(lookup));
   assert.equal(response.status, 'optimal', response.reason ?? `status is ${String(response.status)}`);
 
-  const tree = buildManifestTree(response);
+  const tree = buildManifestTree(response).children;
   assert.equal(tree.length, 1);
   const hg = tree[0];
   assert.equal(hg.children.length, 2, 'two separate rail instances');
@@ -110,7 +113,7 @@ test('orders multi-part branches before standalone leaves at every level while k
   const response = await solve(paramsOf(lookup));
   assert.equal(response.status, 'optimal', response.reason ?? `status is ${String(response.status)}`);
 
-  const tree = buildManifestTree(response);
+  const tree = buildManifestTree(response).children;
   // Root order: upper (3 descendants) -> tube (1 descendant) -> grip (0) -> mag (0)
   assert.deepEqual(tree.map(n => n.item.id), ['upper', 'tube', 'grip', 'mag']);
   // Inside upper: barrel (1 descendant) comes before standalone sight (0)
@@ -127,11 +130,11 @@ test('falls back cleanly without losing items when slot_pairs is empty or cyclic
     recoil_modifier: 0,
   });
 
-  // Empty slot_pairs: every item appears as a root leaf
+  // Empty slot_pairs: every item appears as a leaf on the weapon
   const flatTree = buildManifestTree({
     selected_items: [mkItem('a'), mkItem('b')],
     slot_pairs: [],
-  });
+  }).children;
   assert.deepEqual(flatTree.map(n => n.instanceId), ['inst_a', 'inst_b']);
   assert.deepEqual(collectExpandableKeys(flatTree), []);
 
@@ -142,7 +145,7 @@ test('falls back cleanly without losing items when slot_pairs is empty or cyclic
       { parentInstanceId: 'inst_b', slotId: 's1', childInstanceId: 'inst_a', itemId: 'a' },
       { parentInstanceId: 'inst_a', slotId: 's2', childInstanceId: 'inst_b', itemId: 'b' },
     ],
-  });
+  }).children;
   const visitedIds: string[] = [];
   const collect = (nodes: typeof cyclicTree) => {
     for (const n of nodes) {
@@ -161,8 +164,22 @@ test('orders branches before leaves below a part that has only one child', () =>
   const tree = buildManifestTree({
     selected_items: ['handguard', 'mount', 'light', 'rail', 'grip'].map(mkItem),
     slot_pairs: [pair('receiver', 'handguard'), pair('inst_handguard', 'mount'), pair('inst_mount', 'light'), pair('inst_mount', 'rail'), pair('inst_rail', 'grip')],
-  });
+  }).children;
   const mount = tree[0].children[0];
   assert.equal(mount.item.id, 'mount');
   assert.deepEqual(mount.children.map(n => n.item.id), ['rail', 'light']);
+});
+
+test('a build with no parts is still the weapon, with nothing under it', () => {
+  const root = buildManifestTree({ selected_items: [], slot_pairs: [] });
+  assert.deepEqual(root.children, []);
+  assert.equal(root.descendantCount, 0);
+});
+
+test('toggling a branch twice puts it back, and the other branches stay as they were', () => {
+  const start: ReadonlySet<string> = new Set(['rail']);
+  const closed = toggleCollapsed(start, 'handguard');
+  assert.deepEqual([...closed].sort(), ['handguard', 'rail']);
+  assert.deepEqual([...toggleCollapsed(closed, 'handguard')], ['rail']);
+  assert.deepEqual([...start], ['rail']);
 });
