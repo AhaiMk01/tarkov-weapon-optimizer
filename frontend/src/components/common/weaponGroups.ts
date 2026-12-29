@@ -1,5 +1,5 @@
 import type { Gun } from '../../api/client'
-import { FIRE_MODES, type FireMode } from '../../solver/fireMode'
+import { FIRE_MODES, fireModeGroupOf, matchesFireMode, type FireMode, type FireModeGroup } from '../../solver/fireMode'
 import { caliberLabel, caliberRank } from './caliberLabels'
 import { searchMatcher } from './searchMatch'
 
@@ -14,7 +14,7 @@ export const NO_FILTERS: WeaponFilters = { search: '', caliber: null, fireMode: 
 
 export interface WeaponGroup {
   caliber: string
-  fireMode: FireMode
+  fireMode: FireModeGroup
   guns: Gun[]
 }
 
@@ -23,9 +23,9 @@ export function groupWeapons(guns: readonly Gun[], filters: WeaponFilters): Weap
   const groups = new Map<string, WeaponGroup>()
   for (const gun of guns) {
     const caliber = caliberLabel(gun.caliber)
-    const fireMode = gun.fire_mode
+    const fireMode = fireModeGroupOf(gun.fire_modes)
     if (filters.caliber && caliber !== filters.caliber) continue
-    if (filters.fireMode && fireMode !== filters.fireMode) continue
+    if (filters.fireMode && !matchesFireMode(gun.fire_modes, filters.fireMode)) continue
     if (filters.category && gun.category !== filters.category) continue
     if (!matches(gun.name, gun.caliber, caliber, gun.category)) continue
     const key = `${caliber}:${fireMode}`

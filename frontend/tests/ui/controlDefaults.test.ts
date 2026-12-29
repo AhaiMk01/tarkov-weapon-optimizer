@@ -55,12 +55,12 @@ test('the magazine labels never crowd: of 30 and 32 only one is written, and the
   assert.deepEqual([...labelledCapacities(m4, 32)].sort((a, b) => a - b), [10, 20, 32, 50, 60, 100]);
 });
 
-test('Market & Trader Access: the levels and the flea market, then what was changed', () => {
+test('Market & Trader Access: the flea market, the traders that are off and what was changed, but no loyalty levels', () => {
   const market = { fleaAvailable: true, barterAvailable: false, playerLevel: 60, traderLevels: DEFAULT_TRADER_LEVELS };
-  assert.deepEqual(marketSummary(market, t), ['LL 4', 'Flea on']);
+  assert.deepEqual(marketSummary(market, t), ['Flea on']);
   assert.deepEqual(
     marketSummary({ fleaAvailable: false, barterAvailable: true, playerLevel: 15, traderLevels: { ...DEFAULT_TRADER_LEVELS, prapor: 2, ref: 0 } }, t),
-    ['LL 2–4', 'Traders off: 1', 'Flea off', 'Barter on', 'Player Level: 15'],
+    ['Traders off: 1', 'Flea off', 'Barter on', 'Player Level: 15'],
   );
   assert.deepEqual(marketSummary({ ...market, traderLevels: withAllTradersAt(DEFAULT_TRADER_LEVELS, 0) }, t), ['Traders off: 6', 'Flea on']);
 });
