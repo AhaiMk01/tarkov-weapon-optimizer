@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, Typography, theme } from 'antd'
-import { CloseOutlined, SettingOutlined } from '@ant-design/icons'
+import { CloseIcon, NutIcon } from '../icons'
 import type { ExplorePoint } from '../../api/client'
 import { PartIcon } from '../common/PartIcon'
 import { ApproximateTag } from '../common/ResultStatus'
@@ -15,7 +15,7 @@ function PartRow({ icon, name, note, price }: { icon?: string; name: string; not
   return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, fontSize: 11, padding: '2px 0' }}>
       <span style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }} title={name}>
-        <PartIcon src={icon} size={22} fallback={<SettingOutlined style={{ fontSize: 11, color: token.colorTextQuaternary }} />} />
+        <PartIcon src={icon} size={22} fallback={<NutIcon style={{ fontSize: 11, color: token.colorTextQuaternary }} />} />
         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</span>
         {note !== undefined && <Text type="secondary" style={{ flexShrink: 0, fontSize: 11 }}>({note})</Text>}
       </span>
@@ -62,7 +62,7 @@ export function PinnedPoint({ point, floating, onClose, onViewBuild, onOpenInOpt
             <ApproximateTag result={point} style={{ fontSize: 11 }} />
           </div>
         </div>
-        <Button size="small" type="text" icon={<CloseOutlined />} aria-label={t('ui.close')} onClick={onClose} />
+        <Button size="small" type="text" icon={<CloseIcon />} aria-label={t('ui.close')} onClick={onClose} />
       </div>
 
       <div style={{ overflowY: 'auto', padding: '0 8px', flex: '1 1 auto', minHeight: 0 }}>

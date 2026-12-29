@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, Drawer, Grid, Table, Typography, theme } from 'antd'
-import { BarChartOutlined, CheckCircleOutlined, CloseOutlined, ThunderboltOutlined } from '@ant-design/icons'
+import { ChevronIcon, CloseIcon, ExploreIcon, OptimizeIcon, SuccessIcon, SwapIcon } from '../icons'
 import { EmptyState } from '../common/EmptyState'
 import { BuildSummary } from '../common/BuildSummary'
 import { BuildView } from '../common/BuildView'
@@ -213,6 +213,9 @@ export function ExploreResult({
       })
     : null
 
+  const sortIndicator = ({ sortOrder }: { sortOrder?: 'ascend' | 'descend' | null }) => sortOrder
+    ? <ChevronIcon rotate={sortOrder === 'ascend' ? 180 : 0} style={{ marginInlineStart: 4, color: token.colorPrimary }} />
+    : <SwapIcon rotate={90} style={{ marginInlineStart: 4, color: token.colorTextQuaternary }} />
   /** Shared by the per-weapon expansion and the single-weapon table. The old
    *  "N attachments" count column is now the View build action -- the build was
    *  the one thing the table held and never showed. */
@@ -274,7 +277,7 @@ export function ExploreResult({
   if (!showsExploreResults(run)) {
     return (
       <EmptyState
-        icon={<BarChartOutlined />}
+        icon={<ExploreIcon />}
         description={weaponProgress ?? t('explore.ready_description')}
       />
     )
@@ -285,7 +288,7 @@ export function ExploreResult({
   const detailBuild = inspected && buildOf(inspected)
   const detailStats = detailBuild?.final_stats
   const openButton = inspected && (
-    <Button type="primary" icon={<ThunderboltOutlined />} onClick={() => openInOptimize(inspected)}>{t('explore.open_in_optimize')}</Button>
+    <Button type="primary" icon={<OptimizeIcon />} onClick={() => openInOptimize(inspected)}>{t('explore.open_in_optimize')}</Button>
   )
   const recoveryActions = hasNoBuildsUnderLimits(run) ? recoveryActionsOf(sharedRequest, axisLimit, t) : []
 
@@ -411,6 +414,16 @@ export function ExploreResult({
                   )}
                 </div>
               ),
+              expandIcon: ({ expanded, expandable, onExpand, record }) => expandable && (
+                <Button
+                  type="text"
+                  size="small"
+                  icon={<ChevronIcon rotate={expanded ? 0 : -90} />}
+                  aria-expanded={expanded}
+                  aria-label={`${t(expanded ? 'ui.collapse_branch' : 'ui.expand_branch')}: ${record.name}`}
+                  onClick={event => onExpand(record, event)}
+                />
+              ),
               rowExpandable: row => row.run.response !== null || row.run.error !== undefined,
             }}
             columns={[
@@ -429,7 +442,7 @@ export function ExploreResult({
                 dataIndex: 'run',
                 render: (run: ExploreWeaponRun) => {
                   const line = runLineOf(run)
-                  if (line === null) return <CheckCircleOutlined style={{ color: token.colorSuccess }} />
+                  if (line === null) return <><SuccessIcon style={{ color: token.colorSuccess }} /><span className="visually-hidden">{t('toast.explore_success')}</span></>
                   if (run.phase === 'running') return <StatusTag tone="info">{t(line.key, line.params)}</StatusTag>
                   return <Text type="secondary">{t(line.key, line.params)}</Text>
                 },
@@ -444,6 +457,7 @@ export function ExploreResult({
                 title: tedAxis ? t('explore.best_ted') : t('explore.best_ergo'),
                 dataIndex: 'bestErgo',
                 align: 'right',
+                sortIcon: sortIndicator,
                 sorter: (a: WeaponRow, b: WeaponRow) => (a.bestErgo ?? -Infinity) - (b.bestErgo ?? -Infinity),
                 render: (v: number | null) => (v === null ? <Text type="secondary">—</Text> : <Stat kind={tedAxis ? 'ted' : 'ergo'} value={v} />),
               },
@@ -451,6 +465,7 @@ export function ExploreResult({
                 title: t('explore.lowest_recoil'),
                 dataIndex: 'lowestRecoil',
                 align: 'right',
+                sortIcon: sortIndicator,
                 sorter: (a: WeaponRow, b: WeaponRow) => (a.lowestRecoil ?? Infinity) - (b.lowestRecoil ?? Infinity),
                 render: (v: number | null) => (v === null ? <Text type="secondary">—</Text> : <Stat kind="recoil" value={v} />),
               },
@@ -458,6 +473,7 @@ export function ExploreResult({
                 title: t('explore.cheapest'),
                 dataIndex: 'cheapest',
                 align: 'right',
+                sortIcon: sortIndicator,
                 sorter: (a: WeaponRow, b: WeaponRow) => (a.cheapest ?? Infinity) - (b.cheapest ?? Infinity),
                 render: (v: number | null) => (v === null ? <Text type="secondary">—</Text> : <Stat kind="price" value={v} />),
               },
@@ -497,7 +513,7 @@ export function ExploreResult({
           return inspection ? (
             <section className="explore-list" aria-label={inspectedName}>
               <div className="band band-raised" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Button type="text" autoFocus icon={<CloseOutlined />} aria-label={t('ui.close')} onClick={() => setDetailPoint(null)} />
+                <Button type="text" autoFocus icon={<CloseIcon />} aria-label={t('ui.close')} onClick={() => setDetailPoint(null)} />
                 <Text strong ellipsis style={{ flex: 1 }}>{inspectedName}</Text>
                 {openButton}
               </div>

@@ -291,7 +291,6 @@
     "unlisted_label": "Не указан",
     "not_on_market_label": "Нет на рынке",
     "not_purchasable_tooltip": "Ни торговцы, ни барахолка не продают эту деталь, поэтому она может быть только из базового пресета или из ваших запасов.",
-    "barter_badge_short": "B",
     "barter_badge_long": "Обмен",
     "lock_action_tooltip_add": "Закрепить (включить в след. сборку)",
     "lock_action_tooltip_remove": "Открепить (убрать из обязательных)",

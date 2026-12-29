@@ -49,4 +49,12 @@ export default defineConfig([
       ],
     },
   },
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        patterns: [{ group: ['@ant-design/icons', '@ant-design/icons/**'], message: 'Use src/components/icons/, or draw the missing icon there: antd icons have another stroke width.' }],
+      }],
+    },
+  },
 ])

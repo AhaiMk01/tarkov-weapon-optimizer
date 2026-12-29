@@ -1,8 +1,9 @@
 import { cloneElement, useId, useState } from 'react'
-import type { CSSProperties, ReactElement, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, Typography, theme } from 'antd'
-import { CheckCircleFilled, CloseCircleFilled, DownOutlined, ExclamationCircleFilled, InfoCircleFilled } from '@ant-design/icons'
+import { ChevronIcon } from '../icons'
+import { TONE_ICON, type StatusIcon } from '../icons/toneIcon'
 import { RunButton, type RunAction } from './RunButton'
 import type { Tone } from './resultView'
 import type { Fact } from './statusFacts'
@@ -17,15 +18,6 @@ const readDetailsOpen = (): boolean => {
 }
 const writeDetailsOpen = (open: boolean): void => {
   try { window.sessionStorage.setItem(DETAILS_STORAGE_KEY, open ? '1' : '0') } catch { /* storage unavailable */ }
-}
-
-export type StatusIcon = ReactElement<{ style?: CSSProperties }>
-
-const TONE_ICON: Record<Tone, StatusIcon> = {
-  success: <CheckCircleFilled />,
-  info: <InfoCircleFilled />,
-  warning: <ExclamationCircleFilled />,
-  error: <CloseCircleFilled />,
 }
 
 interface StatusCardProps {
@@ -62,7 +54,7 @@ export function StatusCard({ tone, icon, headline, facts = [], action, details }
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginInlineStart: 'auto' }}>
           {details && (
-            <Button type="text" size="small" iconPlacement="end" icon={<DownOutlined rotate={open ? 180 : 0} />} aria-expanded={open} aria-controls={drawerId} style={{ color: token.colorTextSecondary }} onClick={toggle}>
+            <Button type="text" size="small" iconPlacement="end" icon={<ChevronIcon rotate={open ? 180 : 0} />} aria-expanded={open} aria-controls={drawerId} style={{ color: token.colorTextSecondary }} onClick={toggle}>
               {t('results.details')}
             </Button>
           )}

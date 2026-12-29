@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, Tooltip } from 'antd'
-import { ExportOutlined } from '@ant-design/icons'
+import { ExternalLinkIcon } from '../icons'
 import type { Placement } from '../../api/client'
 import { eftforgeRefusalKey, eftforgeUrl, projectToEftforgeV1 } from './eftforgeExport'
 
@@ -23,7 +23,7 @@ export function EftforgeButton({ weaponId, placements, size = 'small' }: Eftforg
   if (!weaponId || !placements || placements.length === 0) return null
   if (projection.ok) {
     return (
-      <Button size={size} icon={<ExportOutlined />} onClick={() => window.open(eftforgeUrl(projection.payload), '_blank', 'noopener')}>
+      <Button size={size} icon={<ExternalLinkIcon />} onClick={() => window.open(eftforgeUrl(projection.payload), '_blank', 'noopener')}>
         EFTForge
       </Button>
     )
@@ -31,8 +31,8 @@ export function EftforgeButton({ weaponId, placements, size = 'small' }: Eftforg
   return (
     <Tooltip title={t(eftforgeRefusalKey(projection.refusal))}>
       {/* A disabled button swallows hover, so the tooltip sits on a wrapper. */}
-      <span style={{ display: 'inline-block', cursor: 'not-allowed' }}>
-        <Button size={size} icon={<ExportOutlined />} disabled style={{ pointerEvents: 'none' }}>
+      <span style={{ display: 'inline-flex', cursor: 'not-allowed' }}>
+        <Button size={size} icon={<ExternalLinkIcon />} disabled style={{ pointerEvents: 'none' }}>
           EFTForge
         </Button>
       </span>

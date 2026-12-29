@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { HistoryOutlined, ThunderboltOutlined } from '@ant-design/icons'
+import { HistoryIcon, OptimizeIcon } from '../icons'
 import { Tag } from 'antd'
 import { EmptyState } from '../common/EmptyState'
 import { BuildSummary } from '../common/BuildSummary'
@@ -43,7 +43,7 @@ export function OptimizeResult({ run, stale, lastBuild, diagnosis, traderLevels,
     return (
       <>
         {failure && failure.kind !== 'cancelled' && <FailureCard failure={failure} />}
-        <EmptyState icon={<ThunderboltOutlined />} description={t('optimize.ready_description')} />
+        <EmptyState icon={<OptimizeIcon />} description={t('optimize.ready_description')} />
       </>
     )
   }
@@ -63,7 +63,7 @@ export function OptimizeResult({ run, stale, lastBuild, diagnosis, traderLevels,
         <section className="canvas-fill" aria-label={isPrevious ? t('results.previous_build') : undefined}>
           {isPrevious && (
             <div className="band band-raised">
-              <Tag icon={<HistoryOutlined />} style={{ margin: 0, whiteSpace: 'normal' }}>{t('results.previous_build')}</Tag>
+              <Tag icon={<HistoryIcon />} style={{ margin: 0, whiteSpace: 'normal' }}>{t('results.previous_build')}</Tag>
             </div>
           )}
           <div className="canvas-fill" style={{ opacity: isPrevious ? 0.55 : 1 }}>

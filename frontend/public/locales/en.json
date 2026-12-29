@@ -302,7 +302,6 @@
     "unlisted_label": "Unlisted",
     "not_on_market_label": "Not on market",
     "not_purchasable_tooltip": "No trader or flea offer exists for this part, so it can only come from the base preset or from your own stock.",
-    "barter_badge_short": "B",
     "barter_badge_long": "Barter",
     "lock_action_tooltip_add": "Lock (require in next build)",
     "lock_action_tooltip_remove": "Unlock (remove from required)",

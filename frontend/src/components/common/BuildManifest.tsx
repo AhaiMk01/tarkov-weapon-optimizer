@@ -1,15 +1,8 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Table, Space, Segmented, Button, Typography, Tooltip, Grid, theme } from 'antd'
+import { ConfigProvider, Table, Space, Segmented, Button, Typography, Tooltip, Grid, theme } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
-import {
-  CopyOutlined,
-  LockOutlined,
-  UnlockOutlined,
-  StopOutlined,
-  PlusSquareOutlined,
-  MinusSquareOutlined,
-} from '@ant-design/icons'
+import { BanIcon, CollapseAllIcon, CopyIcon, ExpandAllIcon, LockIcon, UnlockIcon } from '../icons'
 import { ItemRow, ItemNameCell, TraderIcon } from '../ItemRow'
 import { PartPrice, Stat } from './Stat'
 import { EftforgeButton } from './EftforgeButton'
@@ -23,6 +16,9 @@ import { isShownTedDelta } from '../../solver/trueErgo'
 
 const { Text } = Typography
 const EMPTY_SET: ReadonlySet<string> = new Set()
+
+const TOOLBAR_CONTROL = { controlHeightSM: 28, borderRadiusSM: 6 }
+const toolbarTheme = { components: { Button: { ...TOOLBAR_CONTROL, defaultShadow: 'none' }, Segmented: { ...TOOLBAR_CONTROL, borderRadiusXS: 4 } } }
 
 const MOBILE_WIDTH = { item: 148, price: 92, trader: 116 }
 const DESKTOP_WIDTH = { item: undefined, price: 110, trader: 140 }
@@ -113,7 +109,7 @@ export function BuildManifest({
                   <Button
                     size="small"
                     type="text"
-                    icon={locked ? <LockOutlined style={{ color: token.colorPrimary }} /> : <UnlockOutlined style={{ opacity: 0.3 }} />}
+                    icon={locked ? <LockIcon style={{ color: token.colorPrimary }} /> : <UnlockIcon style={{ opacity: 0.3 }} />}
                     onClick={() => onToggleLock(record.id)}
                     title={t('ui.lock_tooltip')}
                     aria-label={`${t(locked ? 'ui.lock_action_tooltip_remove' : 'ui.lock_action_tooltip_add')}: ${record.name}`}
@@ -125,7 +121,7 @@ export function BuildManifest({
                     size="small"
                     type="text"
                     danger={banned}
-                    icon={<StopOutlined style={banned ? undefined : { opacity: 0.3 }} />}
+                    icon={<BanIcon style={banned ? undefined : { opacity: 0.3 }} />}
                     onClick={() => onToggleExclude(record.id)}
                     title={t('ui.exclude_tooltip')}
                     aria-label={`${t(banned ? 'ui.ban_action_tooltip_remove' : 'ui.ban_action_tooltip_add')}: ${record.name}`}
@@ -203,28 +199,31 @@ export function BuildManifest({
   const toolbar = (
     <div className="band band-raised" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
       <PanelLabel title={t('ui.build_manifest')} />
-      <Space wrap size="small">
-        <EftforgeButton weaponId={weaponId} placements={result.slot_pairs} />
-        {onCopy && <Button size="small" icon={<CopyOutlined />} onClick={onCopy}>{t('ui.copy_btn')}</Button>}
-        {expandableKeys.length > 0 && (
-          <Tooltip title={allCollapsed ? t('ui.expand_all') : t('ui.collapse_all')}>
-            <Button
-              size="small"
-              type="text"
-              icon={allCollapsed ? <PlusSquareOutlined /> : <MinusSquareOutlined />}
-              onClick={handleToggleExpandAll}
-              aria-label={allCollapsed ? t('ui.expand_all') : t('ui.collapse_all')}
-            />
-          </Tooltip>
-        )}
-        <Segmented<ManifestView>
-          size="small"
-          aria-label={t('ui.build_manifest')}
-          value={viewMode}
-          onChange={onViewModeChange}
-          options={MANIFEST_VIEWS.map(value => ({ value, label: viewLabel[value] }))}
-        />
-      </Space>
+      <ConfigProvider theme={toolbarTheme}>
+        <Space wrap size="small">
+          <EftforgeButton weaponId={weaponId} placements={result.slot_pairs} />
+          {onCopy && <Button size="small" icon={<CopyIcon />} onClick={onCopy}>{t('ui.copy_btn')}</Button>}
+          {expandableKeys.length > 0 && (
+            <Tooltip title={allCollapsed ? t('ui.expand_all') : t('ui.collapse_all')}>
+              <Button
+                size="small"
+                type="text"
+                icon={allCollapsed ? <ExpandAllIcon /> : <CollapseAllIcon />}
+                onClick={handleToggleExpandAll}
+                aria-label={allCollapsed ? t('ui.expand_all') : t('ui.collapse_all')}
+              />
+            </Tooltip>
+          )}
+          <Segmented<ManifestView>
+            size="small"
+            aria-label={t('ui.build_manifest')}
+            style={{ boxShadow: `inset 0 0 0 1px ${token.colorBorder}` }}
+            value={viewMode}
+            onChange={onViewModeChange}
+            options={MANIFEST_VIEWS.map(value => ({ value, label: viewLabel[value] }))}
+          />
+        </Space>
+      </ConfigProvider>
     </div>
   )
 

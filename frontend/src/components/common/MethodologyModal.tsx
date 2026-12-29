@@ -2,14 +2,7 @@ import { useMemo } from 'react'
 import type { ReactElement, ReactNode } from 'react'
 import { Alert, Modal, Space, Tabs, Typography, theme } from 'antd'
 import { Trans, useTranslation } from 'react-i18next'
-import {
-  ThunderboltOutlined,
-  AimOutlined,
-  CompassOutlined,
-  ExportOutlined,
-  ShoppingOutlined,
-  BulbOutlined,
-} from '@ant-design/icons'
+import { BagIcon, BookIcon, BulbIcon, ExternalLinkIcon, NutIcon, OptimizeIcon } from '../icons'
 import katex from 'katex'
 import 'katex/dist/katex.min.css'
 import { EngineRoutingDiagram, ParetoDiagram, TreePruningDiagram, TrueErgoDiagram } from '../methodology/MethodologyDiagrams'
@@ -46,7 +39,7 @@ function WikiLink({ term, children }: { term: WikiTerm; children?: ReactNode }) 
   return (
     <Link href={wikipediaUrl(term, i18n.resolvedLanguage ?? 'en')} target="_blank" rel="noopener noreferrer" style={{ color: token.colorPrimary }}>
       {children}
-      <ExportOutlined aria-hidden style={{ fontSize: '0.75em', marginInlineStart: 3 }} />
+      <ExternalLinkIcon style={{ fontSize: '0.75em', marginInlineStart: 3 }} />
     </Link>
   )
 }
@@ -203,17 +196,17 @@ export function MethodologyModal({ open, onClose }: MethodologyModalProps) {
   ]
 
   const tabs = [
-    { key: 'mechanics', icon: <AimOutlined />, children: <Topics numbered topics={mechanics} /> },
-    { key: 'algorithms', icon: <ThunderboltOutlined />, children: <Topics numbered topics={algorithms} /> },
-    { key: 'data', icon: <ShoppingOutlined />, children: <Topics numbered topics={economy} /> },
-    { key: 'glossary', icon: <CompassOutlined />, children: <Topics topics={glossary} /> },
+    { key: 'mechanics', icon: <NutIcon />, children: <Topics numbered topics={mechanics} /> },
+    { key: 'algorithms', icon: <OptimizeIcon />, children: <Topics numbered topics={algorithms} /> },
+    { key: 'data', icon: <BagIcon />, children: <Topics numbered topics={economy} /> },
+    { key: 'glossary', icon: <BookIcon />, children: <Topics topics={glossary} /> },
   ]
 
   return (
     <Modal
       title={
         <Space size={8}>
-          <BulbOutlined style={{ color: token.colorPrimary }} />
+          <BulbIcon style={{ color: token.colorPrimary }} />
           <span>{text('title')}</span>
         </Space>
       }

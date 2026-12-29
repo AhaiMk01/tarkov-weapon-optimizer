@@ -291,7 +291,6 @@
     "unlisted_label": "Non elencato",
     "not_on_market_label": "Non sul mercato",
     "not_purchasable_tooltip": "Non esiste alcuna offerta dai mercanti o sul Mercato Pulci per questa parte, quindi può provenire solo dal preset base o dalla tua scorta.",
-    "barter_badge_short": "B",
     "barter_badge_long": "Scambio",
     "lock_action_tooltip_add": "Blocca (richiedi nella prossima build)",
     "lock_action_tooltip_remove": "Sblocca (rimuovi dai richiesti)",

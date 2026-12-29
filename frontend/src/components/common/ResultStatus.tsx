@@ -1,10 +1,9 @@
 import { cloneElement } from 'react'
-import type { CSSProperties, ReactElement } from 'react'
+import type { CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, Space, Tag, Tooltip, Typography, theme, type TagProps } from 'antd'
-import {
-  CheckCircleFilled, CheckCircleOutlined, CloseCircleOutlined, ExclamationCircleOutlined, InfoCircleOutlined, StopOutlined,
-} from '@ant-design/icons'
+import { BanIcon, SuccessIcon } from '../icons'
+import { TONE_ICON } from '../icons/toneIcon'
 import type { OptimizeResponse } from '../../api/client'
 import { authorityOf, bannerOf, qualifierKey, resultViewOf, shownReason } from './resultView'
 import type { AuthorityInput, Qualifier, ReasonView, ResultView, Tone } from './resultView'
@@ -14,13 +13,6 @@ import { FactGrid, StatusCard } from './StatusCard'
 import { boundsFactsOf, metaFactsOf, solverFactsOf } from './statusFacts'
 
 const { Text } = Typography
-
-const TONE_ICON: Record<Tone, ReactElement<{ style?: CSSProperties }>> = {
-  success: <CheckCircleOutlined />,
-  info: <InfoCircleOutlined />,
-  warning: <ExclamationCircleOutlined />,
-  error: <CloseCircleOutlined />,
-}
 
 /** One localized line for a reason: the public reasons by their own key, anything else exactly as it came, in a neutral style. */
 export function ReasonText({ reason }: { reason: ReasonView | null }) {
@@ -98,7 +90,7 @@ export function ApproximateTag({ result, style }: { result: AuthorityInput; styl
 export function CancelButton({ onCancel, cancelling = false, size }: { onCancel: () => void; cancelling?: boolean; size?: 'small' | 'middle' | 'large' }) {
   const { t } = useTranslation()
   return (
-    <Button danger size={size} icon={<StopOutlined />} disabled={cancelling} onClick={onCancel}>
+    <Button danger size={size} icon={<BanIcon />} disabled={cancelling} onClick={onCancel}>
       {cancelling ? t('ui.cancelling') : t('ui.cancel_btn')}
     </Button>
   )
@@ -133,7 +125,7 @@ export function ResultStatusCard({ result, stale, noBuildText, action }: ResultS
   return (
     <StatusCard
       tone={banner.tone}
-      icon={view.cancelled && !stale ? <StopOutlined /> : banner.kind === 'badge' ? <CheckCircleFilled /> : undefined}
+      icon={view.cancelled && !stale ? <BanIcon /> : banner.kind === 'badge' ? <SuccessIcon /> : undefined}
       headline={headline}
       facts={[banner.noteKey && t(banner.noteKey), ...(banner.showsMeta ? metaFactsOf(view.meta) : [])]}
       action={{ ...action, label: banner.retry ? t('error.retry') : action.label }}

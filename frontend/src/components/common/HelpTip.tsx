@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { theme } from 'antd'
-import { InfoCircleOutlined, QuestionCircleOutlined } from '@ant-design/icons'
+import { HelpIcon, InfoIcon } from '../icons'
 import { FocusTooltip } from './FocusTooltip'
 
 /**
@@ -20,7 +20,7 @@ export function HelpTip({
 }) {
   const { t } = useTranslation()
   const { token } = theme.useToken()
-  const Icon = icon === 'info' ? InfoCircleOutlined : QuestionCircleOutlined
+  const Icon = icon === 'info' ? InfoIcon : HelpIcon
   return (
     <FocusTooltip title={title}>
       <button

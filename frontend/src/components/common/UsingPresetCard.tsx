@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Tag, Typography, message, Grid, Tooltip, Collapse, Table } from 'antd'
-import { DownOutlined } from '@ant-design/icons'
+import { ChevronIcon } from '../icons'
+import { iconToast } from '../icons/toneIcon'
 import { CopyName } from './CopyName'
 import { TraderIcon, ItemRow, ItemNameCell } from '../ItemRow'
 import type { OptimizeResponse, ItemDetail } from '../../api/client'
@@ -40,7 +41,7 @@ export function UsingPresetCard({ preset, retainedItems, usage, viewMode, aside 
   const copyText = (text: string) => {
     const successMsg = t('toast.copied')
     if (navigator.clipboard && window.isSecureContext) {
-      navigator.clipboard.writeText(text).then(() => messageApi.success(successMsg))
+      navigator.clipboard.writeText(text).then(() => messageApi.open(iconToast('success', successMsg)))
     } else {
       const textArea = document.createElement('textarea')
       textArea.value = text
@@ -50,7 +51,7 @@ export function UsingPresetCard({ preset, retainedItems, usage, viewMode, aside 
       textArea.select()
       document.execCommand('copy')
       document.body.removeChild(textArea)
-      messageApi.success(successMsg)
+      messageApi.open(iconToast('success', successMsg))
     }
   }
   const tooltipContent = <PresetTooltipContent preset={preset} />
@@ -112,7 +113,7 @@ export function UsingPresetCard({ preset, retainedItems, usage, viewMode, aside 
             <span style={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }} title={usage ? t('ui.preset_usage_tooltip', { installed: usage.installed, supplied: usage.supplied }) : undefined}>
               {usage ? `${usage.installed}/${usage.supplied}` : retainedItems.length}
             </span>
-            <DownOutlined rotate={isActive ? 180 : 0} />
+            <ChevronIcon rotate={isActive ? 180 : 0} />
           </Text>
         )}
         items={[{

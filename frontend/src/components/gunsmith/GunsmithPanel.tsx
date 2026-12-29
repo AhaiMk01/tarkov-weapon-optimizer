@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, Select, Typography, message, theme } from 'antd'
-import { AppstoreOutlined, ToolOutlined } from '@ant-design/icons'
+import { GridIcon, GunsmithIcon, SearchIcon } from '../icons'
+import { iconToast } from '../icons/toneIcon'
 import { caliberLabel } from '../common/caliberLabels'
 import { PartIcon } from '../common/PartIcon'
 import { CopyName } from '../common/CopyName'
@@ -116,9 +117,9 @@ function TaskDetails({ task, caliber, partIcons, copy }: { task: GunsmithTask; c
       </div>
       <Requirements title={t('gunsmith.constraints')} count={constraints.length}><SpecGrid specs={constraints} /></Requirements>
       <Requirements title={t('gunsmith.unchecked')} count={unchecked.length}><SpecGrid specs={unchecked} dashed /></Requirements>
-      <Requirements title={t('gunsmith.required_items')} count={required.length}><RequiredList parts={required} fallback={<ToolOutlined />} /></Requirements>
-      <Requirements title={t('gunsmith.implicit_required_items')} count={supporting.length}><RequiredList parts={supporting} fallback={<ToolOutlined />} /></Requirements>
-      <Requirements title={t('gunsmith.required_categories')} count={categories.length}><RequiredList parts={categories} fallback={<AppstoreOutlined />} /></Requirements>
+      <Requirements title={t('gunsmith.required_items')} count={required.length}><RequiredList parts={required} fallback={<GunsmithIcon />} /></Requirements>
+      <Requirements title={t('gunsmith.implicit_required_items')} count={supporting.length}><RequiredList parts={supporting} fallback={<GunsmithIcon />} /></Requirements>
+      <Requirements title={t('gunsmith.required_categories')} count={categories.length}><RequiredList parts={categories} fallback={<GridIcon />} /></Requirements>
     </>
   )
 }
@@ -149,7 +150,7 @@ export function GunsmithPanel(props: GunsmithPanelProps) {
   const copyText = (text: string) => {
     const successMsg = t('toast.copied')
     if (navigator.clipboard && window.isSecureContext) {
-      navigator.clipboard.writeText(text).then(() => messageApi.success(successMsg))
+      navigator.clipboard.writeText(text).then(() => messageApi.open(iconToast('success', successMsg)))
     } else {
       const textArea = document.createElement('textarea')
       textArea.value = text
@@ -159,7 +160,7 @@ export function GunsmithPanel(props: GunsmithPanelProps) {
       textArea.select()
       document.execCommand('copy')
       document.body.removeChild(textArea)
-      messageApi.success(successMsg)
+      messageApi.open(iconToast('success', successMsg))
     }
   }
   return (
@@ -167,7 +168,7 @@ export function GunsmithPanel(props: GunsmithPanelProps) {
       {contextHolder}
       <Section label={<PanelLabel title={t('gunsmith.select_task')} />}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <Select showSearch style={{ width: '100%' }} value={props.selectedTask?.id} onChange={props.onTaskChange} filterOption={(input, option) => option !== undefined && taskMatches(option.task, input)} options={props.gunsmithTasks.map(task => ({ value: task.id, label: taskLabel(task), task }))} />
+          <Select showSearch={{ searchIcon: <SearchIcon /> }} style={{ width: '100%' }} value={props.selectedTask?.id} onChange={props.onTaskChange} filterOption={(input, option) => option !== undefined && taskMatches(option.task, input)} options={props.gunsmithTasks.map(task => ({ value: task.id, label: taskLabel(task), task }))} />
           {props.tasksSaved && <Alert type="warning" showIcon title={t('gunsmith.saved_list')} />}
           {props.selectedTask && <TaskDetails task={props.selectedTask} caliber={props.caliber} partIcons={props.partIcons} copy={copyText} />}
         </div>

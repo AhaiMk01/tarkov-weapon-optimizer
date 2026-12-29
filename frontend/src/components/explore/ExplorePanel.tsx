@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { InputNumber, Select, Slider, Typography } from 'antd'
-import { CloseOutlined } from '@ant-design/icons'
+import { CloseIcon } from '../icons'
+import { stepperIcons } from '../icons/antdIcons'
 import { WeaponSelector } from '../common/WeaponSelector'
 import { ModFilter } from '../common/ModFilter'
 import { LevelConfig } from '../common/LevelConfig'
@@ -122,7 +123,7 @@ export function ExplorePanel(props: ExplorePanelProps) {
                         aria-label={t('ui.remove_tag', { name: label })}
                         style={{ padding: 0, border: 0, background: 'none', color: 'inherit', font: 'inherit', lineHeight: 'inherit', cursor: 'pointer' }}
                       >
-                        <CloseOutlined />
+                        <CloseIcon />
                       </button>
                     }
                     onClose={e => {
@@ -175,6 +176,7 @@ export function ExplorePanel(props: ExplorePanelProps) {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                    <InputNumber
                      size="small"
+                     controls={stepperIcons}
                      aria-label={limitLabel}
                      value={props.exploreBudgetValue}
                      onChange={v => props.onExploreBudgetValueChange(v ?? 0)}

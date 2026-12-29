@@ -291,7 +291,6 @@
     "unlisted_label": "Nem listázott",
     "not_on_market_label": "Nincs a piacon",
     "not_purchasable_tooltip": "Ehhez az alkatrészhez nincs kereskedői vagy bolhapiaci ajánlat, ezért csak az alap presetből vagy a saját készletedből származhat.",
-    "barter_badge_short": "B",
     "barter_badge_long": "Csere",
     "lock_action_tooltip_add": "Zárolás (kötelező a következő buildben)",
     "lock_action_tooltip_remove": "Feloldás (eltávolítás a kötelezők közül)",

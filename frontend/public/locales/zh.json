@@ -300,7 +300,6 @@
     "unlisted_label": "未列出",
     "not_on_market_label": "不在市场",
     "not_purchasable_tooltip": "这个配件没有商人或跳蚤市场的在售记录，因此只能来自基础预设或你自己的库存。",
-    "barter_badge_short": "B",
     "barter_badge_long": "交换",
     "lock_action_tooltip_add": "锁定 (必须包含)",
     "lock_action_tooltip_remove": "取消锁定 (不再强制)",

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { theme } from 'antd';
 import { antdTheme } from '../../src/theme/antdTheme';
 import { contrastRatio, flatten } from '../../src/theme/contrast';
-import { themes, type ThemeId } from '../../src/theme/themes';
+import { spotlightAmber, themes, type ThemeId } from '../../src/theme/themes';
 import { seriesPalette } from '../../src/theme/seriesPalette';
 
 const ACCENTS = ['colorPrimary', 'colorLink', 'colorSuccess', 'colorWarning', 'colorError', 'colorInfo'] as const;
@@ -51,6 +51,7 @@ for (const id of Object.keys(themes) as ThemeId[]) {
     }
     assertContrast('accent on colorPrimaryBg', token.colorPrimary, token.colorPrimaryBg, 4.5);
     assertContrast('tooltip', token.colorTextLightSolid, token.colorBgSpotlight, 4.5);
+    assertContrast('barter badge', spotlightAmber, token.colorBgSpotlight, 4.5);
     for (const name of ['blue', 'green', 'gold', 'orange', 'red', 'cyan'] as const) assertContrast(`${name} tag`, token[`${name}-7`], token[`${name}-1`], 4.5);
   });
 

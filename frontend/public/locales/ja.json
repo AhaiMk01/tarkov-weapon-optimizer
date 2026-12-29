@@ -291,7 +291,6 @@
     "unlisted_label": "未登録",
     "not_on_market_label": "マーケットにない",
     "not_purchasable_tooltip": "このパーツはトレーダーにもフリーマーケットにも出品がないため、ベースのプリセットか自分の所持品からしか入手できません。",
-    "barter_badge_short": "B",
     "barter_badge_long": "交換",
     "lock_action_tooltip_add": "ロック (次のビルドに必須)",
     "lock_action_tooltip_remove": "ロック解除 (必須から削除)",

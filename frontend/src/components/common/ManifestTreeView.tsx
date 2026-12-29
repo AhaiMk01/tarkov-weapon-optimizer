@@ -1,5 +1,5 @@
 import { Button, Grid, Tooltip, theme } from 'antd'
-import { DownOutlined, RightOutlined } from '@ant-design/icons'
+import { ChevronIcon } from '../icons'
 import { useTranslation } from 'react-i18next'
 import { ItemRow } from '../ItemRow'
 import type { ManifestTreeNode } from './manifestTree'
@@ -147,7 +147,7 @@ function BranchList({
                         <Button
                           size="small"
                           type="text"
-                          icon={isCollapsed ? <RightOutlined style={{ fontSize: 11 }} /> : <DownOutlined style={{ fontSize: 11 }} />}
+                          icon={<ChevronIcon rotate={isCollapsed ? -90 : 0} />}
                           onClick={() => onToggleCollapse(node.instanceId)}
                           aria-expanded={isExpanded}
                           aria-label={`${isCollapsed ? t('ui.expand_branch') : t('ui.collapse_branch')}: ${node.item.name}`}
