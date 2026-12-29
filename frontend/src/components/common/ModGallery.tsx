@@ -1,18 +1,19 @@
-import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react'
+import { useDeferredValue, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button, Empty, Input, Modal, Select, Space, Typography, theme } from 'antd'
-import { ErrorIcon, SearchIcon } from '../icons'
+import { Button, Empty, Grid, Input, Modal, Select, Space, TreeSelect, Typography, theme } from 'antd'
+import { ChevronIcon, ErrorIcon, SearchIcon } from '../icons'
 import type { ModInfo } from '../../api/client'
-import { GalleryCard } from './GalleryCard'
+import { ModCard } from './ModCard'
+import { categorizeMods, categoryLabel, isWithinCategory, type ModCategoryNode } from './modCategories'
 import { searchMatcher } from './searchMatch'
-import { galleryVars, useCardProximityEffect } from './galleryEffects'
+import { shortNameOverlayStyle } from './shortNameOverlay'
+import { galleryVars } from './galleryEffects'
 import './WeaponGallery.css'
+import './ModGallery.css'
 
 const { useToken } = theme
 
 /**
- * Visual picker for attachments, built on the same grid as the weapon gallery.
- *
  * The dropdown it supplements only ever showed results once you typed, capped at
  * ten -- so finding a part required already knowing its name. People generally
  * do not: they know the shape ("the red dot with the sharp ears") and the role
@@ -38,10 +39,6 @@ interface ModGalleryProps {
   onClearAll: () => void
 }
 
-/** Group key for parts with no category at all. A sentinel rather than a word,
- *  because the key doubles as the filter value and must not vary by language. */
-const OTHER_GROUP = '__other__'
-
 const fmtPower = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1))
 
 /** "4x", "1-4x", or nothing for parts that are not sights. */
@@ -51,11 +48,25 @@ function zoomLabel(mod: ModInfo): string {
   return lo === hi ? `${fmtPower(lo)}x` : `${fmtPower(lo)}-${fmtPower(hi)}x`
 }
 
-function groupKeyOf(mod: ModInfo): string {
-  const hb = mod.handbook_categories?.[0]
-  if (hb) return hb
-  const leaf = mod.category?.split(' > ').pop()
-  return leaf || OTHER_GROUP
+const withoutRoot = (path: readonly string[]) => (path.length > 1 ? path.slice(1) : path)
+
+interface CategoryOption {
+  value: string
+  name: string
+  title: ReactNode
+  label: string
+  children: CategoryOption[]
+}
+
+const categoryOption = ({ key, path, count, children }: ModCategoryNode): CategoryOption => {
+  const name = path[path.length - 1]
+  return {
+    value: key,
+    name,
+    title: <>{name}<span className="mod-tree-count">{count}</span></>,
+    label: `${categoryLabel(withoutRoot(path))} (${count})`,
+    children: children.map(categoryOption),
+  }
 }
 
 export function ModGallery({
@@ -72,34 +83,21 @@ export function ModGallery({
 }: ModGalleryProps) {
   const { t } = useTranslation()
   const { token } = useToken()
+  const phone = Grid.useBreakpoint().sm === false
+  const shortNameStyle = useMemo(() => shortNameOverlayStyle(token, phone), [token, phone])
   const [search, setSearch] = useState('')
   // The grid is the expensive part; deferring it keeps the input responsive
   // while a thousand cards re-filter behind it.
   const deferredSearch = useDeferredValue(search)
-  const [groupFilter, setGroupFilter] = useState<string | null>(null)
+  const [categoryFilter, setCategoryFilter] = useState<string | null>(null)
   const [zoomFilter, setZoomFilter] = useState<string | null>(null)
   const [scrollEl, setScrollEl] = useState<HTMLDivElement | null>(null)
 
   const includedSet = useMemo(() => new Set(includedIds), [includedIds])
   const excludedSet = useMemo(() => new Set(excludedIds), [excludedIds])
 
-  const groupLabel = useCallback(
-    (key: string) => (key === OTHER_GROUP ? t('gallery.mod_group_other') : key),
-    [t],
-  )
-
-  /** Every group present in the weapon's reachable mods, for the scope dropdown.
-   *  Built before search so narrowing the text does not empty the filter. */
-  const groupOptions = useMemo(() => {
-    const counts = new Map<string, number>()
-    for (const m of mods) {
-      const g = groupKeyOf(m)
-      counts.set(g, (counts.get(g) ?? 0) + 1)
-    }
-    return [...counts.entries()]
-      .sort((a, b) => b[1] - a[1] || groupLabel(a[0]).localeCompare(groupLabel(b[0])))
-      .map(([key, n]) => ({ value: key, label: `${groupLabel(key)} (${n})` }))
-  }, [mods, groupLabel])
+  const categories = useMemo(() => categorizeMods(mods, t('gallery.mod_group_other')), [mods, t])
+  const categoryOptions = useMemo(() => categories.tree.map(categoryOption), [categories])
 
   /** Powers actually present in this weapon's sights, so the control never offers
    *  a magnification that would return nothing. */
@@ -125,18 +123,14 @@ export function ModGallery({
     return opts
   }, [mods, t])
 
-  // The scope survives closing the modal (you are usually coming back to the same
-  // category) and therefore also survives a weapon change, where it may name a
-  // group or power the new weapon does not have. Rather than reset state from an
-  // effect, a filter only applies while it is still one of the options -- so it
-  // cannot empty the grid, and it comes back if the old weapon does.
-  const activeGroup = groupFilter != null && groupOptions.some(o => o.value === groupFilter) ? groupFilter : null
+  const activeCategory = categoryFilter != null && categories.pathOf.has(categoryFilter) ? categoryFilter : null
   const activeZoom = zoomFilter != null && zoomOptions.some(o => o.value === zoomFilter) ? zoomFilter : null
 
   const groups = useMemo(() => {
     const matches = searchMatcher(deferredSearch)
+    const categoryKeyOf = (m: ModInfo) => categories.keyOf.get(m.id) ?? ''
     const matched = mods.filter(m => {
-      if (activeGroup && groupKeyOf(m) !== activeGroup) return false
+      if (activeCategory && !isWithinCategory(categoryKeyOf(m), activeCategory)) return false
       if (activeZoom) {
         const lo = m.zoom_min
         const hi = m.zoom_max
@@ -153,12 +147,12 @@ export function ModGallery({
           if (!(lo <= want && want <= hi)) return false
         }
       }
-      return matches(m.name)
+      return matches(m.name, m.short_name)
     })
 
     const byGroup = new Map<string, ModInfo[]>()
     for (const m of matched) {
-      const g = groupKeyOf(m)
+      const g = categoryKeyOf(m)
       const list = byGroup.get(g)
       if (list) list.push(m)
       else byGroup.set(g, [m])
@@ -172,17 +166,13 @@ export function ModGallery({
     kept.sort((a, b) => b.mods.length - a.mods.length || a.key.localeCompare(b.key))
     for (const g of kept) g.mods.sort((a, b) => a.name.localeCompare(b.name))
     return kept
-  }, [mods, deferredSearch, activeGroup, activeZoom])
+  }, [mods, categories, deferredSearch, activeCategory, activeZoom])
 
   const total = groups.reduce((n, g) => n + g.mods.length, 0)
-  const staggerKey = `${deferredSearch}|${activeGroup ?? ''}|${activeZoom ?? ''}`
 
-  useCardProximityEffect(scrollEl, [staggerKey, open, mods])
-
-  // Matches WeaponGallery: changing the scope returns you to the top.
   useEffect(() => {
     scrollEl?.scrollTo({ top: 0 })
-  }, [scrollEl, staggerKey])
+  }, [scrollEl, deferredSearch, activeCategory, activeZoom])
 
   const vars = galleryVars(token)
   const banLabel = t('gallery.mod_ban')
@@ -229,7 +219,13 @@ export function ModGallery({
           </Button>
         </Space>
       }
-      styles={{ body: { display: 'flex', flexDirection: 'column', height: '72vh', minHeight: 0 } }}
+      styles={{
+        container: { padding: '12px clamp(8px, 1.2vw, 16px)' },
+        close: { top: 8, insetInlineEnd: 8 },
+        header: { marginBottom: 8 },
+        body: { display: 'flex', flexDirection: 'column', height: '78vh', minHeight: 0 },
+        footer: { marginTop: 8 },
+      }}
     >
       <div className="wg-root wg-parts" style={{ ...vars, flex: 1, minHeight: 0 }}>
         <div className="wg-toolbar">
@@ -244,15 +240,21 @@ export function ModGallery({
             className="wg-search"
           />
           <div className="wg-filters">
-            <Select
-              allowClear
-              showSearch={{ searchIcon: <SearchIcon /> }}
-              optionFilterProp="label"
+            <TreeSelect
+              // TreeSelect does not take the select icons from ConfigProvider.
+              allowClear={{ clearIcon: <ErrorIcon /> }}
+              suffix={({ open }) => (open ? <SearchIcon /> : <ChevronIcon />)}
+              switcherIcon={<ChevronIcon />}
+              showSearch={{ filterTreeNode: (input, node) => searchMatcher(input)(node.name) }}
+              treeDefaultExpandAll
+              treeNodeLabelProp="label"
+              listHeight={560}
+              popupMatchSelectWidth={false}
               aria-label={t('gallery.mod_category')}
-              value={activeGroup}
-              onChange={v => setGroupFilter(v ?? null)}
+              value={activeCategory}
+              onChange={v => setCategoryFilter(v ?? null)}
               placeholder={t('gallery.mod_category')}
-              options={groupOptions}
+              treeData={categoryOptions}
               className="wg-filter wg-filter-long"
             />
             {zoomOptions.length > 0 && (
@@ -282,7 +284,7 @@ export function ModGallery({
                 <Button
                   onClick={() => {
                     setSearch('')
-                    setGroupFilter(null)
+                    setCategoryFilter(null)
                     setZoomFilter(null)
                   }}
                 >
@@ -291,43 +293,38 @@ export function ModGallery({
               )}
             </Empty>
           ) : (
-            groups.map(group => (
-              <div className="wg-grid" key={`${staggerKey}:${group.key}`}>
-                <div className="wg-group-header">
-                  {groupLabel(group.key)}
-                  <span className="wg-group-count">{group.mods.length}</span>
+            groups.map(group => {
+              const path = withoutRoot(categories.pathOf.get(group.key) ?? [])
+              return (
+                <div className="wg-grid" key={group.key}>
+                  <div className="wg-group-header">
+                    {path.length > 1 && <span className="mod-group-parents">{categoryLabel(path.slice(0, -1))}{' > '}</span>}
+                    {path.at(-1)}
+                    <span className="wg-group-count">{group.mods.length}</span>
+                  </div>
+                  {group.mods.map(mod => {
+                    const state = includedSet.has(mod.id) ? 'included' : excludedSet.has(mod.id) ? 'banned' : 'none'
+                    return (
+                      <ModCard
+                        key={mod.id}
+                        id={mod.id}
+                        name={mod.name}
+                        shortName={mod.short_name}
+                        shortNameStyle={shortNameStyle}
+                        icon={mod.icon}
+                        iconSize={phone ? 54 : 64}
+                        meta={zoomLabel(mod)}
+                        state={state}
+                        cannotRequireReason={blockedIds.has(mod.id) ? blockedTitle : undefined}
+                        banLabel={state === 'banned' ? unbanLabel : banLabel}
+                        onPick={onToggleInclude}
+                        onBan={onToggleExclude}
+                      />
+                    )
+                  })}
                 </div>
-                {group.mods.map((mod, i) => {
-                  const state = includedSet.has(mod.id)
-                    ? 'on'
-                    : excludedSet.has(mod.id)
-                      ? 'off'
-                      : 'none'
-                  const isBlocked = blockedIds.has(mod.id)
-                  // Same element in the same place whether or not it is blocked.
-                  // Wrapping only the blocked ones in a Tooltip changed the
-                  // element type, so every card that became blocked remounted
-                  // and replayed its entrance.
-                  return (
-                    <GalleryCard
-                      key={mod.id}
-                      itemId={mod.id}
-                      name={mod.name}
-                      image={mod.icon}
-                      index={i}
-                      state={state}
-                      meta={zoomLabel(mod)}
-                      showBadge
-                      blocked={isBlocked}
-                      title={isBlocked ? blockedTitle : undefined}
-                      onPick={isBlocked ? undefined : onToggleInclude}
-                      onAction={onToggleExclude}
-                      actionLabel={state === 'off' ? unbanLabel : banLabel}
-                    />
-                  )
-                })}
-              </div>
-            ))
+              )
+            })
           )}
         </div>
       </div>

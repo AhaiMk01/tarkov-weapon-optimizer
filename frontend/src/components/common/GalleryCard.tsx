@@ -1,6 +1,5 @@
 import { memo, useState } from 'react'
-import { CheckIcon, CloseIcon, MinusIcon } from '../icons'
-import type { CardState } from './galleryEffects'
+import { CheckIcon } from '../icons'
 import './WeaponGallery.css'
 
 /**
@@ -10,10 +9,6 @@ import './WeaponGallery.css'
  * animation, so picking a card (or selecting a whole group) made it blink out
  * and fade back in. Holding it as state, cleared on animationend, is immune to
  * that: the class only comes back on a real remount.
- *
- * Memoised, and every prop is a primitive or a callback shared by the whole
- * grid (`onPick(itemId)` rather than a per-card closure). The mod gallery holds
- * a thousand of these; without that, one toggle re-renders all of them.
  */
 export const GalleryCard = memo(function GalleryCard({
   itemId,
@@ -21,52 +16,39 @@ export const GalleryCard = memo(function GalleryCard({
   image,
   meta,
   index,
-  state,
+  selected,
   blocked,
-  title,
   showBadge,
   onPick,
-  onAction,
-  actionLabel,
 }: {
   itemId: string
   name: string
   image?: string
   meta: string
   index: number
-  state: CardState
+  selected: boolean
   blocked?: boolean
-  /** Native tooltip; the mod gallery uses it to say why a card is blocked. */
-  title?: string
   showBadge: boolean
-  /** Omit to make the card inert (a blocked mod). */
-  onPick?: (id: string) => void
-  /** Adds the top-left corner toggle; the mod gallery bans parts with it. */
-  onAction?: (id: string) => void
-  actionLabel?: string
+  onPick: (id: string) => void
 }) {
   const [entering, setEntering] = useState(true)
-  const stateClass = state === 'on' ? ' wg-selected' : state === 'off' ? ' wg-excluded' : ''
   return (
     <div
-      className={`wg-card${entering ? ' wg-card-entering' : ''}${stateClass}`}
+      className={`wg-card${entering ? ' wg-card-entering' : ''}${selected ? ' wg-selected' : ''}`}
       style={{
         animationDelay: entering ? `${Math.min(index, 24) * 22}ms` : undefined,
         opacity: blocked ? 0.45 : undefined,
         cursor: blocked ? 'not-allowed' : undefined,
       }}
-      title={title}
       onAnimationEnd={() => setEntering(false)}
     >
-      {/* A sibling of the corner toggle, not its parent: a button's children are
-          presentational to assistive tech, so the toggle would vanish. */}
       <button
         type="button"
         className="wg-card-pick"
         aria-label={name}
-        aria-pressed={showBadge ? state === 'on' : undefined}
+        aria-pressed={showBadge ? selected : undefined}
         aria-disabled={blocked || undefined}
-        onClick={() => onPick?.(itemId)}
+        onClick={() => onPick(itemId)}
       />
       <div className="wg-card-shadow" aria-hidden="true" />
       <div className="wg-card-media media-stage">
@@ -89,23 +71,9 @@ export const GalleryCard = memo(function GalleryCard({
         <i />
         <i />
       </div>
-      {onAction && (
-        // A plain button, not antd's: one Button + Tooltip per card is two
-        // thousand component instances for what is a 22px glyph.
-        <button
-          type="button"
-          className="wg-card-action"
-          title={actionLabel}
-          aria-label={actionLabel ? `${name} — ${actionLabel}` : name}
-          aria-pressed={state === 'off'}
-          onClick={() => onAction(itemId)}
-        >
-          <MinusIcon />
-        </button>
-      )}
-      {showBadge && state !== 'none' && (
-        <span className={`wg-check${state === 'off' ? ' wg-check-danger' : ''}`}>
-          {state === 'off' ? <CloseIcon /> : <CheckIcon />}
+      {showBadge && selected && (
+        <span className="wg-check">
+          <CheckIcon />
         </span>
       )}
     </div>

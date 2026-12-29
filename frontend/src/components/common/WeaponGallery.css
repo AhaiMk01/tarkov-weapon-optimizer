@@ -187,12 +187,6 @@
   pointer-events: none;
   transition: transform 0.18s, filter 0.25s;
 }
-/* As wide as the picture, so that the rounded outline fits the picture and not the empty space beside it. */
-.wg-parts .wg-card img.wg-loaded {
-  width: auto;
-  max-width: 100%;
-  margin: 0 auto;
-}
 .wg-card:hover img {
   filter: brightness(1.1);
 }
@@ -307,60 +301,6 @@
   border-color: var(--wg-accent);
   background: var(--wg-selected-bg);
 }
-/* Mods are tri-state: required, banned, or neither. Banned reads as a warning
-   rather than a second kind of selection, so it takes the error colour and
-   fades the item itself. */
-.wg-card.wg-excluded {
-  border-color: var(--wg-danger);
-  background: var(--wg-danger-bg);
-}
-.wg-card.wg-excluded img {
-  opacity: 0.45;
-  filter: grayscale(0.7);
-}
-/* Corner toggle for the banned state; only surfaces on hover or focus so the
-   grid stays a wall of items rather than a wall of buttons. */
-.wg-card-action {
-  position: absolute;
-  top: 4px;
-  left: 4px;
-  z-index: 7;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border: 0;
-  border-radius: 4px;
-  font-size: 12px;
-  line-height: 1;
-  color: var(--stage-muted, var(--wg-muted));
-  background: transparent;
-  cursor: pointer;
-  opacity: 0;
-  /* Invisible must also mean untouchable: opacity alone left a hit target in
-     the corner of every card that banned the part when tapped. */
-  pointer-events: none;
-  transition: opacity 0.15s, background 0.15s, color 0.15s;
-}
-.wg-card-action:hover {
-  color: var(--stage-text, var(--wg-danger));
-  background: var(--wg-card-wash);
-}
-.wg-card-action:focus-visible {
-  outline: 2px solid var(--stage-text, var(--wg-danger));
-  outline-offset: 1px;
-}
-.wg-card:hover .wg-card-action,
-.wg-card:focus-within .wg-card-action,
-.wg-card.wg-excluded .wg-card-action {
-  opacity: 1;
-  pointer-events: auto;
-}
-.wg-card.wg-excluded .wg-card-action {
-  color: var(--stage-text, var(--wg-danger));
-}
 
 .wg-check {
   position: absolute;
@@ -380,13 +320,7 @@
   box-shadow: 0 0 0 1.5px var(--stage-text, transparent);
   pointer-events: none;
 }
-.wg-check-danger {
-  color: var(--wg-on-danger);
-  background: var(--wg-danger);
-}
 
-/* The pick button covers the card; it has no outline of its own, the card shows
-   the ring. z-index sits above the card content and below the corner toggle. */
 .wg-card-pick {
   position: absolute;
   inset: 0;
@@ -541,11 +475,6 @@
   .wg-card:active {
     border-color: var(--wg-accent);
     opacity: 0.85;
-  }
-  /* No hover to reveal it, so the ban toggle is always there to be found. */
-  .wg-card-action {
-    opacity: 1;
-    pointer-events: auto;
   }
 }
 

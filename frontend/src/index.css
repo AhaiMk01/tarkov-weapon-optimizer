@@ -970,17 +970,6 @@ html, body {
 }
 
 /* The game draws a square 1px frame into every part icon. The outline covers it and follows the rounded corners. */
-.part-icon,
-.wg-parts .wg-loaded {
-  border-radius: var(--icon-radius);
-  outline: 1px solid var(--ant-color-border-secondary);
-  outline-offset: -1px;
-}
-
-.wg-parts .wg-loaded {
-  outline-color: var(--stage-border, var(--ant-color-border-secondary));
-}
-
 .part-icon {
   position: relative;
   display: flex;
@@ -988,6 +977,9 @@ html, body {
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  border-radius: var(--icon-radius);
+  outline: 1px solid var(--ant-color-border-secondary);
+  outline-offset: -1px;
   background: var(--ant-color-fill-quaternary);
   color: var(--ant-color-text-tertiary);
 }

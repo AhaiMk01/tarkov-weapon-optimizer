@@ -1,7 +1,7 @@
 import { cloneElement, type CSSProperties } from 'react'
 import { BanIcon, BarterIcon, LockIcon, NutIcon, UnlockIcon } from './icons'
 import { iconToast } from './icons/toneIcon'
-import { Typography, theme, App, Tooltip, Button, Grid, Tag, type GlobalToken } from 'antd'
+import { Typography, theme, App, Tooltip, Button, Grid, Tag } from 'antd'
 import { useTranslation } from 'react-i18next'
 import type { ItemDetail } from '../api/client'
 import { PartPrice, Stat } from './common/Stat'
@@ -9,6 +9,7 @@ import { formatPrice, type StatKind } from './common/statFormat'
 import { spotlightAmber } from '../theme/themes'
 import { CopyName } from './common/CopyName'
 import { PartIcon } from './common/PartIcon'
+import { shortNameOverlayStyle } from './common/shortNameOverlay'
 import { isShownTedDelta } from '../solver/trueErgo'
 import { FocusTooltip } from './common/FocusTooltip'
 import { RichTip } from './common/RichTip'
@@ -140,25 +141,6 @@ export function TraderIcon({ source, traderLevel, compact, barterRequirements, s
     </BarterTooltip>
   )
 }
-
-const shortNameOverlayStyle = (token: GlobalToken): CSSProperties => ({
-  position: 'absolute',
-  top: 3,
-  right: 3,
-  maxWidth: 'calc(100% - 4px)',
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
-  fontSize: 9,
-  fontWeight: 600,
-  lineHeight: '11px',
-  padding: '1px 3px',
-  borderRadius: 3,
-  background: token.colorBgSpotlight,
-  color: token.colorTextLightSolid,
-  pointerEvents: 'none',
-  letterSpacing: '-0.01em',
-})
 
 export function ItemTooltip({ item, children }: { item: ItemDetail; children: React.ReactElement }) {
   const { t } = useTranslation()
@@ -304,7 +286,7 @@ export function ItemRow({ item, hidePrice = false, fromPreset = false, lockedIds
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, flexShrink: 0 }}>
           <ItemTooltip item={item}>
             <PartIcon src={item.icon} alt={item.name} size={48} fallback={<NutIcon style={{ fontSize: 20, color: token.colorTextQuaternary }} />}>
-              {item.short_name && <span style={{ ...shortNameOverlayStyle(token), fontSize: 8, lineHeight: '10px', padding: '1px 2px' }}>{item.short_name}</span>}
+              {item.short_name && <span style={shortNameOverlayStyle(token, true)}>{item.short_name}</span>}
             </PartIcon>
           </ItemTooltip>
           {hasActions && (

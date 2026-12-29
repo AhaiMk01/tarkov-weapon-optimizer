@@ -423,6 +423,7 @@ export function createWorkerRuntime(deps: WorkerDeps): WorkerRuntime {
             return {
               id: mid,
               name: itemData.name as string,
+              short_name: (itemData.shortName as string | undefined) || undefined,
               category: 'category' in item.stats ? item.stats.category : 'Unknown',
               category_id: 'category_id' in item.stats ? String(item.stats.category_id) : '',
               category_normalized: st.category_normalized ?? '',

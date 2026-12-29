@@ -434,6 +434,17 @@ test('metadata operations take no stash and no deadline, even long after any req
   assert.equal(h.calls.solve.length, 0);
 });
 
+test('getWeaponMods gives the short name of a part, and none when the source has none', async () => {
+  const a = mod('a');
+  Object.assign(a.data, { shortName: 'A-short' });
+  const h = harness();
+  h.setState({ ...makeState(1), itemLookup: lookupOf(gun(WEAPON, { slots: [slot('s', ['a', 'b'])] }), ['a', a], ['b', mod('b')]) });
+  h.receive(simple('getWeaponMods', 1, { weaponId: WEAPON }));
+  await h.idle();
+  const { mods } = h.resultOf(1) as { mods: { id: string; short_name?: string }[] };
+  assert.deepEqual(mods.map(m => [m.id, m.short_name]), [['a', 'A-short'], ['b', undefined]]);
+});
+
 test('getInfo lists the fire modes of each weapon, fastest first, for every fireModes list tarkov.dev has', async () => {
   const live: [name: string, fireModes: unknown, expected: string[]][] = [
     ['M4A1', ['single', 'fullauto'], ['fullauto', 'single']],
