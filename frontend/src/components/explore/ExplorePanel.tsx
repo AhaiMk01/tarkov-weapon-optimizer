@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { Card, InputNumber, Select, Segmented, Slider, Space, Typography } from 'antd'
+import { InputNumber, Select, Slider, Typography } from 'antd'
 import { CloseOutlined } from '@ant-design/icons'
 import { WeaponSelector } from '../common/WeaponSelector'
 import { ModFilter } from '../common/ModFilter'
@@ -9,7 +9,9 @@ import type { TimeLimitSec } from '../common/advancedDefaults'
 import type { Gun, ModInfo, ModCompatibility, ModCategoryOption, PrecisionRequest } from '../../api/client'
 import type { TraderLevels } from '../../solver/types'
 import { FocusTooltip } from '../common/FocusTooltip'
-import { HelpTip } from '../common/HelpTip'
+import { PanelLabel } from '../common/PanelLabel'
+import { Section } from '../common/Section'
+import { SwitchRow } from '../common/SwitchRow'
 import { StatusTag } from '../common/ResultStatus'
 import { inheritedLimitsOf, overridingLimitOf } from './exploreLimits'
 import type { InheritedLimitId, SharedRequest } from './exploreLimits'
@@ -89,10 +91,11 @@ interface ExplorePanelProps {
 
 export function ExplorePanel(props: ExplorePanelProps) {
   const { t } = useTranslation()
+  const limitLabel = t(`explore.limit_${props.exploreTradeoff}`)
   const inheritedLimits = inheritedLimitsOf(props.sharedRequest, t)
   const overridingLimit = props.useExploreBudget ? overridingLimitOf(props.exploreTradeoff, props.sharedRequest, t) : null
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <>
       <WeaponSelector
         guns={props.guns}
         selectedGunId={props.selectedGunId}
@@ -102,7 +105,7 @@ export function ExplorePanel(props: ExplorePanelProps) {
         onGunIdsChange={props.onGunIdsChange}
         hint={t('explore.compare_hint')}
       />
-      <Card size="small" title={<span style={{ userSelect: 'none' }}>{t('explore.tradeoff_strategy')}</span>}>
+      <Section label={<PanelLabel title={t('explore.tradeoff_strategy')} />}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           {inheritedLimits.length > 0 && (
             <div role="group" aria-label={t('explore.inherited_limits')} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -139,13 +142,7 @@ export function ExplorePanel(props: ExplorePanelProps) {
             { value: 'recoil', label: props.useTrueErgo ? t('ui.tradeoff_ted_vs_price') : t('ui.tradeoff_ergo_vs_price') },
             { value: 'ergo', label: t('ui.tradeoff_recoil_vs_price') },
           ]} />
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Space size={4}>
-              <Typography.Text type="secondary" style={{ fontSize: 12 }}>{t('optimize.true_ergo')}</Typography.Text>
-              <HelpTip title={t('optimize.true_ergo_tooltip')} />
-            </Space>
-            <Segmented size="small" aria-label={t('optimize.true_ergo')} value={props.useTrueErgo ? 'on' : 'off'} onChange={v => props.onUseTrueErgoChange(v === 'on')} options={[{ label: t('ui.on'), value: 'on' }, { label: t('ui.off'), value: 'off' }]} />
-          </div>
+          <SwitchRow label={t('optimize.true_ergo')} help={t('optimize.true_ergo_tooltip')} checked={props.useTrueErgo} onChange={props.onUseTrueErgoChange} />
           {props.useTrueErgo && props.exploreTradeoff !== 'ergo' && (
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>{t('explore.ted_axis_hint')}</Typography.Text>
           )}
@@ -173,17 +170,12 @@ export function ExplorePanel(props: ExplorePanelProps) {
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                  {props.exploreTradeoff === 'price' ? t('explore.limit_price') : props.exploreTradeoff === 'recoil' ? t('explore.limit_recoil') : t('explore.limit_ergo')}
-                </Typography.Text>
-                <Segmented size="small" aria-label={(props.exploreTradeoff === 'price' ? t('explore.limit_price') : props.exploreTradeoff === 'recoil' ? t('explore.limit_recoil') : t('explore.limit_ergo'))} value={props.useExploreBudget ? 'on' : 'off'} onChange={v => props.onUseExploreBudgetChange(v === 'on')} options={[{ label: t('ui.on', 'On'), value: 'on' }, { label: t('ui.off', 'Off'), value: 'off' }]} />
-             </div>
+             <SwitchRow label={limitLabel} checked={props.useExploreBudget} onChange={props.onUseExploreBudgetChange} />
              {props.useExploreBudget && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                    <InputNumber
                      size="small"
-                     aria-label={(props.exploreTradeoff === 'price' ? t('explore.limit_price') : props.exploreTradeoff === 'recoil' ? t('explore.limit_recoil') : t('explore.limit_ergo'))}
+                     aria-label={limitLabel}
                      value={props.exploreBudgetValue}
                      onChange={v => props.onExploreBudgetValueChange(v ?? 0)}
                      min={0}
@@ -197,7 +189,7 @@ export function ExplorePanel(props: ExplorePanelProps) {
              )}
           </div>
         </div>
-      </Card>
+      </Section>
       <ModFilter
         availableMods={props.availableMods}
         modCompat={props.modCompat}
@@ -238,6 +230,6 @@ export function ExplorePanel(props: ExplorePanelProps) {
         timeLimitSec={props.timeLimitSec}
         onTimeLimitSecChange={props.onTimeLimitSecChange}
       />
-    </div>
+    </>
   )
 }

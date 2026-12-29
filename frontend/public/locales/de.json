@@ -297,7 +297,6 @@
     "ban_action_tooltip_add": "Verbannen (vom nächsten Build ausschließen)",
     "ban_action_tooltip_remove": "Entbannen (nicht mehr ausgeschlossen)",
     "changelog_title": "Änderungsprotokoll",
-    "on": "Ein",
     "off": "Aus",
     "reset": "Auf Standard zurücksetzen",
     "close": "Schließen",

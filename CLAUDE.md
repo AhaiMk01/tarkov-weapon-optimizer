@@ -85,7 +85,7 @@ UI Component → api/client.ts → Web Worker (solver.worker.ts) → solver.ts �
 
 **UI Stack:**
 - React 19 + TypeScript + Vite
-- Ant Design 6; `src/theme/themes.ts` lists the 4 dark and 2 light themes and `antdTheme.ts` turns one into the ConfigProvider theme (accents exactly as the palette declares them, one shell for Card and Collapse)
+- Ant Design 6; `src/theme/themes.ts` lists the 4 dark and 2 light themes and `antdTheme.ts` turns one into the ConfigProvider theme (accents exactly as the palette declares them, and `lg` moved to 1024px)
 - recharts for Pareto frontier visualization
 - `TernaryPlot.tsx` — Barycentric coordinate widget for 3-way weight adjustment (ergo/recoil/price)
 - i18next for 16 languages, translations in `frontend/public/locales/*.json`
@@ -94,8 +94,8 @@ UI Component → api/client.ts → Web Worker (solver.worker.ts) → solver.ts �
 - `components/optimize/` — Single build optimization panel and results
 - `components/explore/` — Pareto frontier exploration UI
 - `components/gunsmith/` — Gunsmith task optimization
-- `components/common/` — Shared UI: WeaponSelector, LevelConfig, ModFilter, TernaryPlot, BuildSummary, BuildManifest
-- `layouts/` — Responsive layout wrapper
+- `components/common/` — Shared UI: WeaponSelector, LevelConfig, ModFilter, TernaryPlot, BuildSummary, BuildManifest. Pane content is flush: `Section` / `CollapsibleSection` or a `.band` closed by a hairline, never a floating Card. An on/off setting is a `SwitchRow`, never an On|Off `Segmented`
+- `layouts/` — `ResponsiveLayout`: the split-pane workbench. From 1024px a full-height settings rail beside an open results canvas, each with its own scroll; below that one column. The canvas has no maximum width. From 1920px (antd's `xxxl`) it splits again: Explore puts the points list or the viewed build beside the chart, and `BuildView` puts the preset's parts beside the manifest. It renders the only primary Run button, pinned under the rail or to the bottom of the screen
 
 ### Streamlit App (Python, Root Level)
 

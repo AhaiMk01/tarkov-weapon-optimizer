@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
-import { App as AntApp, Button, Card, Empty, Input, Modal, Select, Space, Typography, theme } from 'antd'
+import { App as AntApp, Button, Empty, Input, Modal, Select, Space, Typography, theme } from 'antd'
 import { SearchOutlined } from '@ant-design/icons'
 import type { Gun } from '../../api/client'
 import { FIRE_MODES } from '../../solver/fireMode'
@@ -95,7 +95,7 @@ export function WeaponGallery({
 
   const title = (
     <Space>
-      <span>{embedded ? t('gallery.nothing_selected') : t('gallery.title')}</span>
+      <span style={{ fontWeight: 600 }}>{embedded ? t('gallery.nothing_selected') : t('gallery.title')}</span>
       <Typography.Text type="secondary" style={{ fontWeight: 400, fontSize: 13 }}>
         {t('gallery.count', { count: total })}
       </Typography.Text>
@@ -103,8 +103,9 @@ export function WeaponGallery({
   )
 
   const body = (
-    <div className="wg-root" style={{ ...galleryVars(token), '--wg-scroll-bg': embedded ? token.colorBgContainer : token.colorBgElevated, flex: 1, minHeight: 0 } as CSSProperties}>
+    <div className={embedded ? 'wg-root wg-embedded' : 'wg-root'} style={{ ...galleryVars(token), '--wg-scroll-bg': embedded ? token.colorBgLayout : token.colorBgElevated, flex: 1, minHeight: 0 } as CSSProperties}>
       <div className="wg-toolbar">
+        {embedded && title}
         <Input
           allowClear
           autoFocus={!embedded}
@@ -212,24 +213,13 @@ export function WeaponGallery({
     </div>
   )
 
-  if (embedded) {
-    return (
-      <Card
-        size="small"
-        title={title}
-        style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}
-        styles={{ body: { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' } }}
-      >
-        {body}
-      </Card>
-    )
-  }
+  if (embedded) return body
 
   return (
     <Modal
       open={open}
       onCancel={onClose}
-      width="min(1280px, 94vw)"
+      width="94vw"
       centered
       destroyOnHidden
       title={title}

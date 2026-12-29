@@ -97,7 +97,7 @@ const MENU_KEYS = [
   'advanced.title', 'advanced.solver_precision', 'advanced.allow_repeated_parts', 'advanced.allow_repeated_parts_tooltip',
   'advanced.time_limit', 'advanced.time_limit_tooltip',
   'results.one_copy_per_part', 'results.one_copy_per_part_tooltip', 'sidebar.auto', 'sidebar.fast', 'sidebar.precise', 'sidebar.solver_precision_tooltip',
-  'optimize.tchebycheff', 'optimize.tchebycheff_tooltip', 'ui.on', 'ui.off', 'ui.reset',
+  'optimize.tchebycheff', 'optimize.tchebycheff_tooltip', 'ui.off', 'ui.reset',
 ];
 
 test('every string the Advanced menu and the one-copy note ask for exists in all 16 languages', () => {

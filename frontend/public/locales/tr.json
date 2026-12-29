@@ -297,7 +297,6 @@
     "ban_action_tooltip_add": "Yasakla (sonraki yapıdan hariç tut)",
     "ban_action_tooltip_remove": "Yasağı kaldır (hariç tutulanlardan çıkar)",
     "changelog_title": "Değişiklik günlüğü",
-    "on": "Açık",
     "off": "Kapalı",
     "reset": "Varsayılanlara sıfırla",
     "close": "Kapat",

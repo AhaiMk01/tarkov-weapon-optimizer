@@ -1,19 +1,18 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button, Card, Collapse, Drawer, Grid, Table, Typography, theme } from 'antd'
-import { BarChartOutlined, CheckCircleOutlined, ThunderboltOutlined } from '@ant-design/icons'
+import { Button, Drawer, Grid, Table, Typography, theme } from 'antd'
+import { BarChartOutlined, CheckCircleOutlined, CloseOutlined, ThunderboltOutlined } from '@ant-design/icons'
 import { EmptyState } from '../common/EmptyState'
-import { BuildManifest } from '../common/BuildManifest'
 import { BuildSummary } from '../common/BuildSummary'
+import { BuildView } from '../common/BuildView'
 import { PanelLabel } from '../common/PanelLabel'
-import { UsingPresetCard } from '../common/UsingPresetCard'
-import { partitionManifest, presetUsage } from '../common/manifest'
+import { CollapsibleSection } from '../common/Section'
 import { EftforgeButton } from '../common/EftforgeButton'
 import { ApproximateTag, PointStatusCard, StatusTag } from '../common/ResultStatus'
 import { RecoveryCard } from '../common/RecoveryCard'
 import { Stat } from '../common/Stat'
 import type { ManifestView } from '../common/manifestView'
-import { RunButton, type RunAction } from '../common/RunButton'
+import type { RunAction } from '../common/RunButton'
 import type { ExplorePoint, ExploreResponse, OptimizeResponse } from '../../api/client'
 import { paletteColorAt, seriesPalette } from '../../theme/seriesPalette'
 import { CoverageDetails, ExploreStatusCard } from './ExploreStatus'
@@ -29,6 +28,9 @@ import { showsExploreResults, type ExploreState } from '../../runs/runState'
 
 const { Text } = Typography
 const { useToken } = theme
+
+/** More weapons than this start closed on an ultrawide screen: every open row holds a table of its own. */
+const MAX_WEAPONS_OPEN = 4
 
 interface ExploreResultProps {
   /**
@@ -138,7 +140,9 @@ export function ExploreResult({
   const screens = Grid.useBreakpoint()
   const isDesktop = !!screens.lg
   const isMobile = !screens.md
-  const [measured, setMeasured] = useState({ chart: 400, table: 320 })
+  const hasPoints = exploreResult.length > 0
+  const split = !!screens.xxxl && hasPoints
+  const [measured, setMeasured] = useState({ chart: 400, table: 320, plotWidth: 0 })
   // Below the desktop breakpoint (or before the panel exists) the plot has its fixed size; the measurement only applies on desktop.
   const chartHeight = rootEl && isDesktop ? measured.chart : 400
   const tableScrollY = rootEl && isDesktop ? measured.table : 320
@@ -146,19 +150,19 @@ export function ExploreResult({
   useLayoutEffect(() => {
     const root = rootEl
     if (!root || !isDesktop) return
-    const GAPS = 32 // two 16px flex gaps
-    const CARD_CHROME = 26 // Card body padding around the plot
+    const PLOT_CHROME = 21 // band padding and hairline around the plot
     const CHART_FLOOR = 220
-    const LIST_CHROME = 116 // collapse header + table head + padding + borders
+    const LIST_CHROME = 100 // section header + table head + padding + borders
     const measure = () => {
       const budget =
-        root.clientHeight - (statusRef.current?.offsetHeight ?? 0) - GAPS - CARD_CHROME
-      const available = budget - (listRef.current?.offsetHeight ?? 0)
+        root.clientHeight - (statusRef.current?.offsetHeight ?? 0) - PLOT_CHROME
+      const available = budget - (split ? 0 : listRef.current?.offsetHeight ?? 0)
       // The table height is derived from the same budget rather than from the list's own height, so
       // the two measurements cannot feed each other into a resize loop.
       setMeasured({
         chart: Math.max(CHART_FLOOR, Math.round(available)),
         table: Math.round(Math.min(320, Math.max(160, budget - CHART_FLOOR - LIST_CHROME))),
+        plotWidth: plotRef.current?.offsetWidth ?? 0,
       })
     }
     measure()
@@ -167,15 +171,19 @@ export function ExploreResult({
     ro.observe(root)
     if (statusRef.current) ro.observe(statusRef.current)
     if (listRef.current) ro.observe(listRef.current)
+    if (plotRef.current) ro.observe(plotRef.current)
     return () => ro.disconnect()
-  }, [rootEl, isDesktop])
+  }, [rootEl, isDesktop, split, hasPoints])
   const activePin = useMemo(() => {
     if (pinned === null) return null
-    const dotMovedFromPanel = !isMobile && pinned.h !== chartHeight
+    const dotMovedFromPanel = !isMobile && (pinned.h !== chartHeight || (isDesktop && pinned.w !== measured.plotWidth))
     if (dotMovedFromPanel) return null
     const match = exploreResult.find(p => samePoint(p, pinned.point))
     return match === undefined ? null : { ...pinned, point: match }
-  }, [pinned, chartHeight, exploreResult, isMobile])
+  }, [pinned, chartHeight, measured.plotWidth, exploreResult, isMobile, isDesktop])
+  const inspected = detailPoint && (exploreResult.find(p => samePoint(p, detailPoint)) ?? null)
+  const opensByDefault = split && runTotal <= MAX_WEAPONS_OPEN
+  const [toggledRows, setToggledRows] = useState<ReadonlySet<string>>(new Set())
 
   /** One row per weapon instead of one per frontier point: 16 weapons produced
    *  120 paginated rows, most of which just restate the chart's axes. A weapon
@@ -268,28 +276,60 @@ export function ExploreResult({
       <EmptyState
         icon={<BarChartOutlined />}
         description={weaponProgress ?? t('explore.ready_description')}
-        action={<RunButton {...action} size="large" />}
       />
     )
   }
 
   const buildOf = (point: ExplorePoint) => pointAsBuild(point, sharedRequest.equip_ergo_modifier)
   const openInOptimize = (point: ExplorePoint) => onOpenInOptimize(buildOf(point), point.weapon_id || weaponId || '')
-  const detailBuild = detailPoint ? buildOf(detailPoint) : null
+  const detailBuild = inspected && buildOf(inspected)
   const detailStats = detailBuild?.final_stats
-  const openButton = detailPoint && (
-    <Button type="primary" icon={<ThunderboltOutlined />} onClick={() => openInOptimize(detailPoint)}>{t('explore.open_in_optimize')}</Button>
+  const openButton = inspected && (
+    <Button type="primary" icon={<ThunderboltOutlined />} onClick={() => openInOptimize(inspected)}>{t('explore.open_in_optimize')}</Button>
   )
   const recoveryActions = hasNoBuildsUnderLimits(run) ? recoveryActionsOf(sharedRequest, axisLimit, t) : []
 
+  const inspect = (point: ExplorePoint) => {
+    setDetailPoint(point)
+    if (split) setPinned(null)
+  }
+
   const pinnedPanel = (point: ExplorePoint, floating?: ComponentProps<typeof PinnedPoint>['floating']) => (
-    <PinnedPoint point={point} floating={floating} onClose={() => setPinned(null)} onViewBuild={() => setDetailPoint(point)} onOpenInOptimize={() => openInOptimize(point)} />
+    <PinnedPoint point={point} floating={floating} onClose={() => setPinned(null)} onViewBuild={() => inspect(point)} onOpenInOptimize={() => openInOptimize(point)} />
   )
 
   const pinPoint = (point: ExplorePoint, x: number, y: number) => {
-    const box = plotRef.current?.getBoundingClientRect()
-    if (box) setPinned({ point, x, y, w: box.width, h: box.height })
+    const plot = plotRef.current
+    if (split && inspected) setDetailPoint(point)
+    else if (plot) setPinned({ point, x, y, w: plot.offsetWidth, h: plot.offsetHeight })
   }
+
+  const inspection = inspected && detailBuild && (
+    <>
+      <PointStatusCard result={detailBuild} />
+      {detailStats && (
+        <BuildSummary
+          ergonomics={detailStats.ergonomics}
+          recoilVertical={detailStats.recoil_vertical}
+          recoilHorizontal={detailStats.recoil_horizontal}
+          weight={detailStats.total_weight}
+          price={detailStats.total_price}
+          trueErgoDelta={inspected.ted}
+          overswingPct={detailStats.overswing_pct}
+        />
+      )}
+      <BuildView
+        narrow
+        result={detailBuild}
+        viewMode={viewMode}
+        onViewModeChange={onViewModeChange}
+        showTed={sharedRequest.use_true_ergo}
+        onCopy={() => onCopyBuild(detailBuild, inspected.weapon_name ?? '')}
+        weaponId={inspected.weapon_id || weaponId}
+      />
+    </>
+  )
+  const inspectedName = inspected?.weapon_name ?? t('explore.build_detail')
 
   return (
     <div
@@ -297,12 +337,11 @@ export function ExploreResult({
       style={{
         display: 'flex',
         flexDirection: 'column',
-        gap: 16,
         height: isDesktop ? '100%' : 'auto',
         minHeight: 0,
       }}
     >
-      <div ref={statusRef} style={{ flex: '0 0 auto', display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div ref={statusRef} style={{ flex: '0 0 auto' }}>
         <ExploreStatusCard
           runs={runs}
           runTotal={runTotal}
@@ -314,8 +353,9 @@ export function ExploreResult({
           <RecoveryCard hint={t('explore.recover_hint')} actions={recoveryActions.map(({ id, label }) => ({ label, onClick: () => onRecover(id) }))} />
         )}
       </div>
-      {exploreResult.length > 0 && (
-      <Card size="small" style={{ flex: '0 0 auto' }}>
+      <div className="explore-panes" data-split={split}>
+      {hasPoints && (
+      <div className="band explore-chart">
         <div
           ref={plotRef}
           style={{ height: chartHeight, position: 'relative' }}
@@ -328,7 +368,7 @@ export function ExploreResult({
             setPinned(null)
           }}
         >
-          <FrontierChart series={series} xKey={xKey} yKey={yKey} xLabel={xLabel} yLabel={yLabel} ergoAxis={ergoAxis} comparing={comparing} isMobile={isMobile} pinnedPoint={activePin?.point ?? null} onPin={pinPoint} />
+          <FrontierChart series={series} xKey={xKey} yKey={yKey} xLabel={xLabel} yLabel={yLabel} ergoAxis={ergoAxis} comparing={comparing} isMobile={isMobile} pinnedPoint={activePin?.point ?? null} inspectedPoint={split ? inspected : null} onPin={pinPoint} />
 
           {activePin && !isMobile && (() => {
             const W = 300
@@ -342,7 +382,7 @@ export function ExploreResult({
           })()}
         </div>
         {activePin && isMobile && <div style={{ marginTop: 12 }}>{pinnedPanel(activePin.point)}</div>}
-      </Card>
+      </div>
       )}
       {(() => {
         type WeaponRow = (typeof weaponRows)[number]
@@ -351,8 +391,10 @@ export function ExploreResult({
             size="small"
             dataSource={weaponRows}
             pagination={false}
-            scroll={{ x: true, y: weaponRows.length > 8 ? tableScrollY : undefined }}
+            scroll={{ x: true, y: !split && weaponRows.length > 8 ? tableScrollY : undefined }}
             expandable={{
+              expandedRowKeys: weaponRows.map(row => row.id).filter(id => toggledRows.has(id) !== opensByDefault),
+              onExpand: (open, row) => setToggledRows(toggled => new Set(open === opensByDefault ? [...toggled].filter(id => id !== row.id) : [...toggled, row.id])),
               expandedRowRender: row => (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   {settledResponseOf(row.run) !== null && <CoverageDetails response={settledResponseOf(row.run) as ExploreResponse} fallbackReason={cancelReasonOf(row.run)} />}
@@ -432,6 +474,7 @@ export function ExploreResult({
           />
         )
 
+        const resultsTitle = <PanelLabel title={t('explore.results_list')} summary={[String(comparing ? weaponRows.length : exploreResult.length)]} />
         // Collapsed, the header doubles as the chart legend; expanded, the table's
         // own first column already carries the swatches, so it becomes a plain title.
         const header = !listOpen && comparing && weaponRows.length > 0 ? (
@@ -448,62 +491,43 @@ export function ExploreResult({
               </span>
             ))}
           </div>
-        ) : (
-          <PanelLabel title={t('explore.results_list')} summary={[String(comparing ? weaponRows.length : exploreResult.length)]} />
-        )
+        ) : resultsTitle
 
+        if (split) {
+          return inspection ? (
+            <section className="explore-list" aria-label={inspectedName}>
+              <div className="band band-raised" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Button type="text" autoFocus icon={<CloseOutlined />} aria-label={t('ui.close')} onClick={() => setDetailPoint(null)} />
+                <Text strong ellipsis style={{ flex: 1 }}>{inspectedName}</Text>
+                {openButton}
+              </div>
+              {inspection}
+            </section>
+          ) : (
+            <section className="explore-list" aria-label={t('explore.results_list')}>
+              <div className="band band-raised">{resultsTitle}</div>
+              <div className="band-rows">{table}</div>
+            </section>
+          )
+        }
         return (
-          <div ref={listRef} style={{ flex: '0 0 auto' }}>
-          <Collapse
-            size="small"
-            activeKey={listOpen ? ['list'] : []}
-            onChange={keys => setListOpen(keys.length > 0)}
-            items={[{ key: 'list', label: header, children: table }]}
-          />
+          <div ref={listRef}>
+            <CollapsibleSection flush label={header} onOpenChange={setListOpen}>{table}</CollapsibleSection>
           </div>
         )
       })()}
+      </div>
 
       <Drawer
-        open={detailPoint != null}
+        open={inspected !== null && !split}
         onClose={() => setDetailPoint(null)}
         size="min(760px, 96vw)"
-        title={detailPoint ? (detailPoint.weapon_name ?? t('explore.build_detail')) : ''}
+        title={inspectedName}
         extra={!isMobile && openButton}
+        styles={{ body: { padding: 0, background: token.colorBgLayout } }}
       >
-        {detailPoint && detailBuild && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {isMobile && openButton}
-            <PointStatusCard result={detailBuild} />
-            {detailStats && (
-              <BuildSummary
-                ergonomics={detailStats.ergonomics}
-                recoilVertical={detailStats.recoil_vertical}
-                recoilHorizontal={detailStats.recoil_horizontal}
-                weight={detailStats.total_weight}
-                price={detailStats.total_price}
-                trueErgoDelta={detailPoint.ted}
-                overswingPct={detailStats.overswing_pct}
-              />
-            )}
-            {detailPoint.selected_preset && (
-              <UsingPresetCard
-                preset={detailPoint.selected_preset}
-                retainedItems={partitionManifest(detailBuild).preset}
-                usage={presetUsage(detailBuild)}
-                viewMode={viewMode}
-              />
-            )}
-            <BuildManifest
-              result={detailBuild}
-              viewMode={viewMode}
-              onViewModeChange={onViewModeChange}
-              showTed={sharedRequest.use_true_ergo}
-              onCopy={() => onCopyBuild(detailBuild, detailPoint.weapon_name ?? '')}
-              weaponId={detailPoint.weapon_id || weaponId}
-            />
-          </div>
-        )}
+        {isMobile && openButton && <div className="band band-raised" style={{ display: 'grid' }}>{openButton}</div>}
+        {inspection}
       </Drawer>
     </div>
   )

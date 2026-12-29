@@ -16,7 +16,7 @@ export interface RunAction {
 }
 
 /** While cancelling it is `loading`, not `disabled`: antd ignores the clicks, and the browser does not take the keyboard focus away. */
-export function RunButton({ label, icon, running, cancelling, disabled, onRun, onCancel, size }: RunAction & { size?: 'large' }) {
+export function RunButton({ label, icon, running, cancelling, disabled, onRun, onCancel, size, secondary = false }: RunAction & { size?: 'large'; secondary?: boolean }) {
   const { t } = useTranslation()
   const [click] = useState(() => createRunClick())
   if (useContext(RunButtonsHidden)) return null
@@ -24,7 +24,7 @@ export function RunButton({ label, icon, running, cancelling, disabled, onRun, o
   const shown = !running ? 0 : cancelling ? 2 : 1
   return (
     <Button
-      type={running ? 'default' : 'primary'}
+      type={running || secondary ? 'default' : 'primary'}
       danger={running}
       size={size}
       icon={running ? <LoadingOutlined /> : icon}

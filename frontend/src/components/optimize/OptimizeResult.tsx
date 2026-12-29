@@ -3,17 +3,15 @@ import { HistoryOutlined, ThunderboltOutlined } from '@ant-design/icons'
 import { Tag } from 'antd'
 import { EmptyState } from '../common/EmptyState'
 import { BuildSummary } from '../common/BuildSummary'
-import { BuildManifest } from '../common/BuildManifest'
-import { UsingPresetCard } from '../common/UsingPresetCard'
+import { BuildView } from '../common/BuildView'
 import { FailureCard, ResultStatusCard } from '../common/ResultStatus'
-import { RunButton, type RunAction } from '../common/RunButton'
+import type { RunAction } from '../common/RunButton'
 import type { OptimizeResponse } from '../../api/client'
 import type { DiagnosisState, SingleRun } from '../../runs/runState'
 import type { TraderLevels } from '../../solver/types'
 import { InfeasibleHelp } from './InfeasibleHelp'
 import type { ControlPatch } from './relaxation'
 import { authorityOf } from '../common/resultView'
-import { partitionManifest, presetUsage } from '../common/manifest'
 import type { ManifestView } from '../common/manifestView'
 
 interface OptimizeResultProps {
@@ -30,8 +28,6 @@ interface OptimizeResultProps {
   action: RunAction
   onCopy: () => void
   weaponId?: string
-  weaponName?: string
-  weaponImage?: string
   lockedIds?: string[]
   excludedIds?: string[]
   onToggleLock?: (id: string) => void
@@ -39,27 +35,23 @@ interface OptimizeResultProps {
   showTed?: boolean
 }
 
-export function OptimizeResult({ run, stale, lastBuild, diagnosis, traderLevels, onRelax, viewMode, onViewModeChange, action, onCopy, weaponId, weaponName, weaponImage, lockedIds, excludedIds, onToggleLock, onToggleExclude, showTed }: OptimizeResultProps) {
+export function OptimizeResult({ run, stale, lastBuild, diagnosis, traderLevels, onRelax, viewMode, onViewModeChange, action, onCopy, weaponId, lockedIds, excludedIds, onToggleLock, onToggleExclude, showTed }: OptimizeResultProps) {
   const { t } = useTranslation()
   const { failure } = run
   const result = run.result?.response
   if (!result) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <>
         {failure && failure.kind !== 'cancelled' && <FailureCard failure={failure} />}
-        <EmptyState
-          icon={<ThunderboltOutlined />}
-          description={t('optimize.ready_description')}
-          action={<RunButton {...action} size="large" />}
-        />
-      </div>
+        <EmptyState icon={<ThunderboltOutlined />} description={t('optimize.ready_description')} />
+      </>
     )
   }
   const isPrevious = !authorityOf(result).hasBuild
   const build = isPrevious ? lastBuild : result
   const stats = build?.final_stats
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <>
       {failure && failure.kind !== 'cancelled' && <FailureCard failure={failure} />}
       <ResultStatusCard
         result={result}
@@ -68,9 +60,13 @@ export function OptimizeResult({ run, stale, lastBuild, diagnosis, traderLevels,
       />
       {diagnosis && <InfeasibleHelp diagnosis={diagnosis} traderLevels={traderLevels} onRelax={onRelax} />}
       {build && stats && (
-        <section aria-label={isPrevious ? t('results.previous_build') : undefined} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          {isPrevious && <Tag icon={<HistoryOutlined />} style={{ margin: 0, alignSelf: 'flex-start', whiteSpace: 'normal' }}>{t('results.previous_build')}</Tag>}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 16, opacity: isPrevious ? 0.55 : 1 }}>
+        <section className="canvas-fill" aria-label={isPrevious ? t('results.previous_build') : undefined}>
+          {isPrevious && (
+            <div className="band band-raised">
+              <Tag icon={<HistoryOutlined />} style={{ margin: 0, whiteSpace: 'normal' }}>{t('results.previous_build')}</Tag>
+            </div>
+          )}
+          <div className="canvas-fill" style={{ opacity: isPrevious ? 0.55 : 1 }}>
             <BuildSummary
               ergonomics={stats.ergonomics}
               recoilVertical={stats.recoil_vertical}
@@ -80,21 +76,11 @@ export function OptimizeResult({ run, stale, lastBuild, diagnosis, traderLevels,
               moa={stats.moa}
               trueErgoDelta={stats.true_ergo_delta}
               overswingPct={stats.overswing_pct}
-              weaponName={weaponName}
-              weaponImage={weaponImage}
             />
-            {build.selected_preset && (
-              <UsingPresetCard
-                preset={build.selected_preset}
-                retainedItems={partitionManifest(build).preset}
-                usage={presetUsage(build)}
-                viewMode={viewMode}
-              />
-            )}
-            <BuildManifest result={build} viewMode={viewMode} onViewModeChange={onViewModeChange} onCopy={onCopy} weaponId={weaponId} lockedIds={lockedIds} excludedIds={excludedIds} onToggleLock={onToggleLock} onToggleExclude={onToggleExclude} showTed={showTed} />
+            <BuildView result={build} viewMode={viewMode} onViewModeChange={onViewModeChange} onCopy={onCopy} weaponId={weaponId} lockedIds={lockedIds} excludedIds={excludedIds} onToggleLock={onToggleLock} onToggleExclude={onToggleExclude} showTed={showTed} />
           </div>
         </section>
       )}
-    </div>
+    </>
   )
 }

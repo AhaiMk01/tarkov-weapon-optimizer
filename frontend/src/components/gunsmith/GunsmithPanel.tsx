@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, Card, Select, Typography, message, theme } from 'antd'
+import { Alert, Select, Typography, message, theme } from 'antd'
 import { AppstoreOutlined, ToolOutlined } from '@ant-design/icons'
 import { caliberLabel } from '../common/caliberLabels'
 import { CopyName } from '../common/CopyName'
 import { LevelConfig } from '../common/LevelConfig'
+import { PanelLabel } from '../common/PanelLabel'
+import { Section } from '../common/Section'
 import { searchMatcher } from '../common/searchMatch'
 import type { GunsmithTask } from '../../api/client'
 import type { TraderLevels } from '../../solver/types'
@@ -28,7 +30,7 @@ const constraintsOf = (c: GunsmithTask['constraints']): ShownConstraint[] => ([
 interface Spec { key: string; label: string; bound: string }
 interface RequiredPart { key: string; name: string; icon?: string }
 
-function Section({ title, count, children }: { title: string; count: number; children: ReactNode }) {
+function Requirements({ title, count, children }: { title: string; count: number; children: ReactNode }) {
   const { token } = theme.useToken()
   if (count === 0) return null
   return (
@@ -113,11 +115,11 @@ function TaskDetails({ task, caliber, partIcons, copy }: { task: GunsmithTask; c
           <Text type="secondary" style={{ display: 'block', fontSize: 12 }}>{[task.task_name, caliberLabel(caliber)].filter(Boolean).join(' · ')}</Text>
         </div>
       </div>
-      <Section title={t('gunsmith.constraints')} count={constraints.length}><SpecGrid specs={constraints} /></Section>
-      <Section title={t('gunsmith.unchecked')} count={unchecked.length}><SpecGrid specs={unchecked} dashed /></Section>
-      <Section title={t('gunsmith.required_items')} count={required.length}><RequiredList parts={required} fallback={<ToolOutlined />} /></Section>
-      <Section title={t('gunsmith.implicit_required_items')} count={supporting.length}><RequiredList parts={supporting} fallback={<ToolOutlined />} /></Section>
-      <Section title={t('gunsmith.required_categories')} count={categories.length}><RequiredList parts={categories} fallback={<AppstoreOutlined />} /></Section>
+      <Requirements title={t('gunsmith.constraints')} count={constraints.length}><SpecGrid specs={constraints} /></Requirements>
+      <Requirements title={t('gunsmith.unchecked')} count={unchecked.length}><SpecGrid specs={unchecked} dashed /></Requirements>
+      <Requirements title={t('gunsmith.required_items')} count={required.length}><RequiredList parts={required} fallback={<ToolOutlined />} /></Requirements>
+      <Requirements title={t('gunsmith.implicit_required_items')} count={supporting.length}><RequiredList parts={supporting} fallback={<ToolOutlined />} /></Requirements>
+      <Requirements title={t('gunsmith.required_categories')} count={categories.length}><RequiredList parts={categories} fallback={<AppstoreOutlined />} /></Requirements>
     </>
   )
 }
@@ -162,15 +164,15 @@ export function GunsmithPanel(props: GunsmithPanelProps) {
     }
   }
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <>
       {contextHolder}
-      <Card size="small" style={{ borderRadius: 10 }} title={<span style={{ userSelect: 'none' }}>{t('gunsmith.select_task')}</span>}>
+      <Section label={<PanelLabel title={t('gunsmith.select_task')} />}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <Select showSearch style={{ width: '100%' }} value={props.selectedTask?.id} onChange={props.onTaskChange} filterOption={(input, option) => searchMatcher(input)(option?.label)} options={props.gunsmithTasks.map(task => ({ value: task.id, label: `${task.task_name} - ${task.weapon_name}` }))} />
           {props.tasksSaved && <Alert type="warning" showIcon title={t('gunsmith.saved_list')} />}
           {props.selectedTask && <TaskDetails task={props.selectedTask} caliber={props.caliber} partIcons={props.partIcons} copy={copyText} />}
         </div>
-      </Card>
+      </Section>
       <LevelConfig
         fleaAvailable={props.fleaAvailable}
         onFleaChange={props.onFleaChange}
@@ -183,6 +185,6 @@ export function GunsmithPanel(props: GunsmithPanelProps) {
         traderLevels={props.traderLevels}
         onTraderLevelsChange={props.onTraderLevelsChange}
       />
-    </div>
+    </>
   )
 }

@@ -297,7 +297,6 @@
     "ban_action_tooltip_add": "Tiltás (kizárás a következő buildből)",
     "ban_action_tooltip_remove": "Tiltás feloldása (eltávolítás a kizártak közül)",
     "changelog_title": "Változásnapló",
-    "on": "Be",
     "off": "Ki",
     "reset": "Visszaállítás alapértelmezettre",
     "close": "Bezárás",

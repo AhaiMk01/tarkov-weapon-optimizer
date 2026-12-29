@@ -19,12 +19,13 @@ export interface ChartSeries {
 
 interface Marks {
   pinnedPoint: ExplorePoint | null
+  inspectedPoint: ExplorePoint | null
   tabStop: ExplorePoint | undefined
   onFocus: (point: ExplorePoint) => void
   onPin: (point: ExplorePoint, cx: number, cy: number) => void
 }
 
-const MarksContext = createContext<Marks>({ pinnedPoint: null, tabStop: undefined, onFocus: () => {}, onPin: () => {} })
+const MarksContext = createContext<Marks>({ pinnedPoint: null, inspectedPoint: null, tabStop: undefined, onFocus: () => {}, onPin: () => {} })
 
 const ARROW_STEPS: Partial<Record<string, 1 | -1>> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
 
@@ -33,8 +34,8 @@ const compactPrice = (v: number) => v.toLocaleString(undefined, { notation: 'com
 function PointMark({ point, cx, cy, color }: { point: ExplorePoint; cx: number; cy: number; color: string }) {
   const { t } = useTranslation()
   const { token } = theme.useToken()
-  const { pinnedPoint, tabStop, onFocus, onPin } = useContext(MarksContext)
-  const isPinned = pinnedPoint !== null && samePoint(pinnedPoint, point)
+  const { pinnedPoint, inspectedPoint, tabStop, onFocus, onPin } = useContext(MarksContext)
+  const isPinned = [pinnedPoint, inspectedPoint].some(p => p !== null && samePoint(p, point))
   const pin = (event: MouseEvent | KeyboardEvent) => {
     event.stopPropagation()
     onPin(point, cx, cy)
@@ -121,15 +122,17 @@ const Plot = memo(function Plot({ series, xKey, yKey, xLabel, yLabel, ergoAxis, 
 
 interface FrontierChartProps extends PlotProps {
   pinnedPoint: ExplorePoint | null
+  /** Marked like a pinned point, but hovering the others still shows their figures. */
+  inspectedPoint: ExplorePoint | null
   onPin: Marks['onPin']
 }
 
-export function FrontierChart({ pinnedPoint, onPin, ...plot }: FrontierChartProps) {
+export function FrontierChart({ pinnedPoint, inspectedPoint, onPin, ...plot }: FrontierChartProps) {
   const [lastFocused, setLastFocused] = useState<ExplorePoint | null>(null)
   const points = plot.series.flatMap(s => s.data)
   const tabStop = points.find(p => lastFocused !== null && samePoint(p, lastFocused)) ?? points[0]
   return (
-    <MarksContext value={{ pinnedPoint, tabStop, onFocus: setLastFocused, onPin }}>
+    <MarksContext value={{ pinnedPoint, inspectedPoint, tabStop, onFocus: setLastFocused, onPin }}>
       <Plot {...plot} />
     </MarksContext>
   )

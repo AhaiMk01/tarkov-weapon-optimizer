@@ -52,7 +52,7 @@ function curatedColors(token: PaletteTokens): string[] {
 /** Candidate grid. Lightness range stays clear of the axis/background extremes so
  *  every entry remains legible as a 6px dot on the chart. */
 const LIGHTNESS_ON_DARK = [78, 70, 62, 54, 46]
-const LIGHTNESS_ON_LIGHT = [54, 46, 38, 30, 22]
+const LIGHTNESS_ON_LIGHT = [53, 46, 38, 30, 22]
 const CANDIDATE_HUE_STEP = 5
 
 interface Lab {

@@ -297,7 +297,6 @@
     "ban_action_tooltip_add": "Interzice (exclude din următorul build)",
     "ban_action_tooltip_remove": "Permite (elimină din excluși)",
     "changelog_title": "Jurnal de modificări",
-    "on": "Da",
     "off": "Nu",
     "reset": "Resetare la implicit",
     "close": "Închide",

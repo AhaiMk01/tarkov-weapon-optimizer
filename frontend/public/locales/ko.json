@@ -297,7 +297,6 @@
     "ban_action_tooltip_add": "금지 (다음 빌드에서 제외)",
     "ban_action_tooltip_remove": "금지 해제 (제외에서 제거)",
     "changelog_title": "변경 이력",
-    "on": "켜기",
     "off": "끄기",
     "reset": "기본값으로 재설정",
     "close": "닫기",

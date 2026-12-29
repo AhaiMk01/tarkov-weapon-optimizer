@@ -85,7 +85,7 @@ interface OptimizePanelProps {
 
 export function OptimizePanel(props: OptimizePanelProps) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <>
       <WeaponSelector
         guns={props.guns}
         selectedGunId={props.selectedGunId}
@@ -167,6 +167,6 @@ export function OptimizePanel(props: OptimizePanelProps) {
         useTchebycheff={props.useTchebycheff}
         onUseTchebycheffChange={props.onUseTchebycheffChange}
       />
-    </div>
+    </>
   )
 }

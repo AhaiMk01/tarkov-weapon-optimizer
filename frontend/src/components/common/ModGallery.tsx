@@ -193,7 +193,7 @@ export function ModGallery({
     <Modal
       open={open}
       onCancel={onClose}
-      width="min(1280px, 94vw)"
+      width="94vw"
       centered
       destroyOnHidden
       title={

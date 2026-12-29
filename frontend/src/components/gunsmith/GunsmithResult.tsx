@@ -2,16 +2,14 @@ import { useTranslation } from 'react-i18next'
 import { ToolOutlined } from '@ant-design/icons'
 import { EmptyState } from '../common/EmptyState'
 import { BuildSummary } from '../common/BuildSummary'
-import { BuildManifest } from '../common/BuildManifest'
-import { UsingPresetCard } from '../common/UsingPresetCard'
+import { BuildView } from '../common/BuildView'
 import { FailureCard, ResultStatusCard } from '../common/ResultStatus'
-import { RunButton, type RunAction } from '../common/RunButton'
+import type { RunAction } from '../common/RunButton'
 import type { DiagnosisState, SingleRun } from '../../runs/runState'
 import type { TraderLevels } from '../../solver/types'
 import { InfeasibleHelp } from '../optimize/InfeasibleHelp'
 import type { ControlPatch } from '../optimize/relaxation'
 import { authorityOf } from '../common/resultView'
-import { partitionManifest, presetUsage } from '../common/manifest'
 import type { ManifestView } from '../common/manifestView'
 
 interface GunsmithResultProps {
@@ -34,20 +32,15 @@ export function GunsmithResult({ run, stale, diagnosis, traderLevels, onRelax, v
   const { response: result, task } = run.result ?? {}
   if (!result) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <>
         {failure && failure.kind !== 'cancelled' && <FailureCard failure={failure} />}
-        <EmptyState
-          icon={<ToolOutlined />}
-          description={t('gunsmith.ready_description')}
-          action={<RunButton {...action} size="large" />}
-        />
-      </div>
+        <EmptyState icon={<ToolOutlined />} description={t('gunsmith.ready_description')} />
+      </>
     )
   }
   const hasBuild = authorityOf(result).hasBuild && result.final_stats !== undefined
-  const { preset: presetOccurrences } = partitionManifest(result)
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <>
       {failure && failure.kind !== 'cancelled' && <FailureCard failure={failure} />}
       <ResultStatusCard
         result={result}
@@ -67,20 +60,10 @@ export function GunsmithResult({ run, stale, diagnosis, traderLevels, onRelax, v
             moa={result.final_stats.moa}
             trueErgoDelta={result.final_stats.true_ergo_delta}
             overswingPct={result.final_stats.overswing_pct}
-            weaponName={task?.weapon_name}
-            weaponImage={task?.weapon_image}
           />
-          {result.selected_preset && (
-            <UsingPresetCard
-              preset={result.selected_preset}
-              retainedItems={presetOccurrences}
-              usage={presetUsage(result)}
-              viewMode={viewMode}
-            />
-          )}
-          <BuildManifest result={result} viewMode={viewMode} onViewModeChange={onViewModeChange} onCopy={onCopy} weaponId={task?.weapon_id} />
+          <BuildView result={result} viewMode={viewMode} onViewModeChange={onViewModeChange} onCopy={onCopy} weaponId={task?.weapon_id} />
         </>
       )}
-    </div>
+    </>
   )
 }
