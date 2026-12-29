@@ -23,7 +23,7 @@
     "fast": "Hızlı",
     "auto": "Oto",
     "precise": "Hassas",
-    "solver_precision_tooltip": "Oto: Hassas; ancak TrueErgo veya Nişan Sapmasını Önle açıkken en büyük silahlarda Hızlı (Analiz, Hassas modda kalır). Hızlı: çabuk ama yaklaşık. Hassas: zamanında biterse en iyi build'i ya da hiç build olmadığını kanıtlar."
+    "solver_precision_tooltip": "Oto: Hassas; ancak TrueErgo veya Nişan Sapmasını Önle açıkken en büyük silahlarda Hızlı (Analiz, Hassas modda kalır).\nHızlı: çabuk ama yaklaşık.\nHassas: zamanında biterse en iyi build'i ya da hiç build olmadığını kanıtlar."
   },
   "advanced": {
     "title": "Gelişmiş",
@@ -122,7 +122,7 @@
     "generate_btn": "Optimizasyonu Başlat",
     "ready_description": "Silah seçin ve öncelikleri ayarlayarak optimal build oluşturun",
     "true_ergo": "TrueErgo (TED)",
-    "true_ergo_tooltip": "Açıkken ergonomi ağırlığı ham ergonomi yerine TrueErgo Delta'yı (TED) optimize eder. E = clamp(clamp(ham ergo, 0, 100) × (1+b), 0, 100); TED = E − max(0, 100 − 300/W), W kg cinsinden. W ≤ 3 olduğunda TED = E. Ekipman değiştiricileri TED hedefine ve aşırı sallanma kısıtına uygulanır. Genişletilmiş Chebyshev ile birlikte çalışır.",
+    "true_ergo_tooltip": "Açıkken ergonomi ağırlığı ham ergonomi yerine TrueErgo Delta'yı (TED) optimize eder.\n`E = clamp(clamp(ham ergo, 0, 100) × (1+b), 0, 100)\nTED = E − max(0, 100 − 300/W)`\nW, kg cinsinden ağırlıktır. W ≤ 3 olduğunda TED = E.\nEkipman değiştiricileri TED hedefine ve aşırı sallanma kısıtına uygulanır. Genişletilmiş Chebyshev ile birlikte çalışır.",
     "tchebycheff": "Denge Noktası Modu (Tchebycheff)",
     "tchebycheff_tooltip": "Ergonomi, geri tepme ve fiyat dengesini optimize ederek yüksek verimli ara konfigürasyonları bulur."
   },
@@ -141,13 +141,13 @@
     "min_mag_capacity": "Min. şarjör kapasitesi",
     "max_moa": "Maks. MOA (saçılma)",
     "exact_moa_floor": "Kesin kaydırıcı alt sınırı",
-    "exact_moa_floor_tooltip": "Açıkken kaydırıcının minimumu çözücüden gelir: diğer kısıtlamalarınızın geçici MOA modeli altında izin verdiği en küçük MOA (daha yavaş, en fazla 30 sn). Kapalıyken minimum, ulaşılamayabilecek teorik bir tahmindir.",
+    "exact_moa_floor_tooltip": "Açıkken kaydırıcının minimumu çözücüden gelir: diğer kısıtlamalarınızın geçici MOA modeli altında izin verdiği en küçük MOA (daha yavaş, en fazla 30 sn).\nKapalıyken minimum, ulaşılamayabilecek teorik bir tahmindir.",
     "min_mag_unit": "mermi",
     "off": "Kapalı",
     "prevent_overswing": "Nişan Sapmasını Önle",
-    "prevent_overswing_tooltip": "W × (1 − E/100) ≤ 3 koşulunu, yani TED ≥ 0'ı gerektirir. Eşitlik aşırı sallanma sayılmaz. W kg cinsinden ağırlık; E ekipmanla düzeltilmiş ve 0–100 aralığına sınırlanmış ergonomidir. Bu, 7 kg'lık bir ağırlık sınırı koymaz.",
+    "prevent_overswing_tooltip": "Koşul:\n`W × (1 − E/100) ≤ 3 ⇔ TED ≥ 0`\nEşitlik aşırı sallanma sayılmaz.\nW kg cinsinden ağırlık; E ekipmanla düzeltilmiş ve 0–100 aralığına sınırlanmış ergonomidir.\nBu, 7 kg'lık bir ağırlık sınırı koymaz.",
     "equip_ergo_penalty": "Ekipman Ergonomi Cezası (b)",
-    "equip_ergo_penalty_tooltip": "Toplam ekipman ergonomi değiştiricisi: −%20, b = −0.20 demektir. Ham ergonomi 0–100 aralığına sınırlanır, (1+b) ile çarpılır, sonra yeniden 0–100 aralığına sınırlanır. Nişan Sapmasını Önle kapalı olsa bile TrueErgo hedefine uygulanır."
+    "equip_ergo_penalty_tooltip": "Toplam ekipman ergonomi değiştiricisi: −%20, b = −0.20 demektir.\nHam ergonomi 0–100 aralığına sınırlanır, (1+b) ile çarpılır, sonra yeniden 0–100 aralığına sınırlanır.\nNişan Sapmasını Önle kapalı olsa bile TrueErgo hedefine uygulanır."
   },
   "results": {
     "optimization_status": "Optimizasyon Durumu",

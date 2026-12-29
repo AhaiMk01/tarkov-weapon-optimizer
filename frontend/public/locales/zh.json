@@ -23,7 +23,7 @@
     "fast": "快速",
     "auto": "自动",
     "precise": "精确",
-    "solver_precision_tooltip": "自动：使用「精确」；仅当开启 TrueErgo 或防止过摆时，最大的武器改用「快速」（“属性权衡”仍用「精确」）。快速：速度快，结果为近似。精确：在时限内完成时，证明最优配装或证明无解。"
+    "solver_precision_tooltip": "自动：使用「精确」；仅当开启 TrueErgo 或防止过摆时，最大的武器改用「快速」（“属性权衡”仍用「精确」）。\n快速：速度快，结果为近似。\n精确：在时限内完成时，证明最优配装或证明无解。"
   },
   "advanced": {
     "title": "高级",
@@ -122,7 +122,7 @@
     "generate_btn": "开始优化",
     "ready_description": "选好武器，调好更在意人机、后坐还是价格，求解当前条件下的最优配装。",
     "true_ergo": "真实人机 (TrueErgo TED)",
-    "true_ergo_tooltip": "开启后，人机权重优化真实人机差值 TED，而非原始人机。E = clamp(clamp(原始人机, 0, 100) × (1+b), 0, 100)，TED = E − max(0, 100 − 300/W)，W 为公斤重量；W ≤ 3 时 TED = E。装备修正同时作用于 TED 目标和防过摆约束；可与增广 Tchebycheff 一起使用。",
+    "true_ergo_tooltip": "开启后，人机权重优化真实人机差值 TED，而非原始人机。\n`E = clamp(clamp(原始人机, 0, 100) × (1+b), 0, 100)\nTED = E − max(0, 100 − 300/W)`\nW 为公斤重量；W ≤ 3 时 TED = E。\n装备修正同时作用于 TED 目标和防过摆约束；可与增广 Tchebycheff 一起使用。",
     "tchebycheff": "甜点配装 (Tchebycheff)",
     "tchebycheff_tooltip": "通过同时平衡人机、后坐与价格差距寻找高性价比甜点配置，发掘线性加权容易跳过的黄金折中方案。"
   },
@@ -141,13 +141,13 @@
     "min_mag_capacity": "最小弹匣容量",
     "max_moa": "最大 MOA（散布）",
     "exact_moa_floor": "精确下限",
-    "exact_moa_floor_tooltip": "开启时，滑块的最小值由求解器给出：在临时 MOA 模型下，你的其他限制所允许的最小 MOA（较慢，最长 30 秒）。关闭时，最小值是理论估算，可能无法达到。",
+    "exact_moa_floor_tooltip": "开启时，滑块的最小值由求解器给出：在临时 MOA 模型下，你的其他限制所允许的最小 MOA（较慢，最长 30 秒）。\n关闭时，最小值是理论估算，可能无法达到。",
     "min_mag_unit": "发",
     "off": "关",
     "prevent_overswing": "防止过摆",
-    "prevent_overswing_tooltip": "要求 W × (1 − E/100) ≤ 3，即 TED ≥ 0；等于阈值不算过摆。W 为公斤重量，E 为应用装备修正并限制在 0–100 的有效人机。此约束并不设置 7 kg 重量上限。",
+    "prevent_overswing_tooltip": "要求：\n`W × (1 − E/100) ≤ 3 ⇔ TED ≥ 0`\n等于阈值不算过摆。\nW 为公斤重量，E 为应用装备修正并限制在 0–100 的有效人机。\n此约束并不设置 7 kg 重量上限。",
     "equip_ergo_penalty": "防具/装备人机惩罚 (b)",
-    "equip_ergo_penalty_tooltip": "装备总人机修正百分比，例如 −20% 表示 b = −0.20。先将原始人机限制到 0–100，再乘以 (1+b)，最后再次限制到 0–100。无论是否开启防过摆，TrueErgo 目标都会应用此修正。"
+    "equip_ergo_penalty_tooltip": "装备总人机修正百分比，例如 −20% 表示 b = −0.20。\n先将原始人机限制到 0–100，再乘以 (1+b)，最后再次限制到 0–100。\n无论是否开启防过摆，TrueErgo 目标都会应用此修正。"
   },
   "results": {
     "optimization_status": "求解结果",

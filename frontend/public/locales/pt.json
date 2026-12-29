@@ -23,7 +23,7 @@
     "fast": "Rápido",
     "auto": "Auto",
     "precise": "Preciso",
-    "solver_precision_tooltip": "Auto: Preciso, mas Rápido para as maiores armas com TrueErgo ou Evitar inércia de mira ativados (Explorar continua no Preciso). Rápido: veloz, mas aproximado. Preciso: prova o melhor build, ou que nenhum existe, se terminar a tempo."
+    "solver_precision_tooltip": "Auto: Preciso, mas Rápido para as maiores armas com TrueErgo ou Evitar inércia de mira ativados (Explorar continua no Preciso).\nRápido: veloz, mas aproximado.\nPreciso: prova o melhor build, ou que nenhum existe, se terminar a tempo."
   },
   "advanced": {
     "title": "Avançado",
@@ -122,7 +122,7 @@
     "generate_btn": "Iniciar Otimização",
     "ready_description": "Selecione arma e ajuste prioridades para build ideal",
     "true_ergo": "TrueErgo (TED)",
-    "true_ergo_tooltip": "Quando ativado, o peso de ergonomia otimiza o TrueErgo Delta (TED) em vez da ergonomia bruta. E = clamp(clamp(ergo bruta, 0, 100) × (1+b), 0, 100); TED = E − max(0, 100 − 300/W), com W em kg. Com W ≤ 3, TED = E. Os modificadores do equipamento se aplicam ao objetivo TED e à restrição de inércia de mira. Funciona com Tchebycheff aumentado.",
+    "true_ergo_tooltip": "Quando ativado, o peso de ergonomia otimiza o TrueErgo Delta (TED) em vez da ergonomia bruta.\n`E = clamp(clamp(ergo bruta, 0, 100) × (1+b), 0, 100)\nTED = E − max(0, 100 − 300/W)`\nW é o peso em kg. Com W ≤ 3, TED = E.\nOs modificadores do equipamento se aplicam ao objetivo TED e à restrição de inércia de mira. Funciona com Tchebycheff aumentado.",
     "tchebycheff": "Modo Ponto Ideal (Tchebycheff)",
     "tchebycheff_tooltip": "Otimiza para encontrar o equilíbrio perfeito entre ergonomia, recuo e preço simultaneamente."
   },
@@ -141,13 +141,13 @@
     "min_mag_capacity": "Capacidade mín. do carregador",
     "max_moa": "MOA máx. (dispersão)",
     "exact_moa_floor": "Mínimo exato do controle",
-    "exact_moa_floor_tooltip": "Quando ativado, o mínimo do controle vem do solucionador: o menor MOA que suas outras restrições permitem no modelo MOA provisório (mais lento, até 30 s). Quando desativado, o mínimo é uma estimativa teórica que pode não ser alcançável.",
+    "exact_moa_floor_tooltip": "Quando ativado, o mínimo do controle vem do solucionador: o menor MOA que suas outras restrições permitem no modelo MOA provisório (mais lento, até 30 s).\nQuando desativado, o mínimo é uma estimativa teórica que pode não ser alcançável.",
     "min_mag_unit": "cartuchos",
     "off": "Desligado",
     "prevent_overswing": "Evitar inércia de mira",
-    "prevent_overswing_tooltip": "Exige W × (1 − E/100) ≤ 3, ou seja, TED ≥ 0. A igualdade não é inércia de mira. W é o peso em kg; E é a ergonomia ajustada pelo equipamento, limitada a 0–100. Isso não impõe um limite de peso de 7 kg.",
+    "prevent_overswing_tooltip": "Exige:\n`W × (1 − E/100) ≤ 3 ⇔ TED ≥ 0`\nA igualdade não é inércia de mira.\nW é o peso em kg; E é a ergonomia ajustada pelo equipamento, limitada a 0–100.\nIsso não impõe um limite de peso de 7 kg.",
     "equip_ergo_penalty": "Penalidade de equipamento (b)",
-    "equip_ergo_penalty_tooltip": "Modificador combinado de ergonomia do equipamento: −20% significa b = −0.20. A ergonomia bruta é limitada a 0–100, multiplicada por (1+b) e limitada novamente a 0–100. Aplica-se ao objetivo TrueErgo mesmo com Evitar inércia de mira desativado."
+    "equip_ergo_penalty_tooltip": "Modificador combinado de ergonomia do equipamento: −20% significa b = −0.20.\nA ergonomia bruta é limitada a 0–100, multiplicada por (1+b) e limitada novamente a 0–100.\nAplica-se ao objetivo TrueErgo mesmo com Evitar inércia de mira desativado."
   },
   "results": {
     "optimization_status": "Estado de Otimização",

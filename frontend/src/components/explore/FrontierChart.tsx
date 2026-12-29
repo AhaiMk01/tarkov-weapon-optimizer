@@ -1,9 +1,10 @@
 import { createContext, memo, useContext, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Card, Typography, theme } from 'antd'
+import { Typography, theme } from 'antd'
 import { ScatterChart, Scatter, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 import type { ExplorePoint } from '../../api/client'
 import { ApproximateTag } from '../common/ResultStatus'
+import { RichTip } from '../common/RichTip'
 import { Stat } from '../common/Stat'
 import type { AxisScale } from './exploreAxis'
 import { pointLabelOf, samePoint } from './exploreBuild'
@@ -78,16 +79,15 @@ function PointTooltip({ point, comparing }: { point: ExplorePoint; comparing: bo
   const { pinnedPoint } = useContext(MarksContext)
   if (pinnedPoint !== null) return null
   return (
-    <Card size="small">
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        {comparing && point.weapon_name && <Text strong>{point.weapon_name}</Text>}
+    <div className="chart-tip">
+      <RichTip heading={comparing && point.weapon_name}>
         {point.ted !== undefined && <Text>{t('ui.chart_ted')}: <Text strong><Stat kind="ted" value={point.ted} /></Text></Text>}
         <Text>{t('ui.chart_ergonomics')}: <Text strong><Stat kind="ergo" value={point.ergo} /></Text></Text>
         <Text>{t('sidebar.recoil_v')}: <Text strong><Stat kind="recoil" value={point.recoil_v} /></Text></Text>
         <Text>{t('ui.chart_price')}: <Stat kind="price" value={point.price} /></Text>
         <ApproximateTag result={point} />
-      </div>
-    </Card>
+      </RichTip>
+    </div>
   )
 }
 

@@ -11,6 +11,7 @@ import { buildManifestTree, collectExpandableKeys } from './manifestTree'
 import { MANIFEST_VIEWS, type ManifestView } from './manifestView'
 import { ManifestTree } from './ManifestTreeView'
 import { PanelLabel } from './PanelLabel'
+import { RichTip } from './RichTip'
 import type { OptimizeResponse, ItemDetail } from '../../api/client'
 import { isShownTedDelta } from '../../solver/trueErgo'
 
@@ -167,7 +168,7 @@ export function BuildManifest({
       render: (val: number) => val !== 0 && <Stat kind="partRecoil" value={val} />,
     },
     ...(showTed ? [{
-      title: <Tooltip title={t('ui.ted_part_tooltip')}>{t('ui.ted_part_label')}</Tooltip>,
+      title: <Tooltip title={<RichTip>{t('ui.ted_part_tooltip')}</RichTip>}>{t('ui.ted_part_label')}</Tooltip>,
       dataIndex: 'ted_delta',
       key: 'ted_delta',
       width: 80,

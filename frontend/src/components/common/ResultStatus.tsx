@@ -8,6 +8,7 @@ import type { OptimizeResponse } from '../../api/client'
 import { authorityOf, bannerOf, qualifierKey, resultViewOf, shownReason } from './resultView'
 import type { AuthorityInput, Qualifier, ReasonView, ResultView, Tone } from './resultView'
 import type { Failure } from './failureView'
+import { RichTip } from './RichTip'
 import type { RunAction } from './RunButton'
 import { FactGrid, StatusCard } from './StatusCard'
 import { boundsFactsOf, metaFactsOf, solverFactsOf } from './statusFacts'
@@ -40,7 +41,7 @@ function QualifierTags({ qualifiers, style }: { qualifiers: readonly Qualifier[]
   return (
     <>
       {qualifiers.map(q => (
-        <Tooltip key={q} title={t(`${qualifierKey(q)}_tooltip`)}>
+        <Tooltip key={q} title={<RichTip>{t(`${qualifierKey(q)}_tooltip`)}</RichTip>}>
           <StatusTag tone="warning" style={style}>{t(qualifierKey(q))}</StatusTag>
         </Tooltip>
       ))}
@@ -55,7 +56,7 @@ function QualifierTags({ qualifiers, style }: { qualifiers: readonly Qualifier[]
 function OneCopyTag({ style }: { style?: CSSProperties }) {
   const { t } = useTranslation()
   return (
-    <Tooltip title={t('results.one_copy_per_part_tooltip')}>
+    <Tooltip title={<RichTip>{t('results.one_copy_per_part_tooltip')}</RichTip>}>
       <Tag style={{ margin: 0, ...style }}>{t('results.one_copy_per_part')}</Tag>
     </Tooltip>
   )
@@ -80,7 +81,7 @@ export function ApproximateTag({ result, style }: { result: AuthorityInput; styl
   const authority = authorityOf(result)
   if (authority.level === 'certified_optimal') return null
   return (
-    <Tooltip title={t(authority.detailKey)}>
+    <Tooltip title={<RichTip>{t(authority.detailKey)}</RichTip>}>
       <Tag style={{ margin: 0, ...style }}>{t('results.authority_approximate_optimal_short')}</Tag>
     </Tooltip>
   )

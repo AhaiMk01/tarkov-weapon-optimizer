@@ -23,7 +23,7 @@
     "fast": "Fast",
     "auto": "Auto",
     "precise": "Precise",
-    "solver_precision_tooltip": "Auto: Precise, but Fast for the largest weapons when TrueErgo or Prevent Overswing is on (Explore stays on Precise). Fast: quick but approximate. Precise: proves the best build, or that none exists, if it finishes in time."
+    "solver_precision_tooltip": "Auto: Precise, but Fast for the largest weapons when TrueErgo or Prevent Overswing is on (Explore stays on Precise).\nFast: quick but approximate.\nPrecise: proves the best build, or that none exists, if it finishes in time."
   },
   "advanced": {
     "title": "Advanced",
@@ -122,7 +122,7 @@
     "generate_btn": "Start Optimization",
     "ready_description": "Select weapon and adjust priorities to generate optimal build",
     "true_ergo": "TrueErgo (TED)",
-    "true_ergo_tooltip": "When enabled, the ergonomics weight optimizes TrueErgo Delta (TED), not raw ergonomics. E = clamp(clamp(raw ergo, 0, 100) × (1+b), 0, 100); TED = E − max(0, 100 − 300/W), with W in kg. At W ≤ 3, TED = E. Gear modifiers apply to the TED objective and overswing constraint. Works with augmented Tchebycheff.",
+    "true_ergo_tooltip": "When enabled, the ergonomics weight optimizes TrueErgo Delta (TED), not raw ergonomics.\n`E = clamp(clamp(raw ergo, 0, 100) × (1+b), 0, 100)\nTED = E − max(0, 100 − 300/W)`\nW is weight in kg. At W ≤ 3, TED = E.\nGear modifiers apply to the TED objective and overswing constraint. Works with augmented Tchebycheff.",
     "tchebycheff": "Sweet Spot Mode (Tchebycheff)",
     "tchebycheff_tooltip": "Optimizes for high-efficiency sweet spots by balancing ergo, recoil, and price gaps simultaneously, finding high-value builds that linear weights skip."
   },
@@ -133,7 +133,7 @@
     "min_mag_capacity": "Min Magazine Capacity",
     "max_moa": "Max MOA (Spread)",
     "exact_moa_floor": "Exact slider floor",
-    "exact_moa_floor_tooltip": "When on, the slider's minimum comes from the solver: the smallest MOA your other constraints allow under the provisional MOA model (slower, up to 30 s). When off, the minimum is a theoretical estimate that may not be reachable.",
+    "exact_moa_floor_tooltip": "When on, the slider's minimum comes from the solver: the smallest MOA your other constraints allow under the provisional MOA model (slower, up to 30 s).\nWhen off, the minimum is a theoretical estimate that may not be reachable.",
     "min_mag_unit": "rounds",
     "off": "Off",
     "min_ergo_tag": "Ergo",
@@ -145,9 +145,9 @@
     "inventory_width": "Inventory width",
     "inventory_height": "Inventory height",
     "prevent_overswing": "Prevent Overswing",
-    "prevent_overswing_tooltip": "Requires W × (1 − E/100) ≤ 3, equivalently TED ≥ 0. Equality is not overswing. W is weight in kg; E is gear-adjusted ergonomics clamped to 0–100. This does not impose a 7 kg weight limit.",
+    "prevent_overswing_tooltip": "Requires:\n`W × (1 − E/100) ≤ 3 ⇔ TED ≥ 0`\nEquality is not overswing.\nW is weight in kg; E is gear-adjusted ergonomics clamped to 0–100.\nThis does not impose a 7 kg weight limit.",
     "equip_ergo_penalty": "Equipment Ergo Modifier (b)",
-    "equip_ergo_penalty_tooltip": "Combined equipment ergonomics modifier: −20% means b = −0.20. Clamp raw ergonomics to 0–100, multiply by (1+b), then clamp again to 0–100. Applies to the TrueErgo objective even when Prevent Overswing is off."
+    "equip_ergo_penalty_tooltip": "Combined equipment ergonomics modifier: −20% means b = −0.20.\nClamp raw ergonomics to 0–100, multiply by (1+b), then clamp again to 0–100.\nApplies to the TrueErgo objective even when Prevent Overswing is off."
   },
   "results": {
     "optimization_status": "Optimization Status",

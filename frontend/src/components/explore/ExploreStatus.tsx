@@ -3,6 +3,7 @@ import { Space, Table, Tooltip, Typography } from 'antd'
 import { LoadingIcon } from '../icons'
 import type { ExploreResponse } from '../../api/client'
 import { ModelNotes, ReasonText, StatusTag } from '../common/ResultStatus'
+import { RichTip } from '../common/RichTip'
 import type { RunAction } from '../common/RunButton'
 import { FactGrid, StatusCard } from '../common/StatusCard'
 import { engineLabel, metaFactsOf, solverFactsOf } from '../common/statusFacts'
@@ -16,7 +17,7 @@ const { Text } = Typography
 export function CurveTag({ status }: { status: CurveStatus }) {
   const { t } = useTranslation()
   return (
-    <Tooltip title={t(curveMeaningKey(status))}>
+    <Tooltip title={<RichTip>{t(curveMeaningKey(status))}</RichTip>}>
       <StatusTag tone={CURVE_TONE[status]}>{t(curveStatusKey(status))}</StatusTag>
     </Tooltip>
   )

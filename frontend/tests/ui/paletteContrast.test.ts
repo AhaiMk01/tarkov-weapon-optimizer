@@ -50,8 +50,9 @@ for (const id of Object.keys(themes) as ThemeId[]) {
       assertContrast(`colorText on ${fill}`, token.colorText, token[fill], 4.5);
     }
     assertContrast('accent on colorPrimaryBg', token.colorPrimary, token.colorPrimaryBg, 4.5);
-    assertContrast('tooltip', token.colorTextLightSolid, token.colorBgSpotlight, 4.5);
     assertContrast('barter badge', spotlightAmber, token.colorBgSpotlight, 4.5);
+    assertContrast('short name on a part icon', token.colorTextLightSolid, token.colorBgSpotlight, 4.5);
+    assertContrast('tooltip', components.Tooltip?.colorTextLightSolid as string, components.Tooltip?.colorBgSpotlight as string, 4.5);
     for (const name of ['blue', 'green', 'gold', 'orange', 'red', 'cyan'] as const) assertContrast(`${name} tag`, token[`${name}-7`], token[`${name}-1`], 4.5);
   });
 

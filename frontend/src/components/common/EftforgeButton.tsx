@@ -4,6 +4,7 @@ import { Button, Tooltip } from 'antd'
 import { ExternalLinkIcon } from '../icons'
 import type { Placement } from '../../api/client'
 import { eftforgeRefusalKey, eftforgeUrl, projectToEftforgeV1 } from './eftforgeExport'
+import { RichTip } from './RichTip'
 
 interface EftforgeButtonProps {
   weaponId: string | undefined
@@ -29,7 +30,7 @@ export function EftforgeButton({ weaponId, placements, size = 'small' }: Eftforg
     )
   }
   return (
-    <Tooltip title={t(eftforgeRefusalKey(projection.refusal))}>
+    <Tooltip title={<RichTip>{t(eftforgeRefusalKey(projection.refusal))}</RichTip>}>
       {/* A disabled button swallows hover, so the tooltip sits on a wrapper. */}
       <span style={{ display: 'inline-flex', cursor: 'not-allowed' }}>
         <Button size={size} icon={<ExternalLinkIcon />} disabled style={{ pointerEvents: 'none' }}>

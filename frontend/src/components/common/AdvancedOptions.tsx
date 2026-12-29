@@ -61,7 +61,7 @@ export function AdvancedOptions({
         <div style={rowStyle}>
           <Space size={4}>
             <Text style={labelStyle}>{t('advanced.solver_precision')}</Text>
-            <HelpTip title={t('sidebar.solver_precision_tooltip')} />
+            <HelpTip heading={t('advanced.solver_precision')} title={t('sidebar.solver_precision_tooltip')} />
           </Space>
           <Segmented
             size="small"
@@ -85,7 +85,7 @@ export function AdvancedOptions({
         <div style={rowStyle}>
           <Space size={4}>
             <Text style={labelStyle}>{t('advanced.time_limit')}</Text>
-            <HelpTip title={t('advanced.time_limit_tooltip')} />
+            <HelpTip heading={t('advanced.time_limit')} title={t('advanced.time_limit_tooltip')} />
           </Space>
           <Segmented
             size="small"

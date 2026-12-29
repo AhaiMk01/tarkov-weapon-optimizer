@@ -77,6 +77,17 @@ export function antdTheme(id: ThemeId): ThemeConfig {
       },
       Table: { headerBorderRadius: 0 },
       Tag: { borderRadiusSM: 6 },
+      Tooltip: {
+        colorBgSpotlight: palette.colorBgElevated,
+        colorTextLightSolid: palette.colorText,
+        borderRadius: 7,
+        controlHeight: 28,
+        fontSize: 12,
+        lineHeight: 1.5,
+        maxWidth: 326,
+        paddingSM: 10,
+        paddingXS: 9,
+      },
     },
   }
 }

@@ -10,6 +10,7 @@ import type { TimeLimitSec } from '../common/advancedDefaults'
 import type { Gun, ModInfo, ModCompatibility, ModCategoryOption, PrecisionRequest } from '../../api/client'
 import type { TraderLevels } from '../../solver/types'
 import { FocusTooltip } from '../common/FocusTooltip'
+import { RichTip } from '../common/RichTip'
 import { PanelLabel } from '../common/PanelLabel'
 import { Section } from '../common/Section'
 import { SwitchRow } from '../common/SwitchRow'
@@ -150,7 +151,7 @@ export function ExplorePanel(props: ExplorePanelProps) {
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-              <FocusTooltip title={t('explore.resolution_tooltip')}>
+              <FocusTooltip title={<RichTip heading={t('explore.resolution')}>{t('explore.resolution_tooltip')}</RichTip>}>
                 <Typography.Text type="secondary" tabIndex={0} style={{ fontSize: 12 }}>
                   {t('explore.resolution')}
                 </Typography.Text>

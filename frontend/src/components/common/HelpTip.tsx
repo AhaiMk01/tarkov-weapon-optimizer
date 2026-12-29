@@ -2,17 +2,20 @@ import { useTranslation } from 'react-i18next'
 import { theme } from 'antd'
 import { HelpIcon, InfoIcon } from '../icons'
 import { FocusTooltip } from './FocusTooltip'
+import { RichTip } from './RichTip'
 
 /**
  * Help icon that keyboard and screen-reader users can reach. Its click and key
  * events stop here so it is safe inside a Collapse header, like ResetButton.
  */
 export function HelpTip({
+  heading,
   title,
   icon = 'question',
   tone = 'secondary',
   size = 12,
 }: {
+  heading?: string
   title: React.ReactNode
   icon?: 'question' | 'info'
   tone?: 'secondary' | 'tertiary'
@@ -22,7 +25,7 @@ export function HelpTip({
   const { token } = theme.useToken()
   const Icon = icon === 'info' ? InfoIcon : HelpIcon
   return (
-    <FocusTooltip title={title}>
+    <FocusTooltip title={<RichTip heading={heading}>{title}</RichTip>}>
       <button
         type="button"
         aria-label={t('ui.help')}

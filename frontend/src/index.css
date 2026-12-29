@@ -656,6 +656,97 @@ html, body {
   border: 0;
 }
 
+/* The outline is four hard shadows, so it follows the arrow too. The side padding keeps a tooltip off the edges of the screen. */
+.ant-tooltip,
+.chart-tip {
+  --tip-line: color-mix(in srgb, var(--ant-color-text) 30%, var(--ant-color-bg-elevated));
+  filter:
+    drop-shadow(1px 0 0 var(--tip-line)) drop-shadow(-1px 0 0 var(--tip-line))
+    drop-shadow(0 1px 0 var(--tip-line)) drop-shadow(0 -1px 0 var(--tip-line))
+    drop-shadow(0 4px 8px rgba(0, 0, 0, 0.24));
+  font-variant-numeric: tabular-nums;
+  text-autospace: normal;
+}
+
+.ant-tooltip {
+  padding-inline: 8px;
+}
+
+.chart-tip {
+  padding: 5px 9px;
+  border-radius: 7px;
+  background: var(--ant-color-bg-elevated);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.chart-tip .ant-typography {
+  font-size: inherit;
+}
+
+.rich-tip {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 5px 3px;
+  color: var(--ant-color-text-secondary);
+}
+
+.rich-tip p {
+  margin: 0;
+}
+
+.rich-tip-heading {
+  color: var(--ant-color-text);
+  font-weight: 600;
+}
+
+.rich-tip-formula {
+  padding: 6px 8px;
+  border: 1px solid var(--ant-color-border-secondary);
+  border-radius: 5px;
+  background: var(--ant-color-fill-quaternary);
+  color: var(--ant-color-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+}
+
+.rich-tip-formula > span {
+  display: block;
+  padding-inline-start: 4ch;
+  text-indent: -4ch;
+}
+
+.barter-tip {
+  display: grid;
+  gap: 6px;
+}
+
+.barter-tip-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.barter-tip-name {
+  flex: 1;
+  color: var(--ant-color-text);
+}
+
+.barter-tip-name small {
+  display: block;
+  color: var(--ant-color-text-secondary);
+  font-size: 11px;
+}
+
+.barter-tip-total {
+  padding-top: 6px;
+  border-top: 1px solid var(--ant-color-border-secondary);
+  color: var(--ant-color-text);
+  font-weight: 600;
+}
+
 .ternary-plot:focus-visible {
   outline: 2px solid var(--ternary-ring);
   outline-offset: 2px;

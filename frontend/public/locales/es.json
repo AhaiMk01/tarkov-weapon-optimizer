@@ -23,7 +23,7 @@
     "fast": "Rápido",
     "auto": "Auto",
     "precise": "Preciso",
-    "solver_precision_tooltip": "Auto: Preciso, pero Rápido para las armas más grandes con TrueErgo o Evitar sobregiro activados (Explorar sigue en Preciso). Rápido: veloz pero aproximado. Preciso: demuestra el mejor build, o que no existe ninguno, si termina a tiempo."
+    "solver_precision_tooltip": "Auto: Preciso, pero Rápido para las armas más grandes con TrueErgo o Evitar sobregiro activados (Explorar sigue en Preciso).\nRápido: veloz pero aproximado.\nPreciso: demuestra el mejor build, o que no existe ninguno, si termina a tiempo."
   },
   "advanced": {
     "title": "Avanzado",
@@ -122,7 +122,7 @@
     "generate_btn": "Iniciar Optimización",
     "ready_description": "Selecciona arma y ajusta prioridades para generar build óptima",
     "true_ergo": "TrueErgo (TED)",
-    "true_ergo_tooltip": "Si está activado, el peso de ergonomía optimiza el TrueErgo Delta (TED) en lugar de la ergonomía bruta. E = clamp(clamp(ergo bruta, 0, 100) × (1+b), 0, 100); TED = E − max(0, 100 − 300/W), con W en kg. Con W ≤ 3, TED = E. Los modificadores del equipo se aplican al objetivo TED y a la restricción de sobregiro. Funciona con Tchebycheff aumentado.",
+    "true_ergo_tooltip": "Si está activado, el peso de ergonomía optimiza el TrueErgo Delta (TED) en lugar de la ergonomía bruta.\n`E = clamp(clamp(ergo bruta, 0, 100) × (1+b), 0, 100)\nTED = E − max(0, 100 − 300/W)`\nW es el peso en kg. Con W ≤ 3, TED = E.\nLos modificadores del equipo se aplican al objetivo TED y a la restricción de sobregiro. Funciona con Tchebycheff aumentado.",
     "tchebycheff": "Modo Punto Óptimo (Tchebycheff)",
     "tchebycheff_tooltip": "Optimiza las configuraciones más eficientes equilibrando ergonomía, retroceso y precio simultáneamente, encontrando soluciones intermedias de gran valor."
   },
@@ -141,13 +141,13 @@
     "min_mag_capacity": "Capacidad mín. de cargador",
     "max_moa": "MOA máx. (dispersión)",
     "exact_moa_floor": "Mínimo exacto del control",
-    "exact_moa_floor_tooltip": "Si está activado, el mínimo del control lo calcula el solucionador: el MOA más bajo que permiten tus otras restricciones según el modelo MOA provisional (más lento, hasta 30 s). Si está desactivado, el mínimo es una estimación teórica que puede no ser alcanzable.",
+    "exact_moa_floor_tooltip": "Si está activado, el mínimo del control lo calcula el solucionador: el MOA más bajo que permiten tus otras restricciones según el modelo MOA provisional (más lento, hasta 30 s).\nSi está desactivado, el mínimo es una estimación teórica que puede no ser alcanzable.",
     "min_mag_unit": "cartuchos",
     "off": "Desactivado",
     "prevent_overswing": "Evitar sobregiro",
-    "prevent_overswing_tooltip": "Exige W × (1 − E/100) ≤ 3, es decir, TED ≥ 0. La igualdad no es sobregiro. W es el peso en kg; E es la ergonomía ajustada por el equipo, limitada a 0–100. Esto no impone un límite de peso de 7 kg.",
+    "prevent_overswing_tooltip": "Exige:\n`W × (1 − E/100) ≤ 3 ⇔ TED ≥ 0`\nLa igualdad no es sobregiro.\nW es el peso en kg; E es la ergonomía ajustada por el equipo, limitada a 0–100.\nEsto no impone un límite de peso de 7 kg.",
     "equip_ergo_penalty": "Penalización de equipo (b)",
-    "equip_ergo_penalty_tooltip": "Modificador combinado de ergonomía del equipo: −20% significa b = −0.20. La ergonomía bruta se limita a 0–100, se multiplica por (1+b) y se vuelve a limitar a 0–100. Se aplica al objetivo TrueErgo aunque Evitar sobregiro esté desactivado."
+    "equip_ergo_penalty_tooltip": "Modificador combinado de ergonomía del equipo: −20% significa b = −0.20.\nLa ergonomía bruta se limita a 0–100, se multiplica por (1+b) y se vuelve a limitar a 0–100.\nSe aplica al objetivo TrueErgo aunque Evitar sobregiro esté desactivado."
   },
   "results": {
     "optimization_status": "Estado de Optimización",

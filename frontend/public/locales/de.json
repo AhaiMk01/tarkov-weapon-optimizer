@@ -23,7 +23,7 @@
     "fast": "Schnell",
     "auto": "Auto",
     "precise": "Präzise",
-    "solver_precision_tooltip": "Auto: Präzise, aber Schnell für die größten Waffen, wenn TrueErgo oder „Überschwingen verhindern“ an ist („Erkunden“ bleibt bei Präzise). Schnell: rasch, aber nur eine Näherung. Präzise: beweist den besten Build oder dass es keinen gibt, wenn die Suche rechtzeitig fertig wird."
+    "solver_precision_tooltip": "Auto: Präzise, aber Schnell für die größten Waffen, wenn TrueErgo oder „Überschwingen verhindern“ an ist („Erkunden“ bleibt bei Präzise).\nSchnell: rasch, aber nur eine Näherung.\nPräzise: beweist den besten Build oder dass es keinen gibt, wenn die Suche rechtzeitig fertig wird."
   },
   "advanced": {
     "title": "Erweitert",
@@ -122,7 +122,7 @@
     "generate_btn": "Optimierung starten",
     "ready_description": "Waffe wählen und Prioritäten anpassen für optimales Build",
     "true_ergo": "TrueErgo (TED)",
-    "true_ergo_tooltip": "Wenn aktiviert, optimiert die Ergonomie-Gewichtung das TrueErgo Delta (TED) statt der reinen Ergonomie. E = clamp(clamp(Roh-Ergo, 0, 100) × (1+b), 0, 100); TED = E − max(0, 100 − 300/W), W in kg. Bei W ≤ 3 gilt TED = E. Ausrüstungsmodifikatoren gelten für das TED-Ziel und die Überschwingen-Bedingung. Funktioniert mit erweitertem Tschebyscheff.",
+    "true_ergo_tooltip": "Wenn aktiviert, optimiert die Ergonomie-Gewichtung das TrueErgo Delta (TED) statt der reinen Ergonomie.\n`E = clamp(clamp(Roh-Ergo, 0, 100) × (1+b), 0, 100)\nTED = E − max(0, 100 − 300/W)`\nW ist das Gewicht in kg. Bei W ≤ 3 gilt TED = E.\nAusrüstungsmodifikatoren gelten für das TED-Ziel und die Überschwingen-Bedingung. Funktioniert mit erweitertem Tschebyscheff.",
     "tchebycheff": "Sweet-Spot-Modus (Tschebyscheff)",
     "tchebycheff_tooltip": "Optimiert für hocheffiziente Sweet-Spots durch gleichzeitigen Ausgleich von Ergonomie, Rückstoß und Preis."
   },
@@ -141,13 +141,13 @@
     "min_mag_capacity": "Min. Magazinkapazität",
     "max_moa": "Max. MOA (Streuung)",
     "exact_moa_floor": "Exakte Untergrenze",
-    "exact_moa_floor_tooltip": "Wenn an, kommt das Minimum des Schiebereglers vom Solver: der kleinste MOA, den deine übrigen Einschränkungen im vorläufigen MOA-Modell zulassen (langsamer, bis zu 30 s). Wenn aus, ist das Minimum eine theoretische Schätzung, die eventuell nicht erreichbar ist.",
+    "exact_moa_floor_tooltip": "Wenn an, kommt das Minimum des Schiebereglers vom Solver: der kleinste MOA, den deine übrigen Einschränkungen im vorläufigen MOA-Modell zulassen (langsamer, bis zu 30 s).\nWenn aus, ist das Minimum eine theoretische Schätzung, die eventuell nicht erreichbar ist.",
     "min_mag_unit": "Schuss",
     "off": "Aus",
     "prevent_overswing": "Überschwingen verhindern",
-    "prevent_overswing_tooltip": "Verlangt W × (1 − E/100) ≤ 3, also TED ≥ 0. Gleichheit ist kein Überschwingen. W ist das Gewicht in kg; E ist die durch Ausrüstung angepasste Ergonomie, begrenzt auf 0–100. Dies setzt kein Gewichtslimit von 7 kg.",
+    "prevent_overswing_tooltip": "Bedingung:\n`W × (1 − E/100) ≤ 3 ⇔ TED ≥ 0`\nGleichheit ist kein Überschwingen.\nW ist das Gewicht in kg; E ist die durch Ausrüstung angepasste Ergonomie, begrenzt auf 0–100.\nDies setzt kein Gewichtslimit von 7 kg.",
     "equip_ergo_penalty": "Ausrüstungs-Ergonomiestrafe (b)",
-    "equip_ergo_penalty_tooltip": "Gesamter Ergonomie-Modifikator der Ausrüstung: −20 % bedeutet b = −0.20. Die Roh-Ergonomie wird auf 0–100 begrenzt, mit (1+b) multipliziert und dann erneut auf 0–100 begrenzt. Gilt für das TrueErgo-Ziel, auch wenn „Überschwingen verhindern“ aus ist."
+    "equip_ergo_penalty_tooltip": "Gesamter Ergonomie-Modifikator der Ausrüstung: −20 % bedeutet b = −0.20.\nDie Roh-Ergonomie wird auf 0–100 begrenzt, mit (1+b) multipliziert und dann erneut auf 0–100 begrenzt.\nGilt für das TrueErgo-Ziel, auch wenn „Überschwingen verhindern“ aus ist."
   },
   "results": {
     "optimization_status": "Optimierungsstatus",
