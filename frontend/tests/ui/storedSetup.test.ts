@@ -19,6 +19,11 @@ test('a first visit and unreadable storage give the defaults', () => {
   for (const raw of [null, '', '{', 'null', '42', '[]']) assert.deepEqual(readSetup(raw), DEFAULT_SETUP, String(raw));
 });
 
+test('a price weight of 0, which older versions stored, comes back as 1 and leaves the other weights alone', () => {
+  const old = { ...SETUP, ergoWeight: 0, recoilWeight: 100, priceWeight: 0 };
+  assert.deepEqual(readSetup(JSON.stringify(old)), { ...old, priceWeight: 1 });
+});
+
 test('a field that is missing or not valid is its default, and the others are kept', () => {
   const damaged = { ...SETUP, ergoWeight: 700, maxPrice: '150000', includedModIds: ['grip', 3], exploreTradeoff: 'weight', exploreSteps: 5_000, useMOA: undefined, unknown: 1 };
   assert.deepEqual(readSetup(JSON.stringify(damaged)), {

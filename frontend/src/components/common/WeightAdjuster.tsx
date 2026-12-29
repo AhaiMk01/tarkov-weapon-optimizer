@@ -16,7 +16,7 @@ import { defaultMinMag, labelledCapacities } from './magCapacity'
 import type { FloorView } from './floorView'
 import { shownReason } from './resultView'
 import { BALANCED, matchesPreset, WEIGHT_PRESETS, weightShares } from './weightPresets'
-import type { Weights } from '../ternaryKeys'
+import { MIN_PRICE_WEIGHT, type Weights } from '../ternaryKeys'
 import type { FloorState } from '../../runs/runState'
 
 const { Text } = Typography
@@ -111,10 +111,10 @@ function MoaFloorStatus({ computing, view, error, onCancel, cancelling, onRetry 
   )
 }
 
-const AXES: readonly { key: keyof Weights; label: string }[] = [
-  { key: 'ergo', label: 'sidebar.ergonomics' },
-  { key: 'recoil', label: 'item.recoil' },
-  { key: 'price', label: 'sidebar.price' },
+const AXES: readonly { key: keyof Weights; label: string; min: number }[] = [
+  { key: 'ergo', label: 'sidebar.ergonomics', min: 0 },
+  { key: 'recoil', label: 'item.recoil', min: 0 },
+  { key: 'price', label: 'sidebar.price', min: MIN_PRICE_WEIGHT },
 ]
 
 function WeightPanel({ weights, onChange, useTrueErgo, onUseTrueErgoChange }: {
@@ -182,7 +182,7 @@ function WeightPanel({ weights, onChange, useTrueErgo, onUseTrueErgoChange }: {
                     {weights[axis.key]} <span style={{ color: token.colorText, fontWeight: 600 }}>({shares[axis.key]}%)</span>
                   </span>
                 </div>
-                <Slider ariaLabelForHandle={t(axis.label)} style={{ margin: '4px 6px 0' }} value={weights[axis.key]} onChange={v => onChange({ ...weights, [axis.key]: v })} min={0} max={100} />
+                <Slider ariaLabelForHandle={t(axis.label)} style={{ margin: '4px 6px 0' }} value={weights[axis.key]} onChange={v => onChange({ ...weights, [axis.key]: v })} min={axis.min} max={100} />
               </div>
             )) : <TernaryPlot weights={weights} onChange={onChange} />}
           </div>

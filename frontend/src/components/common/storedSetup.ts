@@ -4,6 +4,7 @@
  */
 
 import type { ExploreTradeoff } from '../../runs/runState';
+import { MIN_PRICE_WEIGHT } from '../ternaryKeys';
 
 export interface StoredSetup {
   weaponId: string;
@@ -62,5 +63,6 @@ export function readSetup(raw: string | null): StoredSetup {
     return { ...DEFAULT_SETUP };
   }
   const known = Object.entries(VALID).filter(([field, valid]) => valid(stored[field])).map(([field]) => [field, stored[field]]);
-  return { ...DEFAULT_SETUP, ...Object.fromEntries(known) };
+  const setup: StoredSetup = { ...DEFAULT_SETUP, ...Object.fromEntries(known) };
+  return { ...setup, priceWeight: Math.max(MIN_PRICE_WEIGHT, setup.priceWeight) };
 }

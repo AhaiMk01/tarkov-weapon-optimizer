@@ -36,6 +36,9 @@ test('all seven presets are offered and the one that matches the weights is high
   assert.deepEqual(presets(render()).map(p => p.label), ['recoil', 'ergo', 'balanced', 'performance', 'recoil_focus', 'ergo_focus', 'price']);
   assert.deepEqual(highlighted(33, 34, 33), ['balanced']);
   assert.deepEqual(highlighted(48, 48, 2), ['performance']);
+  assert.deepEqual(highlighted(23, 75, 2), ['recoil_focus']);
+  assert.deepEqual(highlighted(75, 23, 2), ['ergo_focus']);
+  assert.deepEqual(highlighted(20, 70, 10), []);
   assert.deepEqual(highlighted(0, 0, 100), ['price']);
   assert.deepEqual(highlighted(50, 30, 20), []);
 });
@@ -59,6 +62,13 @@ test('the remembered view opens: the triangle by default, or three sliders', () 
   stored.set('weightUiSliders', 'true');
   assert.deepEqual(view(), { triangle: false, sliders: 3 });
   stored.clear();
+});
+
+test('the price slider stops at 1, the other two reach 0', () => {
+  stored.set('weightUiSliders', 'true');
+  const sliders = [...render().matchAll(/<div[^>]*role="slider"[^>]*>/g)].map(m => [/aria-label="([^"]+)"/.exec(m[0])?.[1], /aria-valuemin="(\d+)"/.exec(m[0])?.[1]]);
+  stored.clear();
+  assert.deepEqual(sliders, [['sidebar.ergonomics', '0'], ['item.recoil', '0'], ['sidebar.price', '1']]);
 });
 
 test('weights that are all zero leave the triangle handle in the middle', () => {
