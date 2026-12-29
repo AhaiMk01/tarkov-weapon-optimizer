@@ -318,6 +318,7 @@
     "cancelling": "Cancelando…",
     "acq_preset": "do preset",
     "acq_preset_tooltip": "Fornecida pelo preset base sem custo extra.",
+    "all_from_preset": "Todas as peças vêm do preset base",
     "acq_owned": "possuído",
     "acq_owned_tooltip": "Retirada do seu próprio estoque, sem custo.",
     "owned_receiver": "Usa a sua própria {{name}} (não pode ser comprada)",

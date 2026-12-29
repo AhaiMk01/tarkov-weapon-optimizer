@@ -1,35 +1,18 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { App, Tooltip, theme } from 'antd'
+import { Tooltip, theme } from 'antd'
 import type { PresetDetail } from '../../api/client'
-import { iconToast } from '../icons/toneIcon'
 import { CopyName } from './CopyName'
 import { FocusTooltip } from './FocusTooltip'
 import { HelpTip } from './HelpTip'
 import { Stat } from './Stat'
 import { statView, type StatKind } from './statFormat'
 import { PresetTooltipContent } from './UsingPresetCard'
+import { useCopyText } from './useCopyText'
 
 function WeaponStage({ base }: { base: PresetDetail }) {
-  const { t } = useTranslation()
-  const { message } = App.useApp()
+  const copy = useCopyText()
   const image = base.image_large ?? base.icon
-  const copy = (text: string) => {
-    const succeed = () => message.open(iconToast('success', t('toast.copied')))
-    if (navigator.clipboard && window.isSecureContext) {
-      navigator.clipboard.writeText(text).then(succeed)
-      return
-    }
-    const textArea = document.createElement('textarea')
-    textArea.value = text
-    textArea.style.position = 'fixed'
-    textArea.style.left = '-9999px'
-    document.body.appendChild(textArea)
-    textArea.select()
-    document.execCommand('copy')
-    document.body.removeChild(textArea)
-    succeed()
-  }
   return (
     <div className="hero-weapon">
       {image && (

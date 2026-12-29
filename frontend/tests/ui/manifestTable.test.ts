@@ -101,3 +101,14 @@ test('the loyalty level is apart from the trader, so the levels line up; a selle
   assert.match(cell({ source: 'barter:mechanic' }), />Mechanic<\/span> \(ui\.barter_badge_long\)<\/span><span[^>]*>LL2<\/span>/);
   assert.doesNotMatch(cell({ source: 'fleaMarket', trader_level: undefined }), />LL/);
 });
+
+test('a build made only of preset parts says so, and a bare receiver says it has none', () => {
+  const preset = { id: 'preset', receiver_id: 'gun', name: 'Test gun', price: 0, items: [{ itemId: 'grip', count: 1 }], acquisition: { source: 'offer' } };
+  const fromPreset = { ...part, acquisition: { source: 'preset', presetId: 'preset', offerSource: null, offerIndex: null } };
+  const shown = (selected_items: object[], viewMode: string) => render({ result: { ...result, selected_preset: preset, selected_items }, viewMode });
+  for (const viewMode of ['detailed', 'table']) {
+    assert.match(shown([fromPreset], viewMode), />ui\.all_from_preset</);
+    assert.match(shown([], viewMode), />ui\.none</);
+    assert.doesNotMatch(shown([fromPreset, part], viewMode), />ui\.(all_from_preset|none)</);
+  }
+});

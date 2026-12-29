@@ -318,6 +318,7 @@
     "cancelling": "Anulowanie…",
     "acq_preset": "z presetu",
     "acq_preset_tooltip": "Dostarczone przez preset bazowy bez dodatkowego kosztu.",
+    "all_from_preset": "Wszystkie części pochodzą z presetu bazowego",
     "acq_owned": "posiadane",
     "acq_owned_tooltip": "Wzięte z twojego zapasu bez kosztu.",
     "owned_receiver": "Używa twojego własnego {{name}} (nie można kupić)",

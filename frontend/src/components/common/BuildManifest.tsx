@@ -70,7 +70,7 @@ export function BuildManifest({
   }))
   const collapsedIds = collapseState.forResult === result ? collapseState.ids : EMPTY_SET
 
-  const listedItems = useMemo(() => partitionManifest(result).listed, [result])
+  const { listed: listedItems, preset: presetItems } = useMemo(() => partitionManifest(result), [result])
   const tree = useMemo(() => (isTreeView ? buildManifestTree(result) : null), [isTreeView, result])
   const setCollapsedIds = useCallback((ids: ReadonlySet<string>) => setCollapseState({ forResult: result, ids }), [result])
 
@@ -247,7 +247,7 @@ export function BuildManifest({
     <>
       {toolbar}
       <div className="band-rows">
-        {isEmpty ? <Text type="secondary" style={{ display: 'block', padding: '12px 16px' }}>{t('ui.none')}</Text> : renderContent()}
+        {isEmpty ? <Text type="secondary" style={{ display: 'block', padding: '12px 16px' }}>{t(presetItems.length > 0 ? 'ui.all_from_preset' : 'ui.none')}</Text> : renderContent()}
       </div>
     </>
   )

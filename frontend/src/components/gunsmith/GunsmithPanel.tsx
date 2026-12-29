@@ -1,14 +1,14 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, Select, Typography, message, theme } from 'antd'
+import { Alert, Select, Typography, theme } from 'antd'
 import { GridIcon, GunsmithIcon, SearchIcon } from '../icons'
-import { iconToast } from '../icons/toneIcon'
 import { caliberLabel } from '../common/caliberLabels'
 import { PartIcon } from '../common/PartIcon'
 import { CopyName } from '../common/CopyName'
 import { LevelConfig } from '../common/LevelConfig'
 import { PanelLabel } from '../common/PanelLabel'
 import { Section } from '../common/Section'
+import { useCopyText } from '../common/useCopyText'
 import { taskLabel, taskMatches } from './taskLabel'
 import type { GunsmithTask } from '../../api/client'
 import type { TraderLevels } from '../../solver/types'
@@ -146,31 +146,14 @@ interface GunsmithPanelProps {
 
 export function GunsmithPanel(props: GunsmithPanelProps) {
   const { t } = useTranslation()
-  const [messageApi, contextHolder] = message.useMessage()
-  const copyText = (text: string) => {
-    const successMsg = t('toast.copied')
-    if (navigator.clipboard && window.isSecureContext) {
-      navigator.clipboard.writeText(text).then(() => messageApi.open(iconToast('success', successMsg)))
-    } else {
-      const textArea = document.createElement('textarea')
-      textArea.value = text
-      textArea.style.position = 'fixed'
-      textArea.style.left = '-9999px'
-      document.body.appendChild(textArea)
-      textArea.select()
-      document.execCommand('copy')
-      document.body.removeChild(textArea)
-      messageApi.open(iconToast('success', successMsg))
-    }
-  }
+  const copy = useCopyText()
   return (
     <>
-      {contextHolder}
       <Section label={<PanelLabel title={t('gunsmith.select_task')} />}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <Select showSearch={{ searchIcon: <SearchIcon /> }} style={{ width: '100%' }} value={props.selectedTask?.id} onChange={props.onTaskChange} filterOption={(input, option) => option !== undefined && taskMatches(option.task, input)} options={props.gunsmithTasks.map(task => ({ value: task.id, label: taskLabel(task), task }))} />
+          <Select aria-label={t('gunsmith.select_task')} showSearch={{ searchIcon: <SearchIcon /> }} style={{ width: '100%' }} value={props.selectedTask?.id} onChange={props.onTaskChange} filterOption={(input, option) => option !== undefined && taskMatches(option.task, input)} options={props.gunsmithTasks.map(task => ({ value: task.id, label: taskLabel(task), task }))} />
           {props.tasksSaved && <Alert type="warning" showIcon title={t('gunsmith.saved_list')} />}
-          {props.selectedTask && <TaskDetails task={props.selectedTask} caliber={props.caliber} partIcons={props.partIcons} copy={copyText} />}
+          {props.selectedTask && <TaskDetails task={props.selectedTask} caliber={props.caliber} partIcons={props.partIcons} copy={copy} />}
         </div>
       </Section>
       <LevelConfig

@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Button, Drawer, Grid, Table, Typography, theme } from 'antd'
+import { Button, Drawer, Grid, Table, Typography, theme, type TableProps } from 'antd'
 import { ChevronIcon, CloseIcon, ExploreIcon, OptimizeIcon, SuccessIcon, SwapIcon } from '../icons'
 import { EmptyState } from '../common/EmptyState'
 import { BuildSummary } from '../common/BuildSummary'
@@ -18,6 +18,7 @@ import { paletteColorAt, seriesPalette } from '../../theme/seriesPalette'
 import { CoverageDetails, ExploreStatusCard } from './ExploreStatus'
 import { FrontierChart } from './FrontierChart'
 import { PinnedPoint } from './PinnedPoint'
+import { WeaponLegend, WeaponSwatch } from './WeaponLegend'
 import { ergoAxisOf } from './exploreAxis'
 import { pointAsBuild, samePoint } from './exploreBuild'
 import { hasNoBuildsUnderLimits, recoveryActionsOf } from './exploreLimits'
@@ -31,6 +32,24 @@ const { useToken } = theme
 
 /** More weapons than this start closed on an ultrawide screen: every open row holds a table of its own. */
 const MAX_WEAPONS_OPEN = 4
+
+type RowExpandIconProps = ComponentProps<NonNullable<NonNullable<TableProps<{ name: string }>['components']>['ExpandIcon']>>
+
+function RowExpandIcon({ expanded, expandable, onClick, record }: RowExpandIconProps) {
+  const { t } = useTranslation()
+  return expandable && (
+    <Button
+      type="text"
+      size="small"
+      icon={<ChevronIcon rotate={expanded ? 0 : -90} />}
+      aria-expanded={expanded}
+      aria-label={`${t(expanded ? 'ui.collapse_branch' : 'ui.expand_branch')}: ${record?.name}`}
+      onClick={onClick}
+    />
+  )
+}
+
+const WEAPON_TABLE_COMPONENTS = { ExpandIcon: RowExpandIcon }
 
 interface ExploreResultProps {
   /**
@@ -135,6 +154,7 @@ export function ExploreResult({
   // result exists, so a plain ref is still null when the effect first runs and
   // nothing would re-trigger it once the real tree mounts.
   const [rootEl, setRootEl] = useState<HTMLDivElement | null>(null)
+  const [legendEl, setLegendEl] = useState<HTMLDivElement | null>(null)
   const statusRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const screens = Grid.useBreakpoint()
@@ -155,7 +175,7 @@ export function ExploreResult({
     const LIST_CHROME = 100 // section header + table head + padding + borders
     const measure = () => {
       const budget =
-        root.clientHeight - (statusRef.current?.offsetHeight ?? 0) - PLOT_CHROME
+        root.clientHeight - (statusRef.current?.offsetHeight ?? 0) - (legendEl?.offsetHeight ?? 0) - PLOT_CHROME
       const available = budget - (split ? 0 : listRef.current?.offsetHeight ?? 0)
       // The table height is derived from the same budget rather than from the list's own height, so
       // the two measurements cannot feed each other into a resize loop.
@@ -171,9 +191,10 @@ export function ExploreResult({
     ro.observe(root)
     if (statusRef.current) ro.observe(statusRef.current)
     if (listRef.current) ro.observe(listRef.current)
+    if (legendEl) ro.observe(legendEl)
     if (plotRef.current) ro.observe(plotRef.current)
     return () => ro.disconnect()
-  }, [rootEl, isDesktop, split, hasPoints])
+  }, [rootEl, legendEl, isDesktop, split, hasPoints])
   const activePin = useMemo(() => {
     if (pinned === null) return null
     const dotMovedFromPanel = !isMobile && (pinned.h !== chartHeight || (isDesktop && pinned.w !== measured.plotWidth))
@@ -360,6 +381,7 @@ export function ExploreResult({
       <div className="explore-panes" data-split={split}>
       {hasPoints && (
       <div className="band explore-chart">
+        {comparing && split && inspected !== null && <WeaponLegend ref={setLegendEl} weapons={series} currentId={inspected.weapon_id} />}
         <div
           ref={plotRef}
           style={{ height: chartHeight, position: 'relative' }}
@@ -393,6 +415,7 @@ export function ExploreResult({
         const table = comparing ? (
           <Table
             size="small"
+            components={WEAPON_TABLE_COMPONENTS}
             dataSource={weaponRows}
             pagination={false}
             scroll={{ x: true, y: !split && weaponRows.length > 8 ? tableScrollY : undefined }}
@@ -415,28 +438,13 @@ export function ExploreResult({
                   )}
                 </div>
               ),
-              expandIcon: ({ expanded, expandable, onExpand, record }) => expandable && (
-                <Button
-                  type="text"
-                  size="small"
-                  icon={<ChevronIcon rotate={expanded ? 0 : -90} />}
-                  aria-expanded={expanded}
-                  aria-label={`${t(expanded ? 'ui.collapse_branch' : 'ui.expand_branch')}: ${record.name}`}
-                  onClick={event => onExpand(record, event)}
-                />
-              ),
               rowExpandable: row => row.run.response !== null || row.run.error !== undefined,
             }}
             columns={[
               {
                 title: t('explore.weapon'),
                 dataIndex: 'name',
-                render: (name: string, row: WeaponRow) => (
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                    <span style={{ width: 8, height: 8, borderRadius: 8, background: row.color, flexShrink: 0 }} />
-                    {name}
-                  </span>
-                ),
+                render: (name: string, row: WeaponRow) => <WeaponSwatch name={name} color={row.color} />,
               },
               {
                 title: t('explore.status'),
@@ -494,21 +502,7 @@ export function ExploreResult({
         const resultsTitle = <PanelLabel title={t('explore.results_list')} summary={[String(comparing ? weaponRows.length : exploreResult.length)]} />
         // Collapsed, the header doubles as the chart legend; expanded, the table's
         // own first column already carries the swatches, so it becomes a plain title.
-        const header = !listOpen && comparing && weaponRows.length > 0 ? (
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 12px', alignItems: 'center' }}>
-            {weaponRows.map(row => (
-              <span
-                key={row.id}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12 }}
-              >
-                <span
-                  style={{ width: 8, height: 8, borderRadius: 8, background: row.color, flexShrink: 0 }}
-                />
-                {row.name}
-              </span>
-            ))}
-          </div>
-        ) : resultsTitle
+        const header = !listOpen && comparing && weaponRows.length > 0 ? <WeaponLegend weapons={weaponRows} /> : resultsTitle
 
         if (split) {
           return inspection ? (

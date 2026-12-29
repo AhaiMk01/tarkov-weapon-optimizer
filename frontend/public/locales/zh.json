@@ -318,6 +318,7 @@
     "cancelling": "正在取消…",
     "acq_preset": "预设自带",
     "acq_preset_tooltip": "由基础预设自带，无额外费用。",
+    "all_from_preset": "所有配件均来自基础预设",
     "acq_owned": "已拥有",
     "acq_owned_tooltip": "取自你自己的库存，无需花费。",
     "owned_receiver": "使用你自己的{{name}}（无法购买）",

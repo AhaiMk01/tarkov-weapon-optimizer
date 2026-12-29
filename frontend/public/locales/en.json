@@ -318,6 +318,7 @@
     "cancelling": "Cancelling…",
     "acq_preset": "from preset",
     "acq_preset_tooltip": "Supplied by the base preset at no extra cost.",
+    "all_from_preset": "All parts come from the base preset",
     "acq_owned": "owned",
     "acq_owned_tooltip": "Taken from your own stock at no cost.",
     "owned_receiver": "Uses your own {{name}} (it can't be bought)",

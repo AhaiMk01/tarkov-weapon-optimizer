@@ -318,6 +318,7 @@
     "cancelling": "Megszakítás…",
     "acq_preset": "presetből",
     "acq_preset_tooltip": "Az alap preset biztosítja, külön költség nélkül.",
+    "all_from_preset": "Minden alkatrész az alap presetből származik",
     "acq_owned": "saját",
     "acq_owned_tooltip": "A saját készletedből, ingyen.",
     "owned_receiver": "A saját {{name}} fegyvered (nem vásárolható)",
