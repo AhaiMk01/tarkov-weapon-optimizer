@@ -758,7 +758,7 @@ function AppContent({
       `${weaponName} - ${t('ui.build_manifest')}`,
       authorityLine(build),
       '',
-      `${t('sidebar.ergonomics')}: ${stats.ergonomics.toFixed(1)} | ${t('ui.vert_recoil')}: ${stats.recoil_vertical.toFixed(1)} | ${t('ui.horiz_recoil')}: ${stats.recoil_horizontal.toFixed(1)} | ${t('ui.weight_label')}: ${stats.total_weight.toFixed(2)} ${t('ui.weight_unit')} | ${t('ui.total_cost')}: ~ ${formatPrice(stats.total_price)}`,
+      `${t('sidebar.ergonomics')}: ${stats.ergonomics.toFixed(1)} | ${t('sidebar.recoil_v')}: ${stats.recoil_vertical.toFixed(1)} | ${t('sidebar.recoil_h')}: ${stats.recoil_horizontal.toFixed(1)} | ${t('ui.weight_label')}: ${stats.total_weight.toFixed(2)} ${t('ui.weight_unit')} | ${t('ui.total_cost')}: ~ ${formatPrice(stats.total_price)}`,
       '',
       `${t('ui.table_items')}:`,
       ...shoppingListLines(build, shoppingLabels),
@@ -778,7 +778,7 @@ function AppContent({
       `${task.task_name} - ${task.weapon_name}`,
       authorityLine(gunsmithResult),
       '',
-      `${t('sidebar.ergonomics')}: ${gunsmithResult.final_stats.ergonomics.toFixed(1)} | ${t('ui.vert_recoil')}: ${gunsmithResult.final_stats.recoil_vertical.toFixed(1)} | ${t('ui.horiz_recoil')}: ${gunsmithResult.final_stats.recoil_horizontal.toFixed(1)} | ${t('ui.weight_label')}: ${gunsmithResult.final_stats.total_weight.toFixed(2)} ${t('ui.weight_unit')} | ${t('ui.total_cost')}: ~ ${formatPrice(gunsmithResult.final_stats.total_price)}`,
+      `${t('sidebar.ergonomics')}: ${gunsmithResult.final_stats.ergonomics.toFixed(1)} | ${t('sidebar.recoil_v')}: ${gunsmithResult.final_stats.recoil_vertical.toFixed(1)} | ${t('sidebar.recoil_h')}: ${gunsmithResult.final_stats.recoil_horizontal.toFixed(1)} | ${t('ui.weight_label')}: ${gunsmithResult.final_stats.total_weight.toFixed(2)} ${t('ui.weight_unit')} | ${t('ui.total_cost')}: ~ ${formatPrice(gunsmithResult.final_stats.total_price)}`,
       '',
       `${t('ui.table_items')}:`,
       ...shoppingListLines(gunsmithResult, shoppingLabels)

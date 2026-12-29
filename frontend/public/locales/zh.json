@@ -104,7 +104,7 @@
     "recover_hint": "请移除某项限制，或放开市场与商人，然后重新分析。",
     "remove_limit": "移除 {{limit}}",
     "open_in_optimize": "在改枪优化中打开",
-    "settings_changed": "设置已更改，重新求解即可更新"
+    "settings_changed_hint": "重新求解即可更新"
   },
   "optimize": {
     "header": "属性权重",
@@ -150,8 +150,11 @@
   },
   "results": {
     "optimization_status": "求解结果",
-    "optimization_bounds": "目标界 [{{lower}}, {{upper}}]；绝对间隙 {{gap}}；容差 {{tolerance}}",
-    "optimization_score_exact": "目标得分 {{score}}；间隙 0",
+    "solver": "求解器",
+    "objective_score": "目标得分",
+    "objective_bounds": "目标界",
+    "absolute_gap": "绝对间隙",
+    "gap_tolerance": "绝对间隙 / 容差",
     "precision_auto_ran": "自动选用 → {{mode}}",
     "authority_certified_optimal": "已证明最优",
     "authority_certified_optimal_short": "已证明",
@@ -184,7 +187,8 @@
     "build_found": "已找到配装",
     "details": "详情",
     "previous_build": "上一次的配装，按之前的设置得出",
-    "settings_changed": "设置已更改，重新优化即可更新"
+    "settings_changed": "设置已更改",
+    "settings_changed_hint": "重新优化即可更新"
   },
   "notice": {
     "feasible_time": "已在时间上限处停止——可能还有更好的配装。",
@@ -225,11 +229,8 @@
     "weapon_category": "武器类型",
     "caliber_type": "口径",
     "fire_mode": "开火模式",
-    "vert_recoil": "垂直后坐",
-    "horiz_recoil": "水平后坐",
     "total_cost": "总花费",
     "weight_label": "重量",
-    "recoil_sum": "后坐",
     "base_preset_used": "基于预设",
     "naked_receiver": "裸枪",
     "preset_purchase_at": "预设购买途径",
@@ -246,7 +247,6 @@
     "table_items": "配件列表",
     "chart_ergonomics": "人机",
     "chart_ted": "TED",
-    "chart_recoil_v": "垂直后坐",
     "chart_price": "价格",
     "pvp": "PvP",
     "pvp_season": "PvP 赛季",

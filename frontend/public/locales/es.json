@@ -55,7 +55,7 @@
     "ted_axis_hint": "TrueErgo está activado, así que esta curva usa TED en lugar de la ergonomía. TED también cuenta el peso del arma; por debajo de 0 hay sobregiro.",
     "ready_description": "Selecciona una o más armas y una estrategia, explora la frontera de Pareto. Las armas extra se superponen en el mismo gráfico.",
     "limit_price": "Precio máx.",
-    "limit_recoil": "Retroceso V máx.",
+    "limit_recoil": "Retroceso vertical máx.",
     "limit_ergo": "Ergo mín.",
     "compare_hint": "Abre la galería para añadir armas. Un arma es una sola frontera; las extra se superponen en el mismo gráfico. Comerciantes, presupuesto, compensación e inclusión/exclusión de mods se comparten.",
     "comparing": "Explorando {{name}} ({{current}}/{{total}})",
@@ -104,7 +104,7 @@
     "recover_hint": "Quita un límite o abre el acceso al mercado y a los comerciantes, y vuelve a iniciar el análisis.",
     "remove_limit": "Quitar {{limit}}",
     "open_in_optimize": "Abrir en Optimizar",
-    "settings_changed": "Los ajustes han cambiado: ejecuta el análisis de nuevo para actualizar"
+    "settings_changed_hint": "Ejecuta el análisis de nuevo para actualizar"
   },
   "optimize": {
     "header": "Ajuste de Pesos",
@@ -150,8 +150,11 @@
   },
   "results": {
     "optimization_status": "Estado de Optimización",
-    "optimization_bounds": "Límites del objetivo [{{lower}}, {{upper}}]; brecha absoluta {{gap}}; tolerancia {{tolerance}}",
-    "optimization_score_exact": "Puntuación del objetivo {{score}}; brecha 0",
+    "solver": "Solucionador",
+    "objective_score": "Puntuación del objetivo",
+    "objective_bounds": "Límites del objetivo",
+    "absolute_gap": "Brecha absoluta",
+    "gap_tolerance": "Brecha absoluta / tolerancia",
     "precision_auto_ran": "Auto → {{mode}}",
     "authority_certified_optimal": "Óptimo demostrado",
     "authority_certified_optimal_short": "Demostrado",
@@ -184,7 +187,8 @@
     "build_found": "Build encontrado",
     "details": "Detalles",
     "previous_build": "Build anterior, hecha con tus ajustes previos",
-    "settings_changed": "Los ajustes han cambiado: vuelve a optimizar para actualizar"
+    "settings_changed": "Los ajustes han cambiado",
+    "settings_changed_hint": "Vuelve a optimizar para actualizar"
   },
   "notice": {
     "feasible_time": "Se detuvo por el límite de tiempo — puede existir un build mejor.",
@@ -225,11 +229,8 @@
     "weapon_category": "Categoría de Arma",
     "caliber_type": "Calibre",
     "fire_mode": "Modo de disparo",
-    "vert_recoil": "Retroceso Vert.",
-    "horiz_recoil": "Retroceso Horiz.",
     "total_cost": "Costo Total",
     "weight_label": "Peso",
-    "recoil_sum": "Retroceso",
     "base_preset_used": "Preset Usado",
     "naked_receiver": "Cajón de mecanismos",
     "preset_purchase_at": "Comprar preset en",
@@ -246,7 +247,6 @@
     "table_items": "Artículos",
     "chart_ergonomics": "Ergo",
     "chart_ted": "TED",
-    "chart_recoil_v": "Retroceso V",
     "chart_price": "Precio",
     "pvp": "PvP",
     "pvp_season": "Temporada PvP",

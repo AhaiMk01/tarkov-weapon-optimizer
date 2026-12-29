@@ -20,6 +20,7 @@
 
 import type { Certification, OptimizationMetadata, OptimizeResponse, ProofAuthority } from '../../api/client';
 import { PUBLIC_REASONS } from '../../solver/physical/reasons';
+import type { SolverEngine } from '../../solver/types';
 
 // ---------------------------------------------------------------------------------------------
 // Authority
@@ -338,12 +339,18 @@ export function headlineOf(authority: Authority, reason: ReasonView | null): Hea
   return authority.level === 'certified_optimal' ? badge('best', 'success') : badge('found', 'info');
 }
 
-/** What the banner of a result says: its headline, or that the settings it was made with are no longer the current ones. */
-export type Banner = Pick<Headline, 'kind' | 'key' | 'tone' | 'retry'>;
+export interface Banner extends Pick<Headline, 'kind' | 'key' | 'tone' | 'retry'> {
+  noteKey: string | null;
+  showsMeta: boolean;
+}
 
-export function bannerOf({ headline, authority }: Pick<ResultView, 'headline' | 'authority'>, now: { stale: boolean; running: boolean }): Banner {
-  if (!now.stale) return headline;
-  return { kind: 'notice', key: now.running && authority.hasBuild ? 'results.previous_build' : 'results.settings_changed', tone: 'info', retry: false };
+const LEVELS_NAMED_AFTER_HEADLINE: Partial<Record<AuthorityLevel, true>> = { certified_optimal: true, approximate_optimal: true, certified_infeasible: true };
+
+export function bannerOf({ headline, authority, cancelled }: Pick<ResultView, 'headline' | 'authority' | 'cancelled'>, now: { stale: boolean; running: boolean }): Banner {
+  const { kind, key, tone, retry } = headline;
+  if (!now.stale) return { kind, key, tone, retry, noteKey: !cancelled && LEVELS_NAMED_AFTER_HEADLINE[authority.level] === true ? authority.titleKey : null, showsMeta: true };
+  if (!now.running) return { kind: 'notice', key: 'results.settings_changed', tone: 'warning', retry: false, noteKey: 'results.settings_changed_hint', showsMeta: false };
+  return { kind: 'notice', key: authority.hasBuild ? 'results.previous_build' : 'results.settings_changed', tone: 'info', retry: false, noteKey: null, showsMeta: false };
 }
 
 /** The search finished and there is no build under the request's limits: a certified emptiness, or that of the Fast or the provisional MOA model. */
@@ -351,20 +358,21 @@ export function hasNoBuildUnderLimits(r: AuthorityInput & Pick<OptimizeResponse,
   return levelOf(r) === 'certified_infeasible' || (r.status === 'incomplete' && reasonViewOf(r.reason)?.kind === 'model_empty');
 }
 
-/** The quiet facts next to the headline ("367 ms · Fast"): the solve time, and the mode the request ran in. */
 export interface MetaView {
   /** Whole milliseconds, `null` when the time is not a positive finite number. */
   ms: number | null;
   /** The mode the user asked for (`auto` resolves per request) and the mode that ran; `null` when the response does not say. */
   request: 'auto' | 'fast' | 'precise' | null;
   mode: 'fast' | 'precise' | null;
+  engines: readonly SolverEngine[];
 }
 
-export function metaOf(r: Partial<Pick<OptimizeResponse, 'solve_time_ms' | 'precision_request' | 'precision_resolved'>>): MetaView {
+export function metaOf(r: Partial<Pick<OptimizeResponse, 'solve_time_ms' | 'precision_request' | 'precision_resolved'>> & { optimization?: Pick<OptimizationMetadata, 'engine'> }): MetaView {
   const ms = typeof r.solve_time_ms === 'number' && Number.isFinite(r.solve_time_ms) && r.solve_time_ms > 0 ? Math.round(r.solve_time_ms) : null;
   const mode = r.precision_resolved === 'fast' || r.precision_resolved === 'precise' ? r.precision_resolved : null;
   const request = r.precision_request === 'auto' || r.precision_request === 'fast' || r.precision_request === 'precise' ? r.precision_request : null;
-  return { ms, request, mode };
+  const engine = r.optimization?.engine;
+  return { ms, request, mode, engines: engine === undefined ? [] : [engine] };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -379,7 +387,6 @@ export interface ResultView {
   cancelled: boolean;
   /** What a regular player sees: a badge or one plain sentence. The rest of this view is for the Details panel. */
   headline: Headline;
-  /** Tone of the alert: that of the headline (a cancel is informational whatever the level). */
   tone: Tone;
   meta: MetaView;
   /** The result came from Fast with at most one copy of each part (Allow repeated parts off): a quiet note for the Details panel only. */

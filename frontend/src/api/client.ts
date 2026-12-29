@@ -1,6 +1,6 @@
 import type {
   Certification, DiagnosisLimits, FloorTransfer, FrontierFallback, GunsmithTaskRecord, IdealPoint, InfeasibleDiagnosis, MOAFloorRequest, ModelQualification, MoaQualification, OptimizeRequest, Placement, PrecisionRequest, PrecisionResolved,
-  PresetComponent, SolveStatus, WitnessScope,
+  PresetComponent, SolverEngine, SolveStatus, WitnessScope,
 } from '../solver/types';
 import {
   DEFAULT_EXPLORE_TIME_LIMIT_MS, DEFAULT_FLOOR_TIME_LIMIT_MS, DEFAULT_OPTIMIZE_TIME_LIMIT_MS, DIAGNOSIS_TIME_LIMIT_MS, resolveTimeLimit,
@@ -12,7 +12,7 @@ import type { RequestOptions, WorkerLike } from './workerChannel';
 // reference harness can read them) and re-exported here with the request/response records that use them.
 export type {
   Certification, DiagnosisLimits, FloorTransfer, FrontierFallback, IdealPoint, InfeasibleDiagnosis, MOAFloorRequest, ModelQualification, MoaQualification, OptimizeRequest, Placement, PhysicalCertificate, PrecisionRequest, PrecisionResolved,
-  PresetComponent, ProofAuthority, Relaxation, SolveStatus, WitnessScope,
+  PresetComponent, ProofAuthority, Relaxation, SolverEngine, SolveStatus, WitnessScope,
 } from '../solver/types';
 
 /**
@@ -158,6 +158,8 @@ export interface OptimizationMetadata {
    * the status, certificate, qualifications and reason carry the proof.
    */
   termination: 'optimal' | 'limit';
+  /** The solver that answered; absent when none ran. */
+  engine?: SolverEngine;
   /** Set on a step of a TED-axis Explore curve that was answered from earlier steps: which floor proved it, and by what bound. No solve ran for it. */
   transfer?: FloorTransfer;
   /** Why the frontier DP did not answer this Precise solve, when it was asked first. Telemetry: the certificate says what the answer rests on. */

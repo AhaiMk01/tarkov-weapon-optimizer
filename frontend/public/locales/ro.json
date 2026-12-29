@@ -55,7 +55,7 @@
     "ted_axis_hint": "TrueErgo este activ, deci această curbă folosește TED în loc de ergonomie. TED ține cont și de greutatea armei; sub 0 înseamnă balans la țintire.",
     "ready_description": "Selectează una sau mai multe arme și o strategie, explorează frontiera Pareto. Armele extra se suprapun pe același grafic.",
     "limit_price": "Preț max.",
-    "limit_recoil": "Recul V max.",
+    "limit_recoil": "Recul vertical max.",
     "limit_ergo": "Ergo min.",
     "compare_hint": "Deschide galeria pentru a adăuga arme. O armă este o singură frontieră; cele extra se suprapun pe același grafic. Negustori, buget, compromis și includere/excludere de moduri sunt comune.",
     "comparing": "Explorare {{name}} ({{current}}/{{total}})",
@@ -104,7 +104,7 @@
     "recover_hint": "Elimină o limită sau deschide accesul la piață și comercianți, apoi pornește din nou analiza.",
     "remove_limit": "Elimină {{limit}}",
     "open_in_optimize": "Deschide în Optimizare",
-    "settings_changed": "Setările s-au schimbat — rulează din nou analiza pentru actualizare"
+    "settings_changed_hint": "Rulează din nou analiza pentru actualizare"
   },
   "optimize": {
     "header": "Ajustare Ponderi",
@@ -150,8 +150,11 @@
   },
   "results": {
     "optimization_status": "Stare Optimizare",
-    "optimization_bounds": "Limitele obiectivului [{{lower}}, {{upper}}]; diferență absolută {{gap}}; toleranță {{tolerance}}",
-    "optimization_score_exact": "Scorul obiectivului {{score}}; diferență 0",
+    "solver": "Solver",
+    "objective_score": "Scorul obiectivului",
+    "objective_bounds": "Limitele obiectivului",
+    "absolute_gap": "Diferență absolută",
+    "gap_tolerance": "Diferență absolută / toleranță",
     "precision_auto_ran": "Auto → {{mode}}",
     "authority_certified_optimal": "Optim dovedit",
     "authority_certified_optimal_short": "Dovedit",
@@ -184,7 +187,8 @@
     "build_found": "Build găsit",
     "details": "Detalii",
     "previous_build": "Build-ul anterior, făcut cu setările de dinainte",
-    "settings_changed": "Setările s-au schimbat — re-optimizează pentru actualizare"
+    "settings_changed": "Setările s-au schimbat",
+    "settings_changed_hint": "Re-optimizează pentru actualizare"
   },
   "notice": {
     "feasible_time": "Oprit la limita de timp — poate exista un build mai bun.",
@@ -225,11 +229,8 @@
     "weapon_category": "Categorie Armă",
     "caliber_type": "Calibru",
     "fire_mode": "Mod de tragere",
-    "vert_recoil": "Recul Vert.",
-    "horiz_recoil": "Recul Oriz.",
     "total_cost": "Cost Total",
     "weight_label": "Greutate",
-    "recoil_sum": "Recul",
     "base_preset_used": "Preset Folosit",
     "naked_receiver": "Mecanism gol",
     "preset_purchase_at": "Cumpără preset de la",
@@ -246,7 +247,6 @@
     "table_items": "Obiecte",
     "chart_ergonomics": "Ergo",
     "chart_ted": "TED",
-    "chart_recoil_v": "Recul V",
     "chart_price": "Preț",
     "pvp": "PvP",
     "pvp_season": "PvP Sezon",

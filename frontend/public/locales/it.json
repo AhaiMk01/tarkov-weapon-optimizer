@@ -55,7 +55,7 @@
     "ted_axis_hint": "TrueErgo è attivo, quindi questa curva usa il TED al posto dell’ergonomia. Il TED conta anche il peso dell’arma; sotto 0 c’è sovraelongazione.",
     "ready_description": "Seleziona una o più armi e una strategia, esplora la frontiera di Pareto. Le armi extra si sovrappongono sullo stesso grafico.",
     "limit_price": "Prezzo max",
-    "limit_recoil": "Rinculo V max",
+    "limit_recoil": "Rinculo verticale max",
     "limit_ergo": "Ergo min",
     "compare_hint": "Apri la galleria per aggiungere armi. Un'arma è una singola frontiera; le altre si sovrappongono sullo stesso grafico. Commercianti, budget, trade-off e inclusione/esclusione mod sono condivisi.",
     "comparing": "Esplorazione {{name}} ({{current}}/{{total}})",
@@ -104,7 +104,7 @@
     "recover_hint": "Rimuovi un limite o apri l’accesso al mercato e ai commercianti, poi riavvia l’analisi.",
     "remove_limit": "Rimuovi {{limit}}",
     "open_in_optimize": "Apri in Ottimizza",
-    "settings_changed": "Impostazioni cambiate — riavvia l’analisi per aggiornare"
+    "settings_changed_hint": "Riavvia l’analisi per aggiornare"
   },
   "optimize": {
     "header": "Regolazione Pesi",
@@ -150,8 +150,11 @@
   },
   "results": {
     "optimization_status": "Stato Ottimizzazione",
-    "optimization_bounds": "Limiti dell'obiettivo [{{lower}}, {{upper}}]; gap assoluto {{gap}}; tolleranza {{tolerance}}",
-    "optimization_score_exact": "Punteggio dell'obiettivo {{score}}; gap 0",
+    "solver": "Solver",
+    "objective_score": "Punteggio dell'obiettivo",
+    "objective_bounds": "Limiti dell'obiettivo",
+    "absolute_gap": "Gap assoluto",
+    "gap_tolerance": "Gap assoluto / tolleranza",
     "precision_auto_ran": "Auto → {{mode}}",
     "authority_certified_optimal": "Ottimo dimostrato",
     "authority_certified_optimal_short": "Dimostrato",
@@ -184,7 +187,8 @@
     "build_found": "Build trovato",
     "details": "Dettagli",
     "previous_build": "Build precedente, fatta con le impostazioni di prima",
-    "settings_changed": "Impostazioni cambiate — ri-ottimizza per aggiornare"
+    "settings_changed": "Impostazioni cambiate",
+    "settings_changed_hint": "Ri-ottimizza per aggiornare"
   },
   "notice": {
     "feasible_time": "Fermato al limite di tempo — potrebbe esistere una build migliore.",
@@ -225,11 +229,8 @@
     "weapon_category": "Categoria Arma",
     "caliber_type": "Calibro",
     "fire_mode": "Modalità di fuoco",
-    "vert_recoil": "Rinculo Vert.",
-    "horiz_recoil": "Rinculo Oriz.",
     "total_cost": "Costo Totale",
     "weight_label": "Peso",
-    "recoil_sum": "Rinculo",
     "base_preset_used": "Preset Usato",
     "naked_receiver": "Castello nudo",
     "preset_purchase_at": "Acquista preset da",
@@ -246,7 +247,6 @@
     "table_items": "Oggetti",
     "chart_ergonomics": "Ergo",
     "chart_ted": "TED",
-    "chart_recoil_v": "Rinculo V",
     "chart_price": "Prezzo",
     "pvp": "PvP",
     "pvp_season": "Stagione PvP",

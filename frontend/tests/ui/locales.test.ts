@@ -68,7 +68,8 @@ const RELAX_KEYS = [
 const helperKeys = (): string[] => [
   ...allReasonKeys(),
   ...LEVELS.flatMap(level => [`results.authority_${level}`, `results.authority_${level}_short`, `results.authority_${level}_detail`]),
-  'results.authority_certified_optimal_exact_detail', 'results.authority_certified_infeasible_exact_detail', 'results.optimization_score_exact',
+  'results.authority_certified_optimal_exact_detail', 'results.authority_certified_infeasible_exact_detail',
+  'results.solver', 'results.objective_score', 'results.absolute_gap', 'results.objective_bounds', 'results.gap_tolerance', 'sidebar.recoil_v', 'sidebar.recoil_h',
   ...(['fast_model', 'provisional_moa'] as const).flatMap(q => [qualifierKey(q), `${qualifierKey(q)}_tooltip`]),
   ...CURVE_STATUSES.flatMap(s => [curveStatusKey(s), curveMeaningKey(s)]),
   // The plain default view: the two badges, one sentence per situation, the floor line of each status, the Explore lines.
@@ -76,7 +77,7 @@ const helperKeys = (): string[] => [
   ...NOTICE_IDS.map(noticeKey),
   ...(['proved', 'witnessed', 'unresolved', 'infeasible'] as const).map(kind => `moa_floor.${kind}`),
   'explore.notice_partial', 'explore.notice_infeasible', 'explore.running', 'explore.running_progress', 'explore.cancelled_kept', 'explore.status',
-  'results.details', 'results.settings_changed', 'results.previous_build', 'explore.settings_changed',
+  'results.details', 'results.settings_changed', 'results.settings_changed_hint', 'results.previous_build', 'explore.settings_changed_hint',
   ...FIRE_MODES.map(mode => `fire_mode.${mode}`),
   ...RELAX_KEYS,
   ...EFTFORGE_REFUSALS.map(eftforgeRefusalKey), ...EFTFORGE_MESSAGE_KEYS,
@@ -115,10 +116,9 @@ test('every literal t(\'...\') key in the UI source exists in en.json and zh.jso
 
 test('the Details text of a proof without a gap names no tolerance and no solver word, in any language (ADR 0014, decision 1)', () => {
   for (const lang of EXPECTED) {
-    for (const key of ['results.authority_certified_optimal_exact_detail', 'results.authority_certified_infeasible_exact_detail', 'results.optimization_score_exact']) {
+    for (const key of ['results.authority_certified_optimal_exact_detail', 'results.authority_certified_infeasible_exact_detail', 'results.objective_score', 'results.absolute_gap']) {
       assert.doesNotMatch(locales[lang][key] as string, /frontier|closure|\bDP\b|label|toleran|MILP|HiGHS|seed/i, `${lang} ${key}`);
     }
-    assert.match(locales[lang]['results.optimization_score_exact'] as string, /0/, lang);
   }
 });
 
@@ -136,7 +136,7 @@ test('the default messages are plain in English: no jargon, and "best" only on t
     assert.doesNotMatch(text, JARGON, `${id}: ${text}`);
     assert.doesNotMatch(text, /\b(best|optimal|optimum)\b/i, `${id} must not say or imply "best": ${text}`);
   }
-  for (const key of ['explore.notice_partial', 'explore.notice_infeasible', 'explore.running', 'explore.running_progress', 'explore.cancelled_kept', 'moa_floor.proved', 'moa_floor.witnessed', 'moa_floor.unresolved', 'moa_floor.infeasible', 'results.previous_build', 'results.settings_changed', 'explore.settings_changed', 'gunsmith.cannot_buy', 'gunsmith.no_build', ...RELAX_KEYS, ...EFTFORGE_MESSAGE_KEYS]) {
+  for (const key of ['explore.notice_partial', 'explore.notice_infeasible', 'explore.running', 'explore.running_progress', 'explore.cancelled_kept', 'moa_floor.proved', 'moa_floor.witnessed', 'moa_floor.unresolved', 'moa_floor.infeasible', 'results.previous_build', 'results.settings_changed', 'results.settings_changed_hint', 'explore.settings_changed_hint', 'gunsmith.cannot_buy', 'gunsmith.no_build', ...RELAX_KEYS, ...EFTFORGE_MESSAGE_KEYS]) {
     const text = locales.en[key] as string;
     assert.doesNotMatch(text, JARGON, `${key}: ${text}`);
     assert.doesNotMatch(text, /\b(best|optimal|optimum)\b/i, `${key}: ${text}`);
@@ -176,12 +176,13 @@ test('keys that no view uses any more are gone from every language (no stale str
     'export.eftforge_disabled_repeated_slot', 'export.eftforge_disabled_repeated_item', 'export.eftforge_disabled_round_trip', 'moa_floor.withheld',
     'ui.moa_provisional_short', 'toast.load_failed', 'gunsmith.goal', 'gunsmith.goal_cheapest', 'gunsmith.goal_stats',
     'ui.compact', 'ui.tree_view_tooltip',
+    'ui.vert_recoil', 'ui.horiz_recoil', 'ui.recoil_sum', 'ui.chart_recoil_v', 'explore.settings_changed', 'results.optimization_bounds', 'results.optimization_score_exact',
   ];
   for (const lang of EXPECTED) assert.deepEqual(removed.filter(k => k in locales[lang]), [], lang);
 });
 
 test('the messages about changed settings, a blocked task and a failed load are translated in every language', () => {
-  for (const key of ['results.settings_changed', 'explore.settings_changed', 'gunsmith.cannot_buy', 'gunsmith.no_build', 'error.load_title', 'error.load_hint']) {
+  for (const key of ['results.settings_changed', 'results.settings_changed_hint', 'explore.settings_changed_hint', 'gunsmith.cannot_buy', 'gunsmith.no_build', 'error.load_title', 'error.load_hint']) {
     for (const lang of EXPECTED.filter(l => l !== 'en')) assert.notEqual(locales[lang][key], locales.en[key], `${lang} ${key}`);
   }
 });

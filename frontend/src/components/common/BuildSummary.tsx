@@ -66,11 +66,11 @@ export function BuildSummary({ ergonomics, recoilVertical, recoilHorizontal, wei
           )}
           <dl style={{ margin: 0, display: 'flex', flexWrap: 'wrap', gap: isMobile ? '8px 20px' : '10px 32px' }}>
             {big(t('sidebar.ergonomics'), <Stat kind="ergo" value={Math.min(100, Math.max(0, ergonomics))} />)}
-            {big(t('ui.vert_recoil'), <Stat kind="recoil" value={recoilVertical} />)}
+            {big(t('sidebar.recoil_v'), <Stat kind="recoil" value={recoilVertical} />)}
             {big(t('ui.total_cost'), <Stat kind="price" value={price} />)}
           </dl>
           <dl style={{ margin: 0, display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '4px 20px', fontSize: 13 }}>
-            {small(t('ui.horiz_recoil'), <Stat kind="recoil" value={recoilHorizontal} />)}
+            {small(t('sidebar.recoil_h'), <Stat kind="recoil" value={recoilHorizontal} />)}
             {small(t('ui.weight_label'), <Stat kind="weight" value={weight} />)}
             {moa != null && moa > 0 && (
               // The displayed MOA is the provisional model's value (ADR 0006), not a measured in-game figure: the label is plain, the caveat is in the info tooltip.

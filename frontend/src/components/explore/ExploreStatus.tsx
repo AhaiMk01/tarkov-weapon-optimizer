@@ -1,23 +1,16 @@
-import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, Space, Table, Tooltip, Typography } from 'antd'
-import { CheckCircleOutlined, CloseCircleOutlined, ExclamationCircleOutlined, InfoCircleOutlined, LoadingOutlined } from '@ant-design/icons'
+import { Space, Table, Tooltip, Typography } from 'antd'
+import { LoadingOutlined } from '@ant-design/icons'
 import type { ExploreResponse } from '../../api/client'
-import { DetailsPanel, MetaText, OneCopyTag, QualifierTags, ReasonText, StatusTag } from '../common/ResultStatus'
-import { RunButton, type RunAction } from '../common/RunButton'
+import { ModelNotes, ReasonText, StatusTag } from '../common/ResultStatus'
+import type { RunAction } from '../common/RunButton'
+import { FactGrid, StatusCard } from '../common/StatusCard'
+import { engineLabel, metaFactsOf, solverFactsOf } from '../common/statusFacts'
 import { reasonViewOf, shownReason } from '../common/resultView'
-import type { Tone } from '../common/resultView'
-import { CURVE_TONE, authorityCounts, cancelReasonOf, coverageOf, curveMeaningKey, curveStatusKey, exploreLineOf, exploreMetaOf, runQualifiers, runSingleCopy, settledResponseOf, summarizeRuns } from './exploreView'
+import { CURVE_TONE, authorityCounts, cancelReasonOf, coverageOf, curveMeaningKey, curveStatusKey, exploreLineOf, exploreMetaOf, runQualifiers, runSingleCopy, settledResponseOf, summarizeRuns, weaponsByEngine } from './exploreView'
 import type { CurveStatus, ExploreWeaponRun, UnresolvedTarget } from './exploreView'
 
 const { Text } = Typography
-
-const TONE_ICON: Record<Tone, ReactNode> = {
-  success: <CheckCircleOutlined />,
-  info: <InfoCircleOutlined />,
-  warning: <ExclamationCircleOutlined />,
-  error: <CloseCircleOutlined />,
-}
 
 /** The coverage status of one weapon's sweep, with what it means: discrete schedule coverage, never continuous Pareto optimality. (Details only.) */
 export function CurveTag({ status }: { status: CurveStatus }) {
@@ -79,7 +72,7 @@ export function CoverageDetails({ response, fallbackReason }: { response: Explor
 }
 
 /** Everything the plain default line of the sweep(s) leaves out: coverage status, counts and table, authority counts, model notes, reasons, error text, time and mode. */
-function ExploreDetails({ runs, runTotal, solveTimeMs }: Pick<ExploreStatusAlertProps, 'runs' | 'runTotal' | 'solveTimeMs'>) {
+function ExploreDetails({ runs, runTotal, solveTimeMs }: Pick<ExploreStatusCardProps, 'runs' | 'runTotal' | 'solveTimeMs'>) {
   const { t } = useTranslation()
   const summary = summarizeRuns(runs, runTotal)
   const single = runTotal <= 1
@@ -90,7 +83,7 @@ function ExploreDetails({ runs, runTotal, solveTimeMs }: Pick<ExploreStatusAlert
   const reason = single && first?.response?.reason !== undefined ? reasonViewOf(first.response.reason) : null
   const failures = runs.filter(r => r.error !== undefined)
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+    <>
       {settled !== null && first !== undefined && <CoverageDetails response={settled} fallbackReason={cancelReasonOf(first)} />}
       {!single && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -103,10 +96,7 @@ function ExploreDetails({ runs, runTotal, solveTimeMs }: Pick<ExploreStatusAlert
           </Text>
         </div>
       )}
-      <Space size={8} wrap>
-        <QualifierTags qualifiers={runQualifiers(runs)} />
-        {runSingleCopy(runs) && <OneCopyTag />}
-      </Space>
+      <ModelNotes qualifiers={runQualifiers(runs)} singleCopy={runSingleCopy(runs)} />
       {points.length > 0 && (
         <Text type="secondary">
           {t('explore.points_authority', { proved: counts.certified_optimal, approximate: counts.approximate_optimal, feasible: counts.feasible })}
@@ -116,12 +106,17 @@ function ExploreDetails({ runs, runTotal, solveTimeMs }: Pick<ExploreStatusAlert
       {failures.map(r => (
         <Text key={r.weaponId} type="secondary">{single ? r.error : `${r.weaponName}: ${r.error}`}</Text>
       ))}
-      <MetaText meta={exploreMetaOf(runs, solveTimeMs)} />
-    </div>
+      <FactGrid
+        facts={[
+          ...solverFactsOf(exploreMetaOf(runs, solveTimeMs), t),
+          ...weaponsByEngine(runs).map(({ engine, weapons }) => ({ label: engineLabel([engine]), value: weapons.join(', ') })),
+        ]}
+      />
+    </>
   )
 }
 
-interface ExploreStatusAlertProps {
+interface ExploreStatusCardProps {
   runs: readonly ExploreWeaponRun[]
   /** Weapons requested for the run (the denominator of the weapon counts). */
   runTotal: number
@@ -130,34 +125,24 @@ interface ExploreStatusAlertProps {
   action: RunAction
 }
 
-/**
- * The status of the sweep(s), plain by default: the chart and its points are the result, and this banner says ONE plain line only when the sweep is
- * not complete (running "Computing... n of m", partial, no builds, cancelled, failed). The coverage status, counts and table, the authority of the
- * points, the model notes, the time and mode are in the collapsed Details.
- */
-export function ExploreStatusAlert({ runs, runTotal, solveTimeMs, weaponProgress, action }: ExploreStatusAlertProps) {
+export function ExploreStatusCard({ runs, runTotal, solveTimeMs, weaponProgress, action }: ExploreStatusCardProps) {
   const { t } = useTranslation()
-  const betweenWeapons = action.running && runs.every(r => r.phase !== 'running')
+  const { running } = action
+  const betweenWeapons = running && runs.every(r => r.phase !== 'running')
   const line = betweenWeapons ? null : exploreLineOf(runs, runTotal)
-  const text = [weaponProgress, line && t(line.key, line.params)].filter(Boolean).join(' · ')
-  const tone: Tone = line?.tone ?? (action.running ? 'info' : 'success')
-
+  const text = line && t(line.key, line.params)
+  const points = runs.reduce((sum, r) => sum + (r.response?.points.length ?? 0), 0)
+  const settledFacts = runs.some(r => r.stale)
+    ? [t('explore.settings_changed_hint')]
+    : [points > 0 && `${t('explore.frontier_points')}: ${points}`, ...metaFactsOf(exploreMetaOf(runs, solveTimeMs))]
   return (
-    <div style={{ display: 'flex', flexDirection: 'column' }}>
-      <Alert
-        type={tone}
-        showIcon
-        icon={action.running ? <LoadingOutlined /> : TONE_ICON[tone]}
-        title={
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, width: '100%' }}>
-            <RunButton {...action} />
-            {text !== '' && <Text>{text}</Text>}
-          </div>
-        }
-      />
-      <DetailsPanel>
-        <ExploreDetails runs={runs} runTotal={runTotal} solveTimeMs={solveTimeMs} />
-      </DetailsPanel>
-    </div>
+    <StatusCard
+      tone={line?.tone ?? (running ? 'info' : 'success')}
+      icon={running ? <LoadingOutlined /> : undefined}
+      headline={weaponProgress ?? text ?? t(running ? 'explore.running' : 'toast.explore_success')}
+      facts={running ? [weaponProgress && text] : settledFacts}
+      action={action}
+      details={<ExploreDetails runs={runs} runTotal={runTotal} solveTimeMs={solveTimeMs} />}
+    />
   )
 }

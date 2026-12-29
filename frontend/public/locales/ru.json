@@ -55,7 +55,7 @@
     "ted_axis_hint": "TrueErgo включён, поэтому эта кривая использует TED вместо эргономики. TED учитывает и вес оружия; ниже 0 — занос прицела.",
     "ready_description": "Выберите одно или несколько оружий и стратегию, исследуйте границу Парето. Дополнительные стволы накладываются на тот же график.",
     "limit_price": "Макс. цена",
-    "limit_recoil": "Макс. отдача V",
+    "limit_recoil": "Макс. вертикальная отдача",
     "limit_ergo": "Мин. эрго",
     "compare_hint": "Откройте галерею, чтобы добавить оружие. Одно оружие — один фронтир; остальные накладываются на тот же график. Торговцы, бюджет, компромисс и включение/исключение модов общие.",
     "comparing": "Анализ {{name}} ({{current}}/{{total}})",
@@ -104,7 +104,7 @@
     "recover_hint": "Уберите ограничение или откройте доступ к рынку и торговцам, затем запустите анализ снова.",
     "remove_limit": "Убрать {{limit}}",
     "open_in_optimize": "Открыть в «Оптимизации»",
-    "settings_changed": "Настройки изменены — запустите анализ заново, чтобы обновить"
+    "settings_changed_hint": "Запустите анализ заново, чтобы обновить"
   },
   "optimize": {
     "header": "Настройка весов",
@@ -150,8 +150,11 @@
   },
   "results": {
     "optimization_status": "Статус оптимизации",
-    "optimization_bounds": "Границы цели [{{lower}}, {{upper}}]; абсолютный разрыв {{gap}}; допуск {{tolerance}}",
-    "optimization_score_exact": "Оценка цели {{score}}; разрыв 0",
+    "solver": "Решатель",
+    "objective_score": "Оценка цели",
+    "objective_bounds": "Границы цели",
+    "absolute_gap": "Абсолютный разрыв",
+    "gap_tolerance": "Абсолютный разрыв / допуск",
     "precision_auto_ran": "Авто → {{mode}}",
     "authority_certified_optimal": "Оптимум доказан",
     "authority_certified_optimal_short": "Доказано",
@@ -184,7 +187,8 @@
     "build_found": "Сборка найдена",
     "details": "Подробности",
     "previous_build": "Предыдущая сборка, по прежним настройкам",
-    "settings_changed": "Настройки изменены — оптимизируйте заново, чтобы обновить"
+    "settings_changed": "Настройки изменены",
+    "settings_changed_hint": "Оптимизируйте заново, чтобы обновить"
   },
   "notice": {
     "feasible_time": "Остановлено по лимиту времени — возможно, есть сборка лучше.",
@@ -225,11 +229,8 @@
     "weapon_category": "Категория оружия",
     "caliber_type": "Калибр",
     "fire_mode": "Режим огня",
-    "vert_recoil": "Верт. отдача",
-    "horiz_recoil": "Гориз. отдача",
     "total_cost": "Общая стоимость",
     "weight_label": "Вес",
-    "recoil_sum": "Отдача",
     "base_preset_used": "Используемый пресет",
     "naked_receiver": "Голый ствол",
     "preset_purchase_at": "Где купить пресет",
@@ -246,7 +247,6 @@
     "table_items": "Предметы",
     "chart_ergonomics": "Эрго",
     "chart_ted": "TED",
-    "chart_recoil_v": "Отдача V",
     "chart_price": "Цена",
     "pvp": "PvP",
     "pvp_season": "PvP Сезон",

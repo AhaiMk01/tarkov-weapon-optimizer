@@ -9,14 +9,14 @@ import { PanelLabel } from '../common/PanelLabel'
 import { UsingPresetCard } from '../common/UsingPresetCard'
 import { partitionManifest, presetUsage } from '../common/manifest'
 import { EftforgeButton } from '../common/EftforgeButton'
-import { ApproximateTag, AuthorityTag, DetailsPanel, QualifierTags, ReasonText, StatusTag } from '../common/ResultStatus'
+import { ApproximateTag, PointStatusCard, StatusTag } from '../common/ResultStatus'
+import { RecoveryCard } from '../common/RecoveryCard'
 import { Stat } from '../common/Stat'
 import type { ManifestView } from '../common/manifestView'
 import { RunButton, type RunAction } from '../common/RunButton'
-import { qualifiersOf, reasonViewOf } from '../common/resultView'
 import type { ExplorePoint, ExploreResponse, OptimizeResponse } from '../../api/client'
 import { paletteColorAt, seriesPalette } from '../../theme/seriesPalette'
-import { CoverageDetails, ExploreStatusAlert } from './ExploreStatus'
+import { CoverageDetails, ExploreStatusCard } from './ExploreStatus'
 import { FrontierChart } from './FrontierChart'
 import { PinnedPoint } from './PinnedPoint'
 import { ergoAxisOf } from './exploreAxis'
@@ -68,13 +68,13 @@ export function ExploreResult({
   const exploring = run.phase === 'running'
   const { token } = useToken()
   const yKey = resultTradeoff === 'price' ? 'recoil_v' : 'price'
-  const yLabel = resultTradeoff === 'price' ? t('ui.chart_recoil_v') : t('ui.chart_price')
+  const yLabel = resultTradeoff === 'price' ? t('sidebar.recoil_v') : t('ui.chart_price')
 
   const exploreResult = useMemo(() => pointsOfRuns(runs), [runs])
   /** The points say which axis was swept: with TrueErgo they carry TED, whatever the form has been changed to since. */
   const tedAxis = exploreResult.some(p => p.ted !== undefined)
   const xKey = xKeyOf(resultTradeoff, tedAxis)
-  const xLabel = resultTradeoff === 'ergo' ? t('ui.chart_recoil_v') : tedAxis ? t('ui.chart_ted') : t('ui.chart_ergonomics')
+  const xLabel = resultTradeoff === 'ergo' ? t('sidebar.recoil_v') : tedAxis ? t('ui.chart_ted') : t('ui.chart_ergonomics')
   const ergoAxis = useMemo(
     () => (xKey === 'recoil_v' || exploreResult.length === 0 ? null : ergoAxisOf(exploreResult.map(p => p[xKey] ?? 0))),
     [exploreResult, xKey],
@@ -124,7 +124,7 @@ export function ExploreResult({
   const [listOpen, setListOpen] = useState(false)
 
   /**
-   * The plot takes whatever height the panel has left after the status alert and
+   * The plot takes whatever height the panel has left after the status card and
    * the results list. Measured rather than flex-grown: recharts' ResponsiveContainer
    * measures its own parent, so as a flex item with no definite height it settles
    * to a collapsed size instead of filling the space.
@@ -133,7 +133,7 @@ export function ExploreResult({
   // result exists, so a plain ref is still null when the effect first runs and
   // nothing would re-trigger it once the real tree mounts.
   const [rootEl, setRootEl] = useState<HTMLDivElement | null>(null)
-  const alertRef = useRef<HTMLDivElement>(null)
+  const statusRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const screens = Grid.useBreakpoint()
   const isDesktop = !!screens.lg
@@ -152,7 +152,7 @@ export function ExploreResult({
     const LIST_CHROME = 116 // collapse header + table head + padding + borders
     const measure = () => {
       const budget =
-        root.clientHeight - (alertRef.current?.offsetHeight ?? 0) - GAPS - CARD_CHROME
+        root.clientHeight - (statusRef.current?.offsetHeight ?? 0) - GAPS - CARD_CHROME
       const available = budget - (listRef.current?.offsetHeight ?? 0)
       // The table height is derived from the same budget rather than from the list's own height, so
       // the two measurements cannot feed each other into a resize loop.
@@ -165,7 +165,7 @@ export function ExploreResult({
     // Observing the list covers expand/collapse without depending on listOpen.
     const ro = new ResizeObserver(measure)
     ro.observe(root)
-    if (alertRef.current) ro.observe(alertRef.current)
+    if (statusRef.current) ro.observe(statusRef.current)
     if (listRef.current) ro.observe(listRef.current)
     return () => ro.disconnect()
   }, [rootEl, isDesktop])
@@ -292,8 +292,6 @@ export function ExploreResult({
   }
 
   return (
-    // Fills the right panel exactly: the alert and the list keep their natural
-    // height, the chart absorbs whatever is left, so the panel never scrolls.
     <div
       ref={setRootEl}
       style={{
@@ -304,8 +302,8 @@ export function ExploreResult({
         minHeight: 0,
       }}
     >
-      <div ref={alertRef} style={{ flex: '0 0 auto', display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <ExploreStatusAlert
+      <div ref={statusRef} style={{ flex: '0 0 auto', display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <ExploreStatusCard
           runs={runs}
           runTotal={runTotal}
           solveTimeMs={solveTime > 0 ? solveTime : undefined}
@@ -313,16 +311,7 @@ export function ExploreResult({
           action={action}
         />
         {recoveryActions.length > 0 && (
-          <Card size="small">
-            <div aria-live="polite" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <Text>{t('explore.recover_hint')}</Text>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                {recoveryActions.map(({ id, label }) => (
-                  <Button key={id} style={{ height: 'auto', minHeight: 32, paddingBlock: 4, whiteSpace: 'normal', textAlign: 'start' }} onClick={() => onRecover(id)}>{label}</Button>
-                ))}
-              </div>
-            </div>
-          </Card>
+          <RecoveryCard hint={t('explore.recover_hint')} actions={recoveryActions.map(({ id, label }) => ({ label, onClick: () => onRecover(id) }))} />
         )}
       </div>
       {exploreResult.length > 0 && (
@@ -394,7 +383,6 @@ export function ExploreResult({
                 ),
               },
               {
-                // The plain status of the weapon's sweep: a check when it is complete, else the same one-line message the banner uses.
                 title: t('explore.status'),
                 dataIndex: 'run',
                 render: (run: ExploreWeaponRun) => {
@@ -486,16 +474,7 @@ export function ExploreResult({
         {detailPoint && detailBuild && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             {isMobile && openButton}
-            <div>
-              <ApproximateTag result={detailPoint} />
-              <DetailsPanel>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                  <AuthorityTag result={detailPoint} />
-                  <QualifierTags qualifiers={qualifiersOf(detailPoint)} />
-                  <ReasonText reason={reasonViewOf(detailPoint.reason)} />
-                </div>
-              </DetailsPanel>
-            </div>
+            <PointStatusCard result={detailBuild} />
             {detailStats && (
               <BuildSummary
                 ergonomics={detailStats.ergonomics}

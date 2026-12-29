@@ -65,6 +65,7 @@ test('a refused request is answered by the MILP exactly as if the DP had never b
   for (const [extra, detail] of [[{ maxPrice: 1_500 }, 'price cap'], [{ maxRecoilSum: 200 }, 'recoil cap with a cost that is not recoil alone']] as const) {
     const params = paramsOf(world(), extra), asked = await solve(params), direct = await milp(params);
     assert.equal(asked.proof_authority, 'native_two_seed');
+    assert.equal(asked.optimization.engine, 'milp', 'the solver that answered, not the one that was asked first');
     const { frontier_fallback, ...bounds } = asked.optimization;
     assert.deepEqual(frontier_fallback, { cause: 'refused', detail });
     assert.deepEqual({ ...asked, optimization: bounds, solve_time_ms: 0 }, { ...direct, solve_time_ms: 0 });
@@ -152,7 +153,8 @@ test('a closure is published under its own authority: gap 0, no tolerance, no no
   for (const extra of [{}, TED, { ...TED, minTed: 30 }, { preventOverswing: true, maxWeight: 5 }, { priceWeight: 0, maxRecoilSum: 140 }]) {
     const params = paramsOf(world(), extra), closed = await solve(params), native = await milp(params), label = JSON.stringify(extra);
     assert.deepEqual([closed.status, closed.physical_certificate, closed.proof_authority], ['optimal', 'certified_optimal', 'frontier_dp_closure'], label);
-    assert.deepEqual(closed.optimization, { lower_bound: closed.objective_value, upper_bound: closed.objective_value, absolute_gap: 0, tolerance: 0, nodes: 0, termination: 'optimal' }, label);
+    assert.deepEqual(closed.optimization, { lower_bound: closed.objective_value, upper_bound: closed.objective_value, absolute_gap: 0, tolerance: 0, nodes: 0, termination: 'optimal', engine: 'dp' }, label);
+    assert.equal(native.optimization.engine, 'milp', label);
     assert.deepEqual([native.physical_certificate, native.proof_authority], ['certified_optimal', 'native_two_seed'], label);
     const ahead = (closed.objective_value as number) - (native.objective_value as number);
     assert.ok(ahead >= -1e-9 && ahead <= native.optimization.tolerance, `${label}: ${ahead}`);
@@ -163,7 +165,7 @@ test('an empty closure proves infeasibility, without a bound', async () => {
   for (const extra of [{ minTed: 101 }, { maxWeight: 1 }, { includeItems: ['a', 'b'] }]) {
     const response = await solve(paramsOf(world(), extra));
     assert.deepEqual([response.status, response.physical_certificate, response.proof_authority], ['infeasible', 'certified_infeasible', 'frontier_dp_closure'], JSON.stringify(extra));
-    assert.deepEqual(response.optimization, { lower_bound: null, upper_bound: null, absolute_gap: null, tolerance: 0, nodes: 0, termination: 'optimal' });
+    assert.deepEqual(response.optimization, { lower_bound: null, upper_bound: null, absolute_gap: null, tolerance: 0, nodes: 0, termination: 'optimal', engine: 'dp' });
   }
 });
 

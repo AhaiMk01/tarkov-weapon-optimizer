@@ -7,8 +7,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { ExploreResponse, OptimizationMetadata, OptimizeResponse } from '../../src/api/client';
 import {
-  CURVE_STATUSES, CURVE_TONE, asExploreSnapshot, authorityCounts, coverageOf, curveMeaningKey, curveStatusKey, exploreLineOf, exploreMetaOf, exploreToastOf,
-  isExploreResponse, pointsOfRuns, retainedExploreOf, runLineOf, runQualifiers, settledResponseOf, summarizeRuns,
+  CURVE_STATUSES, CURVE_TONE, asExploreSnapshot, authorityCounts, coverageOf, curveMeaningKey, curveStatusKey, enginesOfRuns, exploreLineOf, exploreMetaOf, exploreToastOf,
+  isExploreResponse, pointsOfRuns, retainedExploreOf, runLineOf, runQualifiers, settledResponseOf, summarizeRuns, weaponsByEngine,
 } from '../../src/components/explore/exploreView';
 import type { ExploreWeaponRun } from '../../src/components/explore/exploreView';
 import { runExplore } from '../../src/solver/exploreSweep';
@@ -283,11 +283,23 @@ test('the default line of several weapons: progress of the live one, a cancel ke
 test('the quiet facts of an Explore request: total time, and the one mode every weapon ran in', async () => {
   const fast = { ...(await sweep([witness(40)])), precision_request: 'auto' as const, precision_resolved: 'fast' as const };
   const precise = { ...(await sweep([witness(40)])), precision_request: 'auto' as const, precision_resolved: 'precise' as const };
-  assert.deepEqual(exploreMetaOf([run('a', fast)], 1234.4), { ms: 1234, request: 'auto', mode: 'fast' });
-  assert.deepEqual(exploreMetaOf([run('a', fast), run('b', fast)], 10), { ms: 10, request: 'auto', mode: 'fast' });
-  assert.deepEqual(exploreMetaOf([run('a', fast), run('b', precise)], 10), { ms: 10, request: 'auto', mode: null }, 'weapons that ran in different modes show no single mode');
-  assert.deepEqual(exploreMetaOf([run('a', null, { phase: 'running' })], undefined), { ms: null, request: null, mode: null });
+  assert.deepEqual(exploreMetaOf([run('a', fast)], 1234.4), { ms: 1234, request: 'auto', mode: 'fast', engines: [] });
+  assert.deepEqual(exploreMetaOf([run('a', fast), run('b', fast)], 10), { ms: 10, request: 'auto', mode: 'fast', engines: [] });
+  assert.deepEqual(exploreMetaOf([run('a', fast), run('b', precise)], 10), { ms: 10, request: 'auto', mode: null, engines: [] }, 'weapons that ran in different modes show no single mode');
+  assert.deepEqual(exploreMetaOf([run('a', null, { phase: 'running' })], undefined), { ms: null, request: null, mode: null, engines: [] });
   assert.equal(exploreMetaOf([run('a', fast)], 0).ms, null);
+});
+
+test('a sweep names the solver of its steps; a comparison says which weapons each solver answered', async () => {
+  const by = (engine: 'dp' | 'milp') => sweep([witness(40, { optimization: { ...OPT, engine } }), noBuild({ status: 'infeasible', physical_certificate: 'certified_infeasible', optimization: { ...LIMIT, engine } })]);
+  const [dp, milp] = [await by('dp'), await by('milp')];
+  assert.deepEqual(enginesOfRuns([run('a', dp)]), ['dp']);
+  assert.deepEqual(enginesOfRuns([run('a', milp)]), ['milp']);
+  assert.deepEqual(enginesOfRuns([run('a', null, { phase: 'failed' })]), []);
+  const compared = [run('a', milp), run('b', dp), run('c', dp)];
+  assert.deepEqual(exploreMetaOf(compared, 5).engines, ['dp', 'milp']);
+  assert.deepEqual(weaponsByEngine(compared), [{ engine: 'dp', weapons: ['B', 'C'] }, { engine: 'milp', weapons: ['A'] }]);
+  assert.deepEqual(weaponsByEngine([run('b', dp), run('c', dp)]), [], 'nothing to break down');
 });
 
 test('the coverage wording is still computed for Details: the curve status keys, the V / I / U / E counts and the authority counts', async () => {
@@ -299,6 +311,6 @@ test('the coverage wording is still computed for Details: the curve status keys,
 
 test('a sweep made with other settings says so in place of its own line, complete or not', async () => {
   for (const response of [await sweep([witness(50)]), await sweep([witness(50), timeout()])]) {
-    assert.deepEqual(exploreLineOf([run('a', response, { stale: true })], 1), { key: 'explore.settings_changed', params: {}, tone: 'info' });
+    assert.deepEqual(exploreLineOf([run('a', response, { stale: true })], 1), { key: 'results.settings_changed', params: {}, tone: 'warning' });
   }
 });

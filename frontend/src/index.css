@@ -313,3 +313,34 @@ html, body {
   font-weight: 600;
   visibility: hidden;
 }
+
+.status-drawer {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition: grid-template-rows 0.2s ease, visibility 0.2s;
+}
+
+.status-drawer[data-open='true'] {
+  grid-template-rows: 1fr;
+  visibility: visible;
+}
+
+.status-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 20px;
+  margin: 0;
+}
+
+@media (max-width: 767px) {
+  .status-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status-drawer {
+    transition: none;
+  }
+}

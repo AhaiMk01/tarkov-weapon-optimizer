@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Grid, theme } from 'antd'
 import { RunButton, type RunAction } from '../components/common/RunButton'
+import { RunButtonsHidden } from '../components/common/runBar'
 import { shouldRevealRight } from './revealRight'
 
 interface ResponsiveLayoutProps {
@@ -15,6 +16,7 @@ interface ResponsiveLayoutProps {
 export function ResponsiveLayout({ left, right, revealRight = false, action }: ResponsiveLayoutProps) {
   const screens = Grid.useBreakpoint()
   const isDesktop = screens.lg
+  const showsRunBar = !screens.md
   const { token } = theme.useToken()
   const rightRef = useRef<HTMLDivElement>(null)
   const previous = useRef<boolean | undefined>(undefined)
@@ -27,6 +29,7 @@ export function ResponsiveLayout({ left, right, revealRight = false, action }: R
   }, [revealRight, isDesktop])
   return (
     <>
+      <RunButtonsHidden value={showsRunBar}>
       <div style={{
         display: 'grid',
         gridTemplateColumns: isDesktop ? '360px minmax(0, 1fr)' : 'minmax(0, 1fr)',
@@ -43,7 +46,8 @@ export function ResponsiveLayout({ left, right, revealRight = false, action }: R
           {right}
         </div>
       </div>
-      {!screens.md && (
+      </RunButtonsHidden>
+      {showsRunBar && (
         <div style={{ display: 'grid', position: 'sticky', bottom: 0, zIndex: 10, margin: '0 -16px', padding: '8px 16px max(8px, env(safe-area-inset-bottom))', background: token.colorBgContainer, borderTop: `1px solid ${token.colorBorderSecondary}` }}>
           <RunButton {...action} />
         </div>

@@ -82,7 +82,7 @@ function PointTooltip({ point, comparing }: { point: ExplorePoint; comparing: bo
         {comparing && point.weapon_name && <Text strong>{point.weapon_name}</Text>}
         {point.ted !== undefined && <Text>{t('ui.chart_ted')}: <Text strong><Stat kind="ted" value={point.ted} /></Text></Text>}
         <Text>{t('ui.chart_ergonomics')}: <Text strong><Stat kind="ergo" value={point.ergo} /></Text></Text>
-        <Text>{t('ui.chart_recoil_v')}: <Text strong><Stat kind="recoil" value={point.recoil_v} /></Text></Text>
+        <Text>{t('sidebar.recoil_v')}: <Text strong><Stat kind="recoil" value={point.recoil_v} /></Text></Text>
         <Text>{t('ui.chart_price')}: <Stat kind="price" value={point.price} /></Text>
         <ApproximateTag result={point} />
       </div>

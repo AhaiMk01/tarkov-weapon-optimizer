@@ -242,6 +242,9 @@ export type PhysicalCertificate = 'certified_optimal' | 'approximate_optimal' | 
  */
 export type ProofAuthority = 'native_two_seed' | 'frontier_dp_closure';
 
+/** The solver that answered: the frontier DP, or HiGHS on a Precise or Fast MILP. */
+export type SolverEngine = 'dp' | 'milp';
+
 /** A certificate with its authority: a certified answer without one does not compile. */
 export type Certification =
   | { physical_certificate: 'certified_optimal' | 'certified_infeasible'; proof_authority: ProofAuthority }

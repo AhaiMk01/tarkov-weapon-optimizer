@@ -104,7 +104,7 @@
     "recover_hint": "制限を外すか、マーケットとトレーダーの利用範囲を広げてから、もう一度分析してください。",
     "remove_limit": "{{limit}} を外す",
     "open_in_optimize": "「最適化」で開く",
-    "settings_changed": "設定が変わりました。もう一度分析すると更新されます"
+    "settings_changed_hint": "もう一度分析すると更新されます"
   },
   "optimize": {
     "header": "重み調整",
@@ -150,8 +150,11 @@
   },
   "results": {
     "optimization_status": "最適化状態",
-    "optimization_bounds": "目的関数の範囲 [{{lower}}, {{upper}}]；絶対ギャップ {{gap}}；許容誤差 {{tolerance}}",
-    "optimization_score_exact": "目的関数のスコア {{score}}；ギャップ 0",
+    "solver": "ソルバー",
+    "objective_score": "目的関数のスコア",
+    "objective_bounds": "目的関数の範囲",
+    "absolute_gap": "絶対ギャップ",
+    "gap_tolerance": "絶対ギャップ / 許容誤差",
     "precision_auto_ran": "自動 → {{mode}}",
     "authority_certified_optimal": "最適性を証明済み",
     "authority_certified_optimal_short": "証明済み",
@@ -184,7 +187,8 @@
     "build_found": "構成が見つかりました",
     "details": "詳細",
     "previous_build": "前回の構成（以前の設定で作成）",
-    "settings_changed": "設定が変わりました。再最適化すると更新されます"
+    "settings_changed": "設定が変わりました",
+    "settings_changed_hint": "再最適化すると更新されます"
   },
   "notice": {
     "feasible_time": "時間制限で停止しました — より良い構成がある可能性があります。",
@@ -225,11 +229,8 @@
     "weapon_category": "武器カテゴリ",
     "caliber_type": "口径",
     "fire_mode": "射撃モード",
-    "vert_recoil": "垂直反動",
-    "horiz_recoil": "水平反動",
     "total_cost": "総コスト",
     "weight_label": "重量",
-    "recoil_sum": "反動",
     "base_preset_used": "使用プリセット",
     "naked_receiver": "素のレシーバー",
     "preset_purchase_at": "プリセット購入先",
@@ -246,7 +247,6 @@
     "table_items": "アイテム",
     "chart_ergonomics": "エルゴ",
     "chart_ted": "TED",
-    "chart_recoil_v": "反動V",
     "chart_price": "価格",
     "pvp": "PvP",
     "pvp_season": "PvP シーズン",

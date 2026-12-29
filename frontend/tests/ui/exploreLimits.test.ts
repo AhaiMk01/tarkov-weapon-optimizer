@@ -60,7 +60,7 @@ test('after an empty run every limit in force can be removed and every closed ma
   const closed = shared({ ...OFF, useBudget: true, fleaAvailable: false, barterAvailable: false });
   assert.deepEqual(recoveryActionsOf(closed, { tradeoff: 'recoil', value: 40 }, t), [
     { id: 'max_price', label: `Remove Budget Limit ≤ ₽${(200000).toLocaleString()}` },
-    { id: 'axis_limit', label: 'Remove Max Recoil V ≤ 40' },
+    { id: 'axis_limit', label: 'Remove Max Vertical Recoil ≤ 40' },
     { id: 'flea_available', label: 'Allow Flea Market' },
     { id: 'barter_available', label: 'Allow barter trades' },
   ]);

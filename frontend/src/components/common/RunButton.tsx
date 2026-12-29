@@ -1,7 +1,8 @@
-import { useState, type ReactNode } from 'react'
+import { useContext, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from 'antd'
 import { LoadingOutlined } from '@ant-design/icons'
+import { RunButtonsHidden } from './runBar'
 import { createRunClick } from './runClick'
 
 export interface RunAction {
@@ -18,6 +19,7 @@ export interface RunAction {
 export function RunButton({ label, icon, running, cancelling, disabled, onRun, onCancel, size }: RunAction & { size?: 'large' }) {
   const { t } = useTranslation()
   const [click] = useState(() => createRunClick())
+  if (useContext(RunButtonsHidden)) return null
   const labelsSharingOneCell = [label, t('ui.cancel_btn'), t('ui.cancelling')]
   const shown = !running ? 0 : cancelling ? 2 : 1
   return (

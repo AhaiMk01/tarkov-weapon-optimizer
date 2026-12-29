@@ -23,6 +23,8 @@ async function curve(extra: Record<string, unknown> = {}, onSolve: (count: numbe
 }
 const authorities = (c: ExploreResponse): (string | undefined)[] => [...new Set([...c.step_outcomes, ...c.points].map(x => x.proof_authority))];
 
+const engines = (c: ExploreResponse): (string | undefined)[] => [...new Set([...c.step_outcomes, ...c.points].map(x => x.optimization.engine))];
+
 /** The attempt gives up at its `at`-th request. */
 async function givingUp<T>(at: number, fallback: FrontierFallback, body: () => Promise<T>): Promise<T> {
   const { solve } = FrontierAttempt.prototype;
@@ -42,6 +44,7 @@ for (const extra of [{}, { use_true_ergo: true }, { ignore: 'recoil' }, { ignore
     assert.ok(response.sweep_schedule.length >= 3, 'the endpoints and a step');
     // Without ergonomics a step caps the recoil while the cost holds the price, which the DP refuses, so the endpoints go to the MILP as well.
     assert.deepEqual(authorities(response), [extra.ignore === 'ergo' ? 'native_two_seed' : 'frontier_dp_closure']);
+    assert.deepEqual(engines(response), [extra.ignore === 'ergo' ? 'milp' : 'dp']);
     assert.equal(solved.length, response.sweep_schedule.length, 'no target is solved twice');
   });
 }
@@ -51,6 +54,7 @@ test('when the DP stops in the middle of a curve the MILP answers every target a
   const { response, solved, rig: r } = await givingUp(3, { cause: 'stopped', detail: 'pairs' }, () => curve());
   assert.equal(response.curve_status, 'complete');
   assert.deepEqual(authorities(response), ['native_two_seed']);
+  assert.deepEqual(engines(response), ['milp']);
   assert.deepEqual(response.sweep_schedule, whole.response.sweep_schedule, 'the schedule starts over');
   assert.equal(solved.length, 3 + response.sweep_schedule.length);
   assert.ok(response.step_outcomes.every(s => s.optimization.frontier_fallback?.detail === 'pairs'));
@@ -64,6 +68,7 @@ test('a cancel in the middle of a DP curve keeps the finished points, and nothin
   assert.equal(response.step_outcomes.filter(s => s.outcome === 'V').length, 2);
   assert.deepEqual([...new Set(response.points.map(p => p.proof_authority))], ['frontier_dp_closure']);
   assert.ok(solved.length <= 3);
+  assert.deepEqual([engines(response).includes('dp'), engines(response).includes('milp')], [true, false], 'a step that never ran names no solver');
 });
 
 test('the request\'s deadline in the middle of a DP step keeps the finished points as well', async () => {

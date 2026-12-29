@@ -55,7 +55,7 @@
     "ted_axis_hint": "TrueErgo est activé : cette courbe utilise le TED au lieu de l’ergonomie. Le TED tient aussi compte du poids de l’arme ; sous 0, il y a de l’inertie de visée.",
     "ready_description": "Sélectionnez une ou plusieurs armes et une stratégie, explorez la frontière de Pareto. Les armes supplémentaires se superposent sur le même graphique.",
     "limit_price": "Prix max",
-    "limit_recoil": "Recul V max",
+    "limit_recoil": "Recul vertical max",
     "limit_ergo": "Ergo min",
     "compare_hint": "Ouvrez la galerie pour ajouter des armes. Une arme donne une frontière ; les autres se superposent sur le même graphique. Marchands, budget, compromis et inclusion/exclusion de mods sont partagés.",
     "comparing": "Exploration de {{name}} ({{current}}/{{total}})",
@@ -104,7 +104,7 @@
     "recover_hint": "Retirez une limite ou ouvrez l’accès au marché et aux marchands, puis relancez l’analyse.",
     "remove_limit": "Retirer {{limit}}",
     "open_in_optimize": "Ouvrir dans Optimiser",
-    "settings_changed": "Réglages modifiés — relancez l’analyse pour mettre à jour"
+    "settings_changed_hint": "Relancez l’analyse pour mettre à jour"
   },
   "optimize": {
     "header": "Ajustement des poids",
@@ -150,8 +150,11 @@
   },
   "results": {
     "optimization_status": "Statut d'optimisation",
-    "optimization_bounds": "Bornes de l’objectif [{{lower}}, {{upper}}] ; écart absolu {{gap}} ; tolérance {{tolerance}}",
-    "optimization_score_exact": "Score de l'objectif {{score}} ; écart 0",
+    "solver": "Solveur",
+    "objective_score": "Score de l'objectif",
+    "objective_bounds": "Bornes de l’objectif",
+    "absolute_gap": "Écart absolu",
+    "gap_tolerance": "Écart absolu / tolérance",
     "precision_auto_ran": "Auto → {{mode}}",
     "authority_certified_optimal": "Optimum prouvé",
     "authority_certified_optimal_short": "Prouvé",
@@ -184,7 +187,8 @@
     "build_found": "Build trouvé",
     "details": "Détails",
     "previous_build": "Build précédent, fait avec vos réglages d’avant",
-    "settings_changed": "Réglages modifiés — ré-optimisez pour mettre à jour"
+    "settings_changed": "Réglages modifiés",
+    "settings_changed_hint": "Ré-optimisez pour mettre à jour"
   },
   "notice": {
     "feasible_time": "Arrêt à la limite de temps — un meilleur build existe peut-être.",
@@ -225,11 +229,8 @@
     "weapon_category": "Catégorie d'arme",
     "caliber_type": "Calibre",
     "fire_mode": "Mode de tir",
-    "vert_recoil": "Recul Vert.",
-    "horiz_recoil": "Recul Horiz.",
     "total_cost": "Coût total",
     "weight_label": "Poids",
-    "recoil_sum": "Recul",
     "base_preset_used": "Preset utilisé",
     "naked_receiver": "Boîtier nu",
     "preset_purchase_at": "Acheter le preset chez",
@@ -246,7 +247,6 @@
     "table_items": "Objets",
     "chart_ergonomics": "Ergo",
     "chart_ted": "TED",
-    "chart_recoil_v": "Recul V",
     "chart_price": "Prix",
     "pvp": "PvP",
     "pvp_season": "PvP Saison",

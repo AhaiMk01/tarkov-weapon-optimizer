@@ -4,7 +4,7 @@ import { EmptyState } from '../common/EmptyState'
 import { BuildSummary } from '../common/BuildSummary'
 import { BuildManifest } from '../common/BuildManifest'
 import { UsingPresetCard } from '../common/UsingPresetCard'
-import { FailureAlert, ResultStatusAlert } from '../common/ResultStatus'
+import { FailureCard, ResultStatusCard } from '../common/ResultStatus'
 import { RunButton, type RunAction } from '../common/RunButton'
 import type { DiagnosisState, SingleRun } from '../../runs/runState'
 import type { TraderLevels } from '../../solver/types'
@@ -35,7 +35,7 @@ export function GunsmithResult({ run, stale, diagnosis, traderLevels, onRelax, v
   if (!result) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        {failure && failure.kind !== 'cancelled' && <FailureAlert failure={failure} />}
+        {failure && failure.kind !== 'cancelled' && <FailureCard failure={failure} />}
         <EmptyState
           icon={<ToolOutlined />}
           description={t('gunsmith.ready_description')}
@@ -48,15 +48,14 @@ export function GunsmithResult({ run, stale, diagnosis, traderLevels, onRelax, v
   const { preset: presetOccurrences } = partitionManifest(result)
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      {failure && failure.kind !== 'cancelled' && <FailureAlert failure={failure} />}
-      <ResultStatusAlert
+      {failure && failure.kind !== 'cancelled' && <FailureCard failure={failure} />}
+      <ResultStatusCard
         result={result}
         action={action}
         stale={stale}
         noBuildText={diagnosis?.relaxations.length ? t('gunsmith.cannot_buy') : t('gunsmith.no_build')}
-      >
-        {diagnosis && <InfeasibleHelp diagnosis={diagnosis} traderLevels={traderLevels} onRelax={onRelax} />}
-      </ResultStatusAlert>
+      />
+      {diagnosis && <InfeasibleHelp diagnosis={diagnosis} traderLevels={traderLevels} onRelax={onRelax} />}
       {hasBuild && result.final_stats && (
         <>
           <BuildSummary

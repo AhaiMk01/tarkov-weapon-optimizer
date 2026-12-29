@@ -5,7 +5,7 @@ import { EmptyState } from '../common/EmptyState'
 import { BuildSummary } from '../common/BuildSummary'
 import { BuildManifest } from '../common/BuildManifest'
 import { UsingPresetCard } from '../common/UsingPresetCard'
-import { FailureAlert, ResultStatusAlert } from '../common/ResultStatus'
+import { FailureCard, ResultStatusCard } from '../common/ResultStatus'
 import { RunButton, type RunAction } from '../common/RunButton'
 import type { OptimizeResponse } from '../../api/client'
 import type { DiagnosisState, SingleRun } from '../../runs/runState'
@@ -46,7 +46,7 @@ export function OptimizeResult({ run, stale, lastBuild, diagnosis, traderLevels,
   if (!result) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        {failure && failure.kind !== 'cancelled' && <FailureAlert failure={failure} />}
+        {failure && failure.kind !== 'cancelled' && <FailureCard failure={failure} />}
         <EmptyState
           icon={<ThunderboltOutlined />}
           description={t('optimize.ready_description')}
@@ -60,14 +60,13 @@ export function OptimizeResult({ run, stale, lastBuild, diagnosis, traderLevels,
   const stats = build?.final_stats
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      {failure && failure.kind !== 'cancelled' && <FailureAlert failure={failure} />}
-      <ResultStatusAlert
+      {failure && failure.kind !== 'cancelled' && <FailureCard failure={failure} />}
+      <ResultStatusCard
         result={result}
         stale={stale}
         action={action}
-      >
-        {diagnosis && <InfeasibleHelp diagnosis={diagnosis} traderLevels={traderLevels} onRelax={onRelax} />}
-      </ResultStatusAlert>
+      />
+      {diagnosis && <InfeasibleHelp diagnosis={diagnosis} traderLevels={traderLevels} onRelax={onRelax} />}
       {build && stats && (
         <section aria-label={isPrevious ? t('results.previous_build') : undefined} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           {isPrevious && <Tag icon={<HistoryOutlined />} style={{ margin: 0, alignSelf: 'flex-start', whiteSpace: 'normal' }}>{t('results.previous_build')}</Tag>}
