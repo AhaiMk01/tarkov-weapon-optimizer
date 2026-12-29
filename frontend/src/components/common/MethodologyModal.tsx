@@ -1,43 +1,80 @@
 import { useMemo } from 'react'
-import { Modal, Tabs, Typography, Card, theme, Space, Alert } from 'antd'
-import { useTranslation } from 'react-i18next'
+import type { ReactElement, ReactNode } from 'react'
+import { Alert, Modal, Space, Tabs, Typography, theme } from 'antd'
+import { Trans, useTranslation } from 'react-i18next'
 import {
   ThunderboltOutlined,
   AimOutlined,
   CompassOutlined,
+  ExportOutlined,
   ShoppingOutlined,
   BulbOutlined,
 } from '@ant-design/icons'
 import katex from 'katex'
 import 'katex/dist/katex.min.css'
+import { EngineRoutingDiagram, ParetoDiagram, TreePruningDiagram, TrueErgoDiagram } from '../methodology/MethodologyDiagrams'
+import { WIKI_TERMS, wikipediaUrl } from '../methodology/wikipedia'
+import type { WikiTerm } from '../methodology/wikipedia'
+import { Section } from './Section'
 
-const { Paragraph, Text } = Typography
+const { Link, Paragraph, Text, Title } = Typography
 const { useToken } = theme
 
-function MathBlock({ math, display = true }: { math: string; display?: boolean }) {
+function MathBlock({ math }: { math: string }) {
   const { token } = useToken()
-  const html = useMemo(() => {
-    try {
-      return katex.renderToString(math, { displayMode: display, throwOnError: false })
-    } catch {
-      return math
-    }
-  }, [math, display])
-
+  const html = useMemo(() => katex.renderToString(math, { displayMode: true, throwOnError: false }), [math])
   return (
     <div
       style={{
-        background: token.colorFillAlter,
+        background: token.colorFillQuaternary,
         border: `1px solid ${token.colorBorderSecondary}`,
         borderRadius: token.borderRadiusSM,
-        padding: display ? '10px 16px' : '2px 6px',
-        margin: display ? '10px 0' : '0 4px',
+        padding: '2px 12px',
+        margin: '10px 0',
         overflowX: 'auto',
-        textAlign: display ? 'center' : 'left',
+        overflowY: 'hidden',
         color: token.colorText,
       }}
       dangerouslySetInnerHTML={{ __html: html }}
     />
+  )
+}
+
+function WikiLink({ term, children }: { term: WikiTerm; children?: ReactNode }) {
+  const { i18n } = useTranslation()
+  const { token } = useToken()
+  return (
+    <Link href={wikipediaUrl(term, i18n.resolvedLanguage ?? 'en')} target="_blank" rel="noopener noreferrer" style={{ color: token.colorPrimary }}>
+      {children}
+      <ExportOutlined aria-hidden style={{ fontSize: '0.75em', marginInlineStart: 3 }} />
+    </Link>
+  )
+}
+
+const WIKI_LINKS = Object.fromEntries(WIKI_TERMS.map(term => [term, <WikiLink key={term} term={term} />])) as Record<WikiTerm, ReactElement>
+
+function Bullets({ items }: { items: ReactNode[] }) {
+  return (
+    <ul style={{ paddingInlineStart: 20, margin: '0 0 1em' }}>
+      {items.map((item, i) => <li key={i} style={{ marginBottom: 4 }}>{item}</li>)}
+    </ul>
+  )
+}
+
+interface Topic {
+  title: string
+  body: ReactNode
+}
+
+function Topics({ topics, numbered = false }: { topics: Topic[]; numbered?: boolean }) {
+  return (
+    <div className="methodology-topics">
+      {topics.map(({ title, body }, i) => (
+        <Section key={title} label={<Title level={5} style={{ margin: 0 }}>{numbered ? `${i + 1}. ${title}` : title}</Title>}>
+          {body}
+        </Section>
+      ))}
+    </div>
   )
 }
 
@@ -50,202 +87,126 @@ export function MethodologyModal({ open, onClose }: MethodologyModalProps) {
   const { t } = useTranslation()
   const { token } = useToken()
 
-  const cardStyle = {
-    background: token.colorBgContainer,
-    borderColor: token.colorBorderSecondary,
-    marginBottom: 16,
-    borderRadius: token.borderRadiusLG,
+  const controlNames = {
+    optimize: t('tabs.optimize'),
+    explore: t('tabs.explore'),
+    gunsmith: t('tabs.gunsmith'),
+    precise: t('sidebar.precise'),
+    fast: t('sidebar.fast'),
+    details: t('results.details'),
+    openIn: t('explore.open_in_optimize'),
+    refresh: t('ui.refresh_data'),
+    pvp: t('ui.pvp'),
+    season: t('ui.pvp_season'),
+    pve: t('ui.pve'),
   }
+  const text = (key: string): string => t(`methodology.${key}`, controlNames)
+  const para = (key: string) => <Paragraph>{text(key)}</Paragraph>
+  const linkedPara = (key: string) => <Paragraph><Trans i18nKey={`methodology.${key}`} values={controlNames} components={WIKI_LINKS} /></Paragraph>
 
-  const items = [
+  const mechanics: Topic[] = [
+    { title: text('ergo_title'), body: para('ergo_desc') },
     {
-      key: 'mechanics',
-      label: (
-        <span>
-          <AimOutlined /> {t('methodology.tab_mechanics')}
-        </span>
-      ),
-      children: (
-        <div style={{ padding: '8px 4px' }}>
-          <Card size="small" style={cardStyle} title={<Text strong>{t('methodology.ergo_title')}</Text>}>
-            <Paragraph>{t('methodology.ergo_desc')}</Paragraph>
-          </Card>
-
-          <Card size="small" style={cardStyle} title={<Text strong>{t('methodology.true_ergo_title')}</Text>}>
-            <Paragraph>{t('methodology.true_ergo_desc_1')}</Paragraph>
-            <MathBlock math="W(1-E/100) > 3 \quad \Longleftrightarrow \quad \text{Overswing}" />
-            <Paragraph>{t('methodology.true_ergo_desc_2')}</Paragraph>
-            <MathBlock math="\text{TED} = E - \max(0, 100 - 300/W), \quad W > 0" />
-            <ul style={{ paddingLeft: 20, marginBottom: 8 }}>
-              <li>
-                <Text type="success" strong>{t('methodology.ted_positive')}</Text>
-              </li>
-              <li>
-                <Text type="danger" strong>{t('methodology.ted_negative')}</Text>
-              </li>
-            </ul>
-            <Paragraph style={{ marginBottom: 0 }}>
-              <Text strong>{t('methodology.true_ergo_light_label')}</Text>
-              <MathBlock math="W \leq 3\text{ kg} \quad \Longrightarrow \quad \text{TED} = E" />
-            </Paragraph>
-          </Card>
-
-          <Card size="small" style={cardStyle} title={<Text strong>{t('methodology.equip_penalty_title')}</Text>}>
-            <Paragraph>{t('methodology.equip_penalty_desc_1')}</Paragraph>
-            <MathBlock math="E = \operatorname{clamp}\left(\operatorname{clamp}(\text{Ergo}_{\text{raw}},0,100)(1+b),0,100\right)" />
-            <Paragraph style={{ marginBottom: 0 }}>{t('methodology.equip_penalty_desc_2')}</Paragraph>
-          </Card>
-
-          <Card size="small" style={cardStyle} title={<Text strong>{t('methodology.moa_title')}</Text>}>
-            <Paragraph>{t('methodology.moa_desc')}</Paragraph>
-            <MathBlock math="\text{MOA} = \text{effectiveBaseCOI} \cdot \left(1 - \frac{\sum \text{accuracy\_mod}}{100}\right) \cdot \frac{100}{2.9089}" />
-            <Paragraph style={{ marginBottom: 0 }}>{t('methodology.moa_barrel_note')}</Paragraph>
-          </Card>
-
-          <Card size="small" style={cardStyle} title={<Text strong>{t('methodology.moa_provisional_title')}</Text>}>
-            <Paragraph style={{ marginBottom: 0 }}>{t('methodology.moa_provisional_desc')}</Paragraph>
-          </Card>
-
-          <Card size="small" style={cardStyle} title={<Text strong>{t('methodology.moa_floor_title')}</Text>}>
-            <Paragraph style={{ marginBottom: 0 }}>{t('methodology.moa_floor_desc')}</Paragraph>
-          </Card>
-        </div>
+      title: text('true_ergo_title'),
+      body: (
+        <>
+          {para('true_ergo_desc_1')}
+          <MathBlock math="W(1-E/100) > 3 \iff \text{Overswing}" />
+          {para('true_ergo_desc_2')}
+          <MathBlock math="\text{TED} = E - \max(0, 100 - 300/W)" />
+          <Bullets
+            items={[
+              <Text type="success" strong>{text('ted_positive')}</Text>,
+              <Text type="danger" strong>{text('ted_negative')}</Text>,
+            ]}
+          />
+          <TrueErgoDiagram />
+          <Text>{text('true_ergo_light_label')}</Text>
+          <MathBlock math="W \leq 3\text{ kg} \implies \text{TED} = E" />
+          {para('true_ergo_scope')}
+        </>
       ),
     },
     {
-      key: 'algorithms',
-      label: (
-        <span>
-          <ThunderboltOutlined /> {t('methodology.tab_algorithms')}
-        </span>
-      ),
-      children: (
-        <div style={{ padding: '8px 4px' }}>
-          <Card size="small" style={cardStyle} title={<Text strong>{t('methodology.mip_title')}</Text>}>
-            <Paragraph>{t('methodology.mip_desc')}</Paragraph>
-          </Card>
-
-          <Card size="small" style={cardStyle} title={<Text strong>{t('methodology.sweet_spot_title')}</Text>}>
-            <Alert
-              type="info"
-              showIcon
-              message={t('methodology.sweet_spot_alert_title')}
-              description={t('methodology.sweet_spot_alert_desc')}
-              style={{ marginBottom: 12 }}
-            />
-            <Paragraph>{t('methodology.sweet_spot_how')}</Paragraph>
-            <MathBlock math="\min \; \max \left( \lambda_E g_E, \; \lambda_R g_R, \; \lambda_P g_P \right) + \rho \sum_{i \in \{E,R,P\}} \lambda_i g_i" />
-            <Paragraph style={{ marginBottom: 0 }}>{t('methodology.sweet_spot_contour')}</Paragraph>
-          </Card>
-
-          <Card size="small" style={cardStyle} title={<Text strong>{t('methodology.explore_title')}</Text>}>
-            <Paragraph>{t('methodology.explore_desc')}</Paragraph>
-          </Card>
-
-          <Card size="small" style={cardStyle} title={<Text strong>{t('methodology.nonlinear_bounds_title')}</Text>}>
-            <Paragraph>{t('methodology.nonlinear_bounds_desc')}</Paragraph>
-            <Paragraph style={{ marginBottom: 0 }}>{t('methodology.details_hint')}</Paragraph>
-          </Card>
-
-          <Card size="small" style={cardStyle} title={<Text strong>{t('methodology.precision_title')}</Text>}>
-            <Paragraph>{t('methodology.precision_intro')}</Paragraph>
-            <ul style={{ paddingLeft: 20, marginBottom: 0 }}>
-              <li>{t('methodology.precision_fast')}</li>
-              <li>{t('methodology.precision_precise')}</li>
-              <li>{t('methodology.precision_auto')}</li>
-            </ul>
-          </Card>
-
-          <Card size="small" style={cardStyle} title={<Text strong>{t('methodology.status_title')}</Text>}>
-            <Paragraph>{t('methodology.status_intro')}</Paragraph>
-            <ul style={{ paddingLeft: 20, marginBottom: 0 }}>
-              <li>{t('methodology.status_certified')}</li>
-              <li>{t('methodology.status_approximate')}</li>
-              <li>{t('methodology.status_feasible')}</li>
-              <li>{t('methodology.status_incomplete')}</li>
-            </ul>
-          </Card>
-        </div>
+      title: text('equip_penalty_title'),
+      body: (
+        <>
+          {para('equip_penalty_desc_1')}
+          <MathBlock math="\begin{gathered} E_0 = \operatorname{clamp}(\text{Ergo}_{\text{raw}}, 0, 100) \\ E = \operatorname{clamp}(E_0(1+b), 0, 100) \end{gathered}" />
+          {para('equip_penalty_desc_2')}
+        </>
       ),
     },
     {
-      key: 'economy',
-      label: (
-        <span>
-          <ShoppingOutlined /> {t('methodology.tab_data')}
-        </span>
+      title: text('moa_title'),
+      body: (
+        <>
+          {para('moa_desc')}
+          <MathBlock math="\text{MOA} = \text{COI} \cdot \left(1 - \frac{\sum \text{acc}}{100}\right) \cdot \frac{100}{2.9089}" />
+          {para('moa_barrel_note')}
+        </>
       ),
-      children: (
-        <div style={{ padding: '8px 4px' }}>
-          <Card size="small" style={cardStyle} title={<Text strong>{t('methodology.data_source_title')}</Text>}>
-            <Paragraph>{t('methodology.data_source_desc')}</Paragraph>
-            <ul style={{ paddingLeft: 20, marginBottom: 8 }}>
-              <li>
-                <Text strong>{t('methodology.flea_label')}</Text> {t('methodology.flea_desc')}
-              </li>
-              <li>
-                <Text strong>{t('methodology.trader_label')}</Text> {t('methodology.trader_desc')}
-              </li>
-              <li>
-                <Text strong>{t('methodology.barter_label')}</Text> {t('methodology.barter_desc')}
-              </li>
-            </ul>
-          </Card>
+    },
+    { title: text('moa_provisional_title'), body: para('moa_provisional_desc') },
+    { title: text('moa_floor_title'), body: para('moa_floor_desc') },
+  ]
 
-          <Card size="small" style={cardStyle} title={<Text strong>{t('methodology.presets_title')}</Text>}>
-            <Paragraph>{t('methodology.presets_desc')}</Paragraph>
-          </Card>
-
-          <Card size="small" style={cardStyle} title={<Text strong>{t('methodology.cache_title')}</Text>}>
-            <Paragraph>{t('methodology.cache_desc')}</Paragraph>
-          </Card>
-        </div>
+  const algorithms: Topic[] = [
+    {
+      title: text('engines_title'),
+      body: (
+        <>
+          {linkedPara('engines_desc')}
+          <EngineRoutingDiagram />
+          <Text>{text('engines_milp_intro')}</Text>
+          <Bullets items={[text('engines_milp_limits'), text('engines_milp_recoil'), text('engines_milp_copies'), text('engines_milp_fuse')]} />
+          {para('engines_badge')}
+        </>
+      ),
+    },
+    { title: text('dp_title'), body: <>{para('dp_desc')}<TreePruningDiagram />{para('dp_proof')}</> },
+    { title: text('mip_title'), body: <>{linkedPara('mip_desc')}{para('mip_proof')}</> },
+    { title: text('explore_title'), body: <>{linkedPara('explore_frontier')}<ParetoDiagram />{para('explore_desc')}{para('explore_limits')}</> },
+    {
+      title: text('sweet_spot_title'),
+      body: (
+        <>
+          <Alert type="info" showIcon title={text('sweet_spot_alert_title')} description={text('sweet_spot_alert_desc')} style={{ marginBottom: 12 }} />
+          {para('sweet_spot_how')}
+          <MathBlock math="\begin{gathered} \min \Bigl( \max_i \lambda_i g_i + \rho \sum_i \lambda_i g_i \Bigr) \\ i \in \{E,R,P\} \end{gathered}" />
+          {para('sweet_spot_contour')}
+        </>
       ),
     },
     {
-      key: 'glossary',
-      label: (
-        <span>
-          <CompassOutlined /> {t('methodology.tab_glossary')}
-        </span>
-      ),
-      children: (
-        <div style={{ padding: '8px 4px' }}>
-          <Space orientation="vertical" style={{ width: '100%' }} size="middle">
-            <Card size="small" style={cardStyle}>
-              <Text strong style={{ color: token.colorPrimary }}>{t('methodology.glossary_ted_title')}</Text>
-              <Paragraph style={{ marginTop: 4, marginBottom: 0 }}>{t('methodology.glossary_ted_desc')}</Paragraph>
-            </Card>
-
-
-            <Card size="small" style={cardStyle}>
-              <Text strong style={{ color: token.colorPrimary }}>{t('methodology.glossary_moa_title')}</Text>
-              <Paragraph style={{ marginTop: 4, marginBottom: 0 }}>{t('methodology.glossary_moa_desc')}</Paragraph>
-            </Card>
-
-            <Card size="small" style={cardStyle}>
-              <Text strong style={{ color: token.colorPrimary }}>{t('methodology.glossary_tch_title')}</Text>
-              <Paragraph style={{ marginTop: 4, marginBottom: 0 }}>{t('methodology.glossary_tch_desc')}</Paragraph>
-            </Card>
-
-            <Card size="small" style={cardStyle}>
-              <Text strong style={{ color: token.colorPrimary }}>{t('methodology.glossary_forge_title')}</Text>
-              <Paragraph style={{ marginTop: 4, marginBottom: 0 }}>{t('methodology.glossary_forge_desc')}</Paragraph>
-            </Card>
-
-            <Card size="small" style={cardStyle}>
-              <Text strong style={{ color: token.colorPrimary }}>{t('methodology.glossary_precision_title')}</Text>
-              <Paragraph style={{ marginTop: 4, marginBottom: 0 }}>{t('methodology.glossary_precision_desc')}</Paragraph>
-            </Card>
-
-            <Card size="small" style={cardStyle}>
-              <Text strong style={{ color: token.colorPrimary }}>{t('methodology.glossary_status_title')}</Text>
-              <Paragraph style={{ marginTop: 4, marginBottom: 0 }}>{t('methodology.glossary_status_desc')}</Paragraph>
-            </Card>
-          </Space>
-        </div>
-      ),
+      title: text('precision_title'),
+      body: <>{para('precision_intro')}<Bullets items={[text('precision_fast'), text('precision_precise'), text('precision_auto')]} /></>,
     },
+    {
+      title: text('status_title'),
+      body: <>{para('status_intro')}<Bullets items={[text('status_certified'), text('status_approximate'), text('status_feasible'), text('status_incomplete')]} /></>,
+    },
+    { title: text('recovery_title'), body: para('recovery_desc') },
+    { title: controlNames.gunsmith, body: para('gunsmith_desc') },
+  ]
+
+  const priceSource = (source: 'flea' | 'trader' | 'barter') => <><Text strong>{text(`${source}_label`)}</Text> {text(`${source}_desc`)}</>
+  const economy: Topic[] = [
+    { title: text('data_source_title'), body: <>{para('data_source_desc')}<Bullets items={[priceSource('flea'), priceSource('trader'), priceSource('barter')]} /></> },
+    { title: text('presets_title'), body: para('presets_desc') },
+    { title: text('cache_title'), body: para('cache_desc') },
+  ]
+
+  const glossary: Topic[] = [
+    { title: 'DP / MILP', body: para('glossary_engine_desc') },
+    ...['ted', 'moa', 'tch', 'forge', 'precision', 'status'].map(term => ({ title: text(`glossary_${term}_title`), body: para(`glossary_${term}_desc`) })),
+  ]
+
+  const tabs = [
+    { key: 'mechanics', icon: <AimOutlined />, children: <Topics numbered topics={mechanics} /> },
+    { key: 'algorithms', icon: <ThunderboltOutlined />, children: <Topics numbered topics={algorithms} /> },
+    { key: 'data', icon: <ShoppingOutlined />, children: <Topics numbered topics={economy} /> },
+    { key: 'glossary', icon: <CompassOutlined />, children: <Topics topics={glossary} /> },
   ]
 
   return (
@@ -253,16 +214,16 @@ export function MethodologyModal({ open, onClose }: MethodologyModalProps) {
       title={
         <Space size={8}>
           <BulbOutlined style={{ color: token.colorPrimary }} />
-          <span>{t('methodology.title')}</span>
+          <span>{text('title')}</span>
         </Space>
       }
       open={open}
       onCancel={onClose}
       footer={null}
-      width="min(94vw, 1080px)"
-      styles={{ body: { maxHeight: '76vh', overflowY: 'auto', padding: '16px 24px' } }}
+      width="min(94vw, 880px)"
+      styles={{ body: { maxHeight: '76vh', overflowY: 'auto' } }}
     >
-      <Tabs defaultActiveKey="mechanics" items={items} />
+      <Tabs defaultActiveKey="mechanics" items={tabs.map(tab => ({ ...tab, label: text(`tab_${tab.key}`) }))} />
     </Modal>
   )
 }

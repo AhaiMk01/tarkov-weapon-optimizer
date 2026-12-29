@@ -6,14 +6,14 @@
 
 **在线访问：** https://ahaimk01.github.io/tarkov-weapon-optimizer/
 
-一个纯客户端的《逃离塔科夫》武器改装优化工具。它利用 WebAssembly (WASM) 和 HiGHS 求解器直接在浏览器中运行，根据你设定的优先级和限制条件，计算数学上最优的改装方案。
+一个纯客户端的《逃离塔科夫》武器改装优化工具。它完全在浏览器中运行，使用两个精确求解器（前沿动态规划，以及以 WebAssembly 运行的 HiGHS），根据你设定的优先级和限制条件，计算数学上最优的改装方案。
 
-没有后端。所有计算逻辑，包括繁重的优化运算，都通过 WASM 在本地机器上完成。
+没有后端。所有计算逻辑，包括繁重的优化运算，都在你自己的机器上完成。
 
 ![项目概览](https://img.shields.io/badge/Tarkov-Optimizer-blue.svg)
 ![React](https://img.shields.io/badge/React-19%2B-blue.svg)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.0%2B-blue.svg)
-![Vite](https://img.shields.io/badge/Vite-6%2B-purple.svg)
+![Vite](https://img.shields.io/badge/Vite-8%2B-purple.svg)
 ![WASM](https://img.shields.io/badge/WASM-Powered-orange.svg)
 
 ## 主要功能
@@ -40,13 +40,13 @@
 - **支持 16 种语言**：中文、English、Русский、Español、Deutsch、Français 等 16 种语言。
 ## 技术栈
 
-- **前端**：[React](https://react.dev/) 19、[Vite](https://vitejs.dev/) 6、[TypeScript](https://www.typescriptlang.org/)
+- **前端**：[React](https://react.dev/) 19、[Vite](https://vitejs.dev/) 8、[TypeScript](https://www.typescriptlang.org/)
 - **UI 与可视化**：[Ant Design](https://ant.design/) v6、[Recharts](https://recharts.org/)、[KaTeX](https://katex.org/)
-- **求解器**：[HiGHS](https://highs.dev/)（WebAssembly / MILP / 线性规划松弛 / 增广切比雪夫标量化 / AUGMECON2 / 割平面法）
+- **求解器**：前沿动态规划（DP）处理它能回答的请求，其余由 [HiGHS](https://highs.dev/)（WebAssembly，MILP）处理，包括甜点配装（增广切比雪夫）、预算上限和 MOA 限制
 - **数据源**：[Tarkov.dev JSON API](https://json.tarkov.dev/endpoints)
 ## 安装与运行
 
-需要 [Node.js](https://nodejs.org/) v18 或更高版本，以及 [npm](https://www.npmjs.com/)（通常随 Node.js 一起安装）。
+需要 [Node.js](https://nodejs.org/) v22 或更高版本，以及 [npm](https://www.npmjs.com/)（通常随 Node.js 一起安装）。
 
 1. 克隆仓库：
    ```bash
@@ -63,7 +63,6 @@
    ```bash
    npm install
    ```
-   这一步同时会验证 `highs` WASM 包是否安装正确。
 
 4. 启动开发服务器：
    ```bash
@@ -116,13 +115,11 @@ docker pull ghcr.io/ahaimk01/tarkov-optimizer-frontend:latest
 
 ## 验证与测试
 
-仓库里有一个验证脚本，用真实武器跑一遍 WASM 求解器：
+单元测试会运行两个求解器。请在 `frontend` 目录下运行：
 
 ```bash
-npx tsx test_multi_weapon_verification.ts
+npm run test:unit
 ```
-
-它会优化 AK-74、M4A1 这类结构复杂的武器，并检查结果是有效的整数最优配置，而不是崩溃。
 
 ## 贡献
 
