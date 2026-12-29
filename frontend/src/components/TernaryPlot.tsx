@@ -1,21 +1,20 @@
 import { useState, useRef, useCallback, useId } from 'react'
 import { theme } from 'antd'
 import { useTranslation } from 'react-i18next'
-import { stepWeights, TERNARY_KEYS, type TernaryKey } from './ternaryKeys'
+import { weightShares } from './common/weightPresets'
+import { stepWeights, TERNARY_KEYS, type TernaryKey, type Weights } from './ternaryKeys'
 
 const { useToken } = theme
 
 interface TernaryPlotProps {
-  ergoWeight: number
-  recoilWeight: number
-  priceWeight: number
-  onChange: (ergo: number, recoil: number, price: number) => void
+  weights: Weights
+  onChange: (weights: Weights) => void
 }
 
 const width = 300
 const paddingX = 50
-const paddingTop = 38
-const paddingBottom = 34
+const paddingTop = 46
+const paddingBottom = 44
 const sideLength = width - paddingX * 2
 const triangleHeight = sideLength * (Math.sqrt(3) / 2)
 const height = paddingTop + triangleHeight + paddingBottom
@@ -26,7 +25,13 @@ const leftY = paddingTop + triangleHeight
 const rightX = width - paddingX
 const rightY = paddingTop + triangleHeight
 
-export function TernaryPlot({ ergoWeight, recoilWeight, priceWeight, onChange }: TernaryPlotProps) {
+const vertices: readonly { key: keyof Weights; label: string; x: number; labelY: number; valueY: number }[] = [
+  { key: 'ergo', label: 'sidebar.ergonomics', x: topX, labelY: topY - 32, valueY: topY - 17 },
+  { key: 'recoil', label: 'item.recoil', x: rightX, labelY: rightY + 25, valueY: rightY + 40 },
+  { key: 'price', label: 'sidebar.price', x: leftX, labelY: leftY + 25, valueY: leftY + 40 },
+]
+
+export function TernaryPlot({ weights, onChange }: TernaryPlotProps) {
   const { t } = useTranslation()
   const { token } = useToken()
   const svgRef = useRef<SVGSVGElement>(null)
@@ -70,8 +75,7 @@ export function TernaryPlot({ ergoWeight, recoilWeight, priceWeight, onChange }:
     const total = ergo + recoil + price
     const ergoNorm = Math.round((ergo / total) * 100)
     const recoilNorm = Math.round((recoil / total) * 100)
-    const priceNorm = 100 - ergoNorm - recoilNorm
-    onChange(ergoNorm, recoilNorm, priceNorm)
+    onChange({ ergo: ergoNorm, recoil: recoilNorm, price: 100 - ergoNorm - recoilNorm })
   }, [onChange, toBarycentric, svgCoords])
   const handlePointerDown = useCallback((ev: React.PointerEvent<SVGSVGElement>) => {
     ev.preventDefault()
@@ -87,27 +91,23 @@ export function TernaryPlot({ ergoWeight, recoilWeight, priceWeight, onChange }:
     const t = i / 10
     const topStart = toSVG(1 - t, t, 0)
     const topEnd = toSVG(1 - t, 0, t)
-    gridLines.push(<line key={`top-${i}`} x1={topStart.x} y1={topStart.y} x2={topEnd.x} y2={topEnd.y} stroke={token.colorBorderSecondary} strokeWidth={0.5} />)
+    gridLines.push(<line key={`top-${i}`} x1={topStart.x} y1={topStart.y} x2={topEnd.x} y2={topEnd.y} />)
     const bottomStart = toSVG(t, 0, 1 - t)
     const bottomEnd = toSVG(0, t, 1 - t)
-    gridLines.push(<line key={`bottom-${i}`} x1={bottomStart.x} y1={bottomStart.y} x2={bottomEnd.x} y2={bottomEnd.y} stroke={token.colorBorderSecondary} strokeWidth={0.5} />)
+    gridLines.push(<line key={`bottom-${i}`} x1={bottomStart.x} y1={bottomStart.y} x2={bottomEnd.x} y2={bottomEnd.y} />)
     const leftStart = toSVG(t, 1 - t, 0)
     const leftEnd = toSVG(0, 1 - t, t)
-    gridLines.push(<line key={`left-${i}`} x1={leftStart.x} y1={leftStart.y} x2={leftEnd.x} y2={leftEnd.y} stroke={token.colorBorderSecondary} strokeWidth={0.5} />)
+    gridLines.push(<line key={`left-${i}`} x1={leftStart.x} y1={leftStart.y} x2={leftEnd.x} y2={leftEnd.y} />)
   }
-  const displaySVG = toSVG(ergoWeight, recoilWeight, priceWeight)
-  const total = ergoWeight + recoilWeight + priceWeight
-  const pctErgo = total > 0 ? Math.round(ergoWeight / total * 100) : 33
-  const pctRecoil = total > 0 ? Math.round(recoilWeight / total * 100) : 34
-  const pctPrice = total > 0 ? 100 - pctErgo - pctRecoil : 33
-  const summary = `${t('sidebar.ergonomics')} ${pctErgo}%, ${t('item.recoil')} ${pctRecoil}%, ${t('sidebar.price')} ${pctPrice}%`
+  const shares = weightShares(weights)
+  const handle = toSVG(shares.ergo, shares.recoil, shares.price)
+  const summary = `${t('sidebar.ergonomics')} ${shares.ergo}%, ${t('item.recoil')} ${shares.recoil}%, ${t('sidebar.price')} ${shares.price}%`
   const hintId = useId()
   const handleKeyDown = (ev: React.KeyboardEvent<SVGSVGElement>) => {
     if (ev.ctrlKey || ev.altKey || ev.metaKey || !TERNARY_KEYS.includes(ev.key)) return
     ev.preventDefault()
-    const from = { ergo: pctErgo, recoil: pctRecoil, price: pctPrice }
-    const to = stepWeights(from, ev.key as TernaryKey, ev.shiftKey)
-    if (to.ergo !== from.ergo || to.recoil !== from.recoil || to.price !== from.price) onChange(to.ergo, to.recoil, to.price)
+    const to = stepWeights(shares, ev.key as TernaryKey, ev.shiftKey)
+    if (to.ergo !== shares.ergo || to.recoil !== shares.recoil || to.price !== shares.price) onChange(to)
   }
   return (
     <div style={{ position: 'relative' }}>
@@ -120,7 +120,7 @@ export function TernaryPlot({ ergoWeight, recoilWeight, priceWeight, onChange }:
         aria-describedby={hintId}
         onKeyDown={handleKeyDown}
         viewBox={`0 0 ${width} ${height}`}
-        style={{ '--ternary-ring': token.colorPrimary, width: '100%', height: 'auto', cursor: dragging ? 'grabbing' : 'crosshair', userSelect: 'none', touchAction: 'none' } as React.CSSProperties}
+        style={{ '--ternary-ring': token.colorPrimary, display: 'block', width: '100%', maxWidth: 340, height: 'auto', margin: '0 auto', cursor: dragging ? 'grabbing' : 'crosshair', userSelect: 'none', touchAction: 'none' } as React.CSSProperties}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={() => setDragging(false)}
@@ -128,32 +128,25 @@ export function TernaryPlot({ ergoWeight, recoilWeight, priceWeight, onChange }:
       >
         <polygon
           points={`${topX},${topY} ${rightX},${rightY} ${leftX},${leftY}`}
-          fill={token.colorBgContainer}
+          fill={token.colorPrimary}
+          fillOpacity={0.06}
           stroke={token.colorBorder}
-          strokeWidth={1.5}
+          strokeWidth={1.25}
+          strokeLinejoin="round"
         />
-        <g>{gridLines}</g>
-        <g style={{ fontSize: 12, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
-          <text x={topX} y={topY - 22} textAnchor="middle" fill={token.colorText} style={{ fontSize: 11 }}>
-            {pctErgo}%
-          </text>
-          <text x={topX} y={topY - 6} textAnchor="middle" fill={token.colorTextSecondary}>
-            {t('sidebar.ergonomics')}
-          </text>
-          <text x={rightX} y={rightY + 16} textAnchor="middle" fill={token.colorTextSecondary}>
-            {t('item.recoil')}
-          </text>
-          <text x={rightX} y={rightY + 29} textAnchor="middle" fill={token.colorText} style={{ fontSize: 10 }}>
-            {pctRecoil}%
-          </text>
-          <text x={leftX} y={leftY + 16} textAnchor="middle" fill={token.colorTextSecondary}>
-            {t('sidebar.price')}
-          </text>
-          <text x={leftX} y={leftY + 29} textAnchor="middle" fill={token.colorText} style={{ fontSize: 10 }}>
-            {pctPrice}%
-          </text>
+        <g stroke={token.colorBorder} strokeOpacity={0.5} strokeWidth={0.8}>{gridLines}</g>
+        {vertices.map(({ key, label, x, labelY, valueY }) => (
+          <g key={key} textAnchor="middle">
+            <text x={x} y={labelY} fontSize={11} fill={token.colorTextSecondary}>{t(label)}</text>
+            <text x={x} y={valueY} fontSize={13} fontWeight={600} fill={token.colorText} style={{ fontVariantNumeric: 'tabular-nums' }}>{shares[key]}%</text>
+          </g>
+        ))}
+        <g transform={`translate(${handle.x} ${handle.y})`} stroke={token.colorPrimary} style={{ pointerEvents: 'none' }}>
+          <circle r={13} fill={token.colorPrimary} fillOpacity={dragging ? 0.3 : 0.18} stroke="none" />
+          <path d="M0-14V-7M0 14V7M-14 0H-7M14 0H7" strokeWidth={1.25} />
+          <circle r={6.5} fill={token.colorBgContainer} strokeWidth={1.75} />
+          <circle r={3} fill={token.colorPrimary} stroke="none" />
         </g>
-        <circle cx={displaySVG.x} cy={displaySVG.y} r={6} fill={token.colorPrimary} stroke={token.colorBgContainer} strokeWidth={2} style={{ pointerEvents: 'none' }} />
       </svg>
       <span id={hintId} className="visually-hidden">{t('ui.ternary_hint')}</span>
       <span className="visually-hidden" aria-live="polite">{summary}</span>

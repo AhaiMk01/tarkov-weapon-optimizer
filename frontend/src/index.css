@@ -287,3 +287,29 @@ html, body {
   outline: 2px solid var(--ternary-ring);
   outline-offset: 2px;
 }
+
+.weight-panel {
+  container-type: inline-size;
+}
+
+.weight-presets {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(max-content, 1fr));
+  gap: 4px;
+}
+
+@container (max-width: 300px) {
+  .weight-presets {
+    grid-template-columns: repeat(2, minmax(max-content, 1fr));
+  }
+}
+
+/* Reserves the bold width, so selecting a preset does not move the columns. */
+.weight-preset-label::after {
+  content: attr(data-label);
+  display: block;
+  height: 0;
+  overflow: hidden;
+  font-weight: 600;
+  visibility: hidden;
+}
