@@ -1,15 +1,14 @@
 import type { MOAFloorRequest, OptimizeRequest } from '../../api/client';
 import { reasonViewOf } from '../common/resultView';
+import { formatPrice } from '../common/statFormat';
 import type { ExploreState, ExploreTradeoff } from '../../runs/runState';
 
 export type SharedRequest = MOAFloorRequest & Pick<OptimizeRequest, 'max_moa'>;
 
 type Translate = (key: string, params: Record<string, string | number>) => string;
 
-const roubles = (v: number): string => `₽${v.toLocaleString()}`;
-
 const LIMIT_LABELS = {
-  max_price: (v, t) => `${t('constraints.budget_limit', {})} ≤ ${roubles(v)}`,
+  max_price: (v, t) => `${t('constraints.budget_limit', {})} ≤ ${formatPrice(v)}`,
   min_ergonomics: (v, t) => `${t('constraints.min_ergo', {})} ≥ ${v}`,
   min_mag_capacity: (v, t) => `${t('constraints.min_mag_capacity', {})} ≥ ${v}`,
   max_moa: (v, t) => `${t('constraints.max_moa', {})} ≤ ${v.toFixed(2)}`,
@@ -46,7 +45,7 @@ export interface AxisLimit {
 }
 
 const AXIS_LIMITS: Record<ExploreTradeoff, { shared: 'max_price' | 'min_ergonomics' | null; label: (v: number, t: Translate) => string }> = {
-  price: { shared: 'max_price', label: (v, t) => `${t('explore.limit_price', {})} ≤ ${roubles(v)}` },
+  price: { shared: 'max_price', label: (v, t) => `${t('explore.limit_price', {})} ≤ ${formatPrice(v)}` },
   recoil: { shared: null, label: (v, t) => `${t('explore.limit_recoil', {})} ≤ ${v}` },
   ergo: { shared: 'min_ergonomics', label: (v, t) => `${t('explore.limit_ergo', {})} ≥ ${v}` },
 };

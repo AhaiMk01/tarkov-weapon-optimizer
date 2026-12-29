@@ -1,5 +1,5 @@
-// The Table view of the build manifest (src/components/common/BuildManifest.tsx), rendered to HTML through Vite: what a player needs to buy comes
-// first, TED only when it was asked for, and no lock or ban button where nothing would happen.
+// The build manifest (src/components/common/BuildManifest.tsx), rendered to HTML through Vite: what a player needs to buy comes first, TED only when
+// it was asked for, no lock or ban button where nothing would happen, one control for the view, and numbers coloured only when they hurt the build.
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createElement } from 'react';
@@ -61,4 +61,42 @@ test('a seller portrait shows the level and the name, and gives the whole label 
   assert.match(bartered, /aria-label="Mechanic LL3 \(ui\.barter_badge_long\): ui\.barter_details"/);
 
   assert.deepEqual(words(renderSeller({ source: 'fleaMarket' })), ['sidebar.flea_market_access']);
+});
+
+test('one control chooses between Detailed, Tree and Table', () => {
+  for (const viewMode of ['detailed', 'tree', 'table']) {
+    const html = render({ viewMode });
+    assert.deepEqual([...html.matchAll(/ant-segmented-item-label"[^>]*>([^<]*)</g)].map(m => m[1]), ['ui.detailed', 'ui.tree_view', 'ui.table_view']);
+    assert.doesNotMatch(html, /type="checkbox"/);
+    assert.match(html, /Test grip/);
+  }
+});
+
+const colored = (html: string, text: string): boolean => {
+  const style = new RegExp(`<span style="([^"]*)">${text.replace(/[+.]/g, '\\$&')}</span>`).exec(html)?.[1];
+  assert.ok(style !== undefined, `${text} is not shown`);
+  return /(^|;)color:/.test(style);
+};
+
+test('the table has no pills; only a number that hurts the build is coloured', () => {
+  const helps = render({ showTed: true });
+  assert.doesNotMatch(helps, /ant-tag/);
+  for (const text of ['₽12,345', '+7', '-2.0%', '+3.4']) assert.equal(colored(helps, text), false, text);
+
+  const hurts = render({ showTed: true, result: { ...result, selected_items: [{ ...part, ergonomics: -7, recoil_modifier: 0.02, ted_delta: -16.7 }] } });
+  for (const text of ['-7', '+2.0%', '-16.7']) assert.equal(colored(hurts, text), true, text);
+});
+
+test('a part that costs nothing says why', () => {
+  const free = (source: string, price = 0) => render({ result: { ...result, selected_items: [{ ...part, price, acquisition: { ...part.acquisition, source } }] } });
+  assert.match(free('owned'), /₽0<\/span> <span[^>]*>\(ui\.acq_owned\)/);
+  assert.match(free('offer'), /₽0<\/span> <span[^>]*>\(ui\.acq_lot\)/);
+  assert.doesNotMatch(render(), /ui\.acq_/);
+});
+
+test('the loyalty level is apart from the trader, so the levels line up; a seller without levels has none', () => {
+  const cell = (props: Record<string, unknown>) => render({ result: { ...result, selected_items: [{ ...part, ...props }] } });
+  assert.match(cell({}), />Mechanic<\/span><\/span><span[^>]*>LL2<\/span>/);
+  assert.match(cell({ source: 'barter:mechanic' }), />Mechanic<\/span> \(ui\.barter_badge_long\)<\/span><span[^>]*>LL2<\/span>/);
+  assert.doesNotMatch(cell({ source: 'fleaMarket', trader_level: undefined }), />LL/);
 });

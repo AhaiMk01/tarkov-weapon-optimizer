@@ -5,6 +5,8 @@ import { PanelLabel } from './PanelLabel'
 import { TraderIcon, ItemRow, ItemNameCell } from '../ItemRow'
 import type { OptimizeResponse, ItemDetail } from '../../api/client'
 import { FocusTooltip } from './FocusTooltip'
+import { Stat } from './Stat'
+import type { ManifestView } from './manifestView'
 
 const { Text } = Typography
 
@@ -26,11 +28,10 @@ interface UsingPresetCardProps {
   retainedItems?: ItemDetail[]
   /** Units the preset supplies (the sum of its component counts) against occurrences installed from it; the difference is stripped stock. */
   usage?: { supplied: number; installed: number }
-  compactMode?: boolean
-  viewMode?: 'detailed' | 'compact' | 'table'
+  viewMode: ManifestView
 }
 
-export function UsingPresetCard({ preset, retainedItems, usage, compactMode, viewMode }: UsingPresetCardProps) {
+export function UsingPresetCard({ preset, retainedItems, usage, viewMode }: UsingPresetCardProps) {
   const { t } = useTranslation()
   const screens = Grid.useBreakpoint()
   const isMobile = !screens.md
@@ -90,7 +91,7 @@ export function UsingPresetCard({ preset, retainedItems, usage, compactMode, vie
           ) : (
             <>
               <TraderIcon source={preset.source} traderLevel={preset.trader_level} barterRequirements={preset.barter_requirements} size={isMobile ? 28 : 64} />
-              <Tag color="gold" style={{ margin: 0, fontWeight: 600 }}>₽{preset.price.toLocaleString()}</Tag>
+              <Stat kind="price" value={preset.price} />
             </>
           )}
         </div>
@@ -104,7 +105,7 @@ export function UsingPresetCard({ preset, retainedItems, usage, compactMode, vie
             label: (
               <Space style={{ userSelect: 'none' }}>
                 <PanelLabel title={t('ui.retained_from_preset_short')} />
-                <Tag color="blue" title={usage ? t('ui.preset_usage_tooltip', { installed: usage.installed, supplied: usage.supplied }) : undefined}>
+                <Tag style={{ fontVariantNumeric: 'tabular-nums' }} title={usage ? t('ui.preset_usage_tooltip', { installed: usage.installed, supplied: usage.supplied }) : undefined}>
                   {usage ? `${usage.installed}/${usage.supplied}` : retainedItems.length}
                 </Tag>
               </Space>
@@ -128,7 +129,7 @@ export function UsingPresetCard({ preset, retainedItems, usage, compactMode, vie
                     key: 'ergonomics',
                     width: 100,
                     align: 'right' as const,
-                    render: (val: number) => val !== 0 ? <Tag color={val > 0 ? 'blue' : 'red'} style={{ margin: 0 }}>{val > 0 ? '+' : ''}{val}</Tag> : null,
+                    render: (val: number) => val !== 0 && <Stat kind="partErgo" value={val} />,
                   },
                   {
                     title: t('ui.vert_recoil'),
@@ -136,7 +137,7 @@ export function UsingPresetCard({ preset, retainedItems, usage, compactMode, vie
                     key: 'recoil',
                     width: 100,
                     align: 'right' as const,
-                    render: (val: number) => val !== 0 ? <Tag color={val < 0 ? 'green' : 'red'} style={{ margin: 0 }}>{(val * 100).toFixed(1)}%</Tag> : null,
+                    render: (val: number) => val !== 0 && <Stat kind="partRecoil" value={val} />,
                   },
                   {
                     title: t('ui.weight_label'),
@@ -144,7 +145,7 @@ export function UsingPresetCard({ preset, retainedItems, usage, compactMode, vie
                     key: 'weight',
                     width: 100,
                     align: 'right' as const,
-                    render: (val: number) => val ? <Tag color="cyan" style={{ margin: 0 }}>{val.toFixed(2)}kg</Tag> : null,
+                    render: (val?: number) => val ? <Stat kind="weight" value={val} /> : null,
                   },
                   {
                     title: t('ui.table_category'),
@@ -155,8 +156,8 @@ export function UsingPresetCard({ preset, retainedItems, usage, compactMode, vie
                 ]}
               />
             ) : (
-              <div style={{ display: 'grid', gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, ${compactMode ? 380 : 480}px), 1fr))`, gap: 8 }}>
-                {retainedItems.map(item => <ItemRow key={item.instanceId} item={item} hidePrice compactMode={compactMode} />)}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 480px), 1fr))', gap: 8 }}>
+                {retainedItems.map(item => <ItemRow key={item.instanceId} item={item} hidePrice />)}
               </div>
             ),
           }]}

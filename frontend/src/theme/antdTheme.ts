@@ -71,6 +71,7 @@ export function antdTheme(id: ThemeId): ThemeConfig {
         handleColor: accent,
         dotActiveBorderColor: accent,
       },
+      Tag: { borderRadiusSM: 6 },
     },
   }
 }

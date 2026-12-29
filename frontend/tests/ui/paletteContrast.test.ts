@@ -6,7 +6,7 @@ import { theme } from 'antd';
 import { antdTheme } from '../../src/theme/antdTheme';
 import { contrastRatio, flatten } from '../../src/theme/contrast';
 import { themes, type ThemeId } from '../../src/theme/themes';
-import { seriesPalette } from '../../src/components/explore/palette';
+import { seriesPalette } from '../../src/theme/seriesPalette';
 
 const ACCENTS = ['colorPrimary', 'colorLink', 'colorSuccess', 'colorWarning', 'colorError', 'colorInfo'] as const;
 const TEXTS = ['colorText', 'colorTextSecondary', 'colorTextTertiary', 'colorTextPlaceholder'] as const;

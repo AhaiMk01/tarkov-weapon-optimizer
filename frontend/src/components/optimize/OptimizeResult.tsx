@@ -14,6 +14,7 @@ import { InfeasibleHelp } from './InfeasibleHelp'
 import type { ControlPatch } from './relaxation'
 import { authorityOf } from '../common/resultView'
 import { partitionManifest, presetUsage } from '../common/manifest'
+import type { ManifestView } from '../common/manifestView'
 
 interface OptimizeResultProps {
   /** The request's phase, its last accepted result, and its failure (a native solver failure or an unexpected error; a plain cancel is not one). */
@@ -24,10 +25,8 @@ interface OptimizeResultProps {
   diagnosis: DiagnosisState | null
   traderLevels: TraderLevels
   onRelax: (patch: ControlPatch) => void
-  viewMode: 'detailed' | 'compact' | 'table'
-  onViewModeChange: (v: 'detailed' | 'compact' | 'table') => void
-  treeView?: boolean
-  onTreeViewChange?: (v: boolean) => void
+  viewMode: ManifestView
+  onViewModeChange: (v: ManifestView) => void
   action: RunAction
   onCopy: () => void
   weaponId?: string
@@ -40,7 +39,7 @@ interface OptimizeResultProps {
   showTed?: boolean
 }
 
-export function OptimizeResult({ run, stale, lastBuild, diagnosis, traderLevels, onRelax, viewMode, onViewModeChange, treeView, onTreeViewChange, action, onCopy, weaponId, weaponName, weaponImage, lockedIds, excludedIds, onToggleLock, onToggleExclude, showTed }: OptimizeResultProps) {
+export function OptimizeResult({ run, stale, lastBuild, diagnosis, traderLevels, onRelax, viewMode, onViewModeChange, action, onCopy, weaponId, weaponName, weaponImage, lockedIds, excludedIds, onToggleLock, onToggleExclude, showTed }: OptimizeResultProps) {
   const { t } = useTranslation()
   const { failure } = run
   const result = run.result?.response
@@ -90,11 +89,10 @@ export function OptimizeResult({ run, stale, lastBuild, diagnosis, traderLevels,
                 preset={build.selected_preset}
                 retainedItems={partitionManifest(build).preset}
                 usage={presetUsage(build)}
-                compactMode={viewMode === 'compact' || viewMode === 'table'}
                 viewMode={viewMode}
               />
             )}
-            <BuildManifest result={build} viewMode={viewMode} onViewModeChange={onViewModeChange} treeView={treeView} onTreeViewChange={onTreeViewChange} onCopy={onCopy} weaponId={weaponId} lockedIds={lockedIds} excludedIds={excludedIds} onToggleLock={onToggleLock} onToggleExclude={onToggleExclude} showTed={showTed} />
+            <BuildManifest result={build} viewMode={viewMode} onViewModeChange={onViewModeChange} onCopy={onCopy} weaponId={weaponId} lockedIds={lockedIds} excludedIds={excludedIds} onToggleLock={onToggleLock} onToggleExclude={onToggleExclude} showTed={showTed} />
           </div>
         </section>
       )}

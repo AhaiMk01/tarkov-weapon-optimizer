@@ -4,8 +4,9 @@ import { Card, Typography, theme } from 'antd'
 import { ScatterChart, Scatter, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 import type { ExplorePoint } from '../../api/client'
 import { ApproximateTag } from '../common/ResultStatus'
+import { Stat } from '../common/Stat'
 import type { AxisScale } from './exploreAxis'
-import { pointFiguresOf, samePoint } from './exploreBuild'
+import { pointLabelOf, samePoint } from './exploreBuild'
 
 const { Text } = Typography
 
@@ -56,7 +57,7 @@ function PointMark({ point, cx, cy, color }: { point: ExplorePoint; cx: number; 
       role="button"
       tabIndex={tabStop !== undefined && samePoint(tabStop, point) ? 0 : -1}
       aria-pressed={isPinned}
-      aria-label={[point.weapon_name, ...pointFiguresOf(point, t).map(f => f.text)].filter(Boolean).join(' · ')}
+      aria-label={pointLabelOf(point, t)}
       onFocus={() => onFocus(point)}
       onClick={pin}
       onKeyDown={onKeyDown}
@@ -73,17 +74,16 @@ const markOf = (color: string) => ({ cx, cy, payload }: { cx?: number; cy?: numb
 
 function PointTooltip({ point, comparing }: { point: ExplorePoint; comparing: boolean }) {
   const { t } = useTranslation()
-  const { token } = theme.useToken()
   const { pinnedPoint } = useContext(MarksContext)
   if (pinnedPoint !== null) return null
   return (
     <Card size="small">
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
         {comparing && point.weapon_name && <Text strong>{point.weapon_name}</Text>}
-        {point.ted !== undefined && <Text>{t('ui.chart_ted')}: <Text strong style={{ color: token.colorPrimary }}>{point.ted.toFixed(1)}</Text></Text>}
-        <Text>{t('ui.chart_ergonomics')}: <Text strong style={point.ted === undefined ? { color: token.colorPrimary } : undefined}>{point.ergo.toFixed(1)}</Text></Text>
-        <Text>{t('ui.chart_recoil_v')}: <Text strong style={{ color: token.colorSuccess }}>{point.recoil_v.toFixed(1)}</Text></Text>
-        <Text>{t('ui.chart_price')}: <Text strong style={{ color: token.colorWarning }}>₽{point.price.toLocaleString()}</Text></Text>
+        {point.ted !== undefined && <Text>{t('ui.chart_ted')}: <Text strong><Stat kind="ted" value={point.ted} /></Text></Text>}
+        <Text>{t('ui.chart_ergonomics')}: <Text strong><Stat kind="ergo" value={point.ergo} /></Text></Text>
+        <Text>{t('ui.chart_recoil_v')}: <Text strong><Stat kind="recoil" value={point.recoil_v} /></Text></Text>
+        <Text>{t('ui.chart_price')}: <Stat kind="price" value={point.price} /></Text>
         <ApproximateTag result={point} />
       </div>
     </Card>
@@ -106,7 +106,7 @@ const Plot = memo(function Plot({ series, xKey, yKey, xLabel, yLabel, ergoAxis, 
   const { token } = theme.useToken()
   return (
     <ResponsiveContainer width="100%" height="100%">
-      <ScatterChart accessibilityLayer={false} margin={isMobile ? { top: 12, right: 12, bottom: 32, left: 0 } : { top: comparing ? 12 : 20, right: 20, bottom: 40, left: 40 }}>
+      <ScatterChart accessibilityLayer={false} style={{ fontVariantNumeric: 'tabular-nums' }} margin={isMobile ? { top: 12, right: 12, bottom: 32, left: 0 } : { top: comparing ? 12 : 20, right: 20, bottom: 40, left: 40 }}>
         <CartesianGrid strokeDasharray="3 3" stroke={token.colorBorderSecondary} />
         <XAxis type="number" dataKey={xKey} name={xLabel} domain={ergoAxis?.domain ?? ['auto', 'auto']} ticks={ergoAxis?.ticks} stroke={token.colorTextTertiary} tick={{ fill: token.colorTextSecondary }} label={{ value: xLabel, fill: token.colorTextSecondary, position: 'bottom', offset: 20 }} />
         <YAxis type="number" dataKey={yKey} name={yLabel} domain={['auto', 'auto']} tickFormatter={isMobile && yKey === 'price' ? compactPrice : undefined} stroke={token.colorTextTertiary} tick={{ fill: token.colorTextSecondary }} label={{ value: yLabel, fill: token.colorTextSecondary, angle: -90, position: 'insideLeft', offset: isMobile ? 8 : -20 }} />

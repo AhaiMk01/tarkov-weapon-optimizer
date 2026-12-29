@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { withoutCurveProof, pointAsBuild, pointFiguresOf } from '../../src/components/explore/exploreBuild';
+import { withoutCurveProof, pointAsBuild, pointLabelOf } from '../../src/components/explore/exploreBuild';
 import { authorityOf } from '../../src/components/common/resultView';
 import { buildCompatibilityMap } from '../../src/solver/compatibilityMap';
 import { explorePointOf } from '../../src/solver/exploreSweep';
@@ -45,9 +45,9 @@ test('a proved point opened in Optimize is a build that meets the limits, not th
   assert.deepEqual(opened.final_stats, build.final_stats);
 });
 
-test('every figure of a point is named, and TED is given only when the curve has it', () => {
+test('every figure of a point is named, and TED is given only when the curve has it', async () => {
   const t = (key: string) => ({ 'ui.chart_ted': 'TED', 'ui.chart_ergonomics': 'Ergo', 'item.recoil': 'Recoil' })[key]!;
-  const point = { ergo: 68.84, recoil_v: 51.1, price: 705 };
-  assert.deepEqual(pointFiguresOf(point, t).map(f => f.text), ['Ergo 68.8', 'Recoil 51.1', '₽705']);
-  assert.deepEqual(pointFiguresOf({ ...point, ted: -3 }, t).map(f => f.text), ['TED -3.0', 'Ergo 68.8', 'Recoil 51.1', '₽705']);
+  const point = { ...explorePointOf(await solved(), 0), weapon_name: 'M4A1', ergo: 68.84, recoil_v: 51.1, price: 705 };
+  assert.equal(pointLabelOf(point, t), 'M4A1 · Ergo 68.8 · Recoil 51.1 · ₽705');
+  assert.equal(pointLabelOf({ ...point, ted: -3 }, t), 'M4A1 · TED -3.0 · Ergo 68.8 · Recoil 51.1 · ₽705');
 });

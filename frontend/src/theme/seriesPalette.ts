@@ -1,5 +1,5 @@
 import { hcl, rgb } from 'd3-color'
-import { onColor } from '../../theme/contrast'
+import { onColor } from './contrast'
 
 /**
  * Categorical colours for Explore's per-weapon series.
@@ -9,8 +9,8 @@ import { onColor } from '../../theme/contrast'
  * 16th weapon must not repaint the other fifteen, which is what an "N evenly
  * spaced hues" scheme does every time the count changes.
  *
- * Indices 0-5 keep the curated theme colours so the common small comparison looks
- * exactly as before. Past that, each colour is chosen by farthest-point selection
+ * Indices 0-5 are curated and start from the theme accent, so a single curve has
+ * the colour of the rest of the page. Past that, each colour is chosen by farthest-point selection
  * over a hue x lightness grid, maximising its perceptual distance to every colour
  * already in use -- the curated ones included.
  *
@@ -25,8 +25,8 @@ import { onColor } from '../../theme/contrast'
  */
 
 export interface PaletteTokens {
+  colorPrimary: string
   colorWarning: string
-  colorInfo: string
   colorSuccess: string
   colorError: string
   colorBgContainer: string
@@ -40,8 +40,8 @@ const onDarkPanel = (token: PaletteTokens) => onColor(token.colorBgContainer) ==
 
 function curatedColors(token: PaletteTokens): string[] {
   return [
+    token.colorPrimary,
     token.colorWarning,
-    token.colorInfo,
     token.colorSuccess,
     token.colorError,
     '#a855f7',

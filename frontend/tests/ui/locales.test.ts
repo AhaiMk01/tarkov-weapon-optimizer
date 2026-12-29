@@ -175,6 +175,7 @@ test('keys that no view uses any more are gone from every language (no stale str
     'export.eftforge_unaffected', 'export.eftforge_disabled_no_weapon', 'export.eftforge_disabled_detached', 'export.eftforge_disabled_invalid_placement',
     'export.eftforge_disabled_repeated_slot', 'export.eftforge_disabled_repeated_item', 'export.eftforge_disabled_round_trip', 'moa_floor.withheld',
     'ui.moa_provisional_short', 'toast.load_failed', 'gunsmith.goal', 'gunsmith.goal_cheapest', 'gunsmith.goal_stats',
+    'ui.compact', 'ui.tree_view_tooltip',
   ];
   for (const lang of EXPECTED) assert.deepEqual(removed.filter(k => k in locales[lang]), [], lang);
 });
