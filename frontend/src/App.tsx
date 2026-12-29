@@ -91,6 +91,7 @@ const LEVEL_CONFIG_STORAGE_KEY = 'levelConfig'
 
 const MIN_LOADING_MS = 500
 const TOAST_TOP_CLEAR_OF_CONTROLS = 'calc(100dvh - 112px)'
+const TOAST_CONFIG = { top: TOAST_TOP_CLEAR_OF_CONTROLS, maxCount: 1 }
 
 /** PvP = `regular`, PvP season = `pvp-season`, PvE = `pve` (matches API / Tarkov.dev). */
 const GAME_MODE_STORAGE_KEY = 'mode'
@@ -197,7 +198,7 @@ function AppContent({
   const screens = Grid.useBreakpoint()
   const isMobile = !screens.md
   const stacked = !screens.lg
-  const [messageApi, contextHolder] = message.useMessage({ top: TOAST_TOP_CLEAR_OF_CONTROLS, maxCount: 1 })
+  const [messageApi, contextHolder] = message.useMessage(TOAST_CONFIG)
   const [gameMode, setGameMode] = useState<GameMode>(() => readStoredGameMode())
   const [guns, setGuns] = useState<Gun[]>([])
   const [stored] = useState(() => readSetup(localStorage.getItem(SETUP_STORAGE_KEY)))
@@ -1135,7 +1136,7 @@ function AppContent({
   )
 
   return (
-    <AntApp>
+    <AntApp message={TOAST_CONFIG}>
       {contextHolder}
       {loading ? (
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100dvh', flexDirection: 'column', gap: 16, background: token.colorBgLayout }}>

@@ -318,6 +318,7 @@
     "cancelling": "Se anulează…",
     "acq_preset": "din preset",
     "acq_preset_tooltip": "Furnizat de presetul de bază fără cost suplimentar.",
+    "all_from_preset": "Toate piesele provin din presetul de bază",
     "acq_owned": "deținut",
     "acq_owned_tooltip": "Luat din stocul tău, fără cost.",
     "owned_receiver": "Folosește propria ta {{name}} (nu poate fi cumpărată)",

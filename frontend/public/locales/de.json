@@ -318,6 +318,7 @@
     "cancelling": "Wird abgebrochen…",
     "acq_preset": "aus Preset",
     "acq_preset_tooltip": "Vom Basis-Preset ohne Zusatzkosten geliefert.",
+    "all_from_preset": "Alle Teile stammen vom Basis-Preset",
     "acq_owned": "vorhanden",
     "acq_owned_tooltip": "Kostenlos aus deinem eigenen Bestand.",
     "owned_receiver": "Nutzt deine eigene {{name}} (nicht käuflich)",

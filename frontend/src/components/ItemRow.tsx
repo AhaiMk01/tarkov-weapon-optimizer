@@ -1,7 +1,6 @@
 import { cloneElement, type CSSProperties } from 'react'
 import { BanIcon, BarterIcon, LockIcon, NutIcon, UnlockIcon } from './icons'
-import { iconToast } from './icons/toneIcon'
-import { Typography, theme, App, Tooltip, Button, Grid, Tag } from 'antd'
+import { Typography, theme, Tooltip, Button, Grid, Tag } from 'antd'
 import { useTranslation } from 'react-i18next'
 import type { ItemDetail } from '../api/client'
 import { PartPrice, Stat } from './common/Stat'
@@ -14,6 +13,7 @@ import { isShownTedDelta } from '../solver/trueErgo'
 import { FocusTooltip } from './common/FocusTooltip'
 import { RichTip } from './common/RichTip'
 import { formatSeller } from './common/shoppingList'
+import { useCopyText } from './common/useCopyText'
 
 const { Text } = Typography
 const { useToken } = theme
@@ -212,35 +212,7 @@ export function ItemRow({ item, hidePrice = false, fromPreset = false, lockedIds
   const isMobile = !screens.sm
   const { t } = useTranslation()
   const { token } = useToken()
-  const { message } = App.useApp()
-  const copyToClipboard = (text: string) => {
-    const successMsg = t('toast.copied')
-    const failMsg = t('toast.copy_failed')
-    if (navigator.clipboard && window.isSecureContext) {
-      navigator.clipboard.writeText(text).then(() => {
-        message.open(iconToast('success', successMsg))
-      }).catch(() => {
-        fallbackCopy(text)
-      })
-    } else {
-      fallbackCopy(text)
-    }
-    function fallbackCopy(txt: string) {
-      const textArea = document.createElement('textarea')
-      textArea.value = txt
-      textArea.style.position = 'fixed'
-      textArea.style.left = '-9999px'
-      document.body.appendChild(textArea)
-      textArea.select()
-      try {
-        document.execCommand('copy')
-        message.open(iconToast('success', successMsg))
-      } catch {
-        message.open(iconToast('error', failMsg))
-      }
-      document.body.removeChild(textArea)
-    }
-  }
+  const copy = useCopyText()
   const truncateStyle = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' as const }
   const isLocked = lockedIds?.includes(item.id) ?? false
   const isExcluded = excludedIds?.includes(item.id) ?? false
@@ -303,7 +275,7 @@ export function ItemRow({ item, hidePrice = false, fromPreset = false, lockedIds
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, flexWrap: 'wrap' }}>
-              <CopyName name={item.name} copy={copyToClipboard} style={{ ...nameStyle, fontSize: 13, lineHeight: 1.3 }} />
+              <CopyName name={item.name} copy={copy} style={{ ...nameStyle, fontSize: 13, lineHeight: 1.3 }} />
               {presetBadge}
             </div>
             {!hidePrice && <PartPrice item={item} style={{ flexShrink: 0, whiteSpace: 'nowrap' }} />}
@@ -333,7 +305,7 @@ export function ItemRow({ item, hidePrice = false, fromPreset = false, lockedIds
       </ItemTooltip>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, flexWrap: 'wrap' }}>
-          <CopyName name={item.name} copy={copyToClipboard} style={{ ...nameStyle, fontSize: 14, lineHeight: 1.3 }} />
+          <CopyName name={item.name} copy={copy} style={{ ...nameStyle, fontSize: 14, lineHeight: 1.3 }} />
           {presetBadge}
         </div>
         {(item.handbook_categories?.[0] || item.category) && <Text type="secondary" style={{ fontSize: 11, ...truncateStyle, display: 'block' }} title={item.handbook_categories?.length ? item.handbook_categories.toReversed().join(' > ') : item.category}>{item.handbook_categories?.length ? item.handbook_categories.toReversed().join(' > ') : item.category}</Text>}

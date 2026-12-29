@@ -318,6 +318,7 @@
     "cancelling": "キャンセル中…",
     "acq_preset": "プリセット付属",
     "acq_preset_tooltip": "ベースのプリセットに付属しており、追加費用はかかりません。",
+    "all_from_preset": "すべてのパーツはベースのプリセットに付属しています",
     "acq_owned": "所持",
     "acq_owned_tooltip": "自分の所持品から使うため、費用はかかりません。",
     "owned_receiver": "自分の{{name}}を使用（購入不可）",

@@ -318,6 +318,7 @@
     "cancelling": "취소하는 중…",
     "acq_preset": "프리셋 포함",
     "acq_preset_tooltip": "기본 프리셋에 포함되어 추가 비용이 없습니다.",
+    "all_from_preset": "모든 부품이 기본 프리셋에 포함되어 있습니다",
     "acq_owned": "보유",
     "acq_owned_tooltip": "보유품에서 가져오므로 비용이 없습니다.",
     "owned_receiver": "보유한 {{name}} 사용 (구매 불가)",

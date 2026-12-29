@@ -550,6 +550,39 @@ html, body {
   border-inline-start: 1px solid var(--ant-color-border-secondary);
 }
 
+.weapon-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  font-size: 12px;
+}
+
+.weapon-swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.weapon-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 8px;
+}
+
+.explore-chart > .weapon-legend {
+  max-height: 62px;
+  padding-bottom: 8px;
+  overflow-y: auto;
+  color: var(--ant-color-text-secondary);
+}
+
+.explore-chart > .weapon-legend > [aria-current] {
+  color: var(--ant-color-text);
+  font-weight: 600;
+}
+
 .build-hero {
   container-type: inline-size;
   border-bottom: 1px solid var(--ant-color-border-secondary);
@@ -916,6 +949,7 @@ html, body {
 
 .app-brand .app-version {
   position: relative;
+  z-index: 1;
   flex: none;
   padding: 1px 4px 0;
   border: 1px solid transparent;
@@ -960,6 +994,52 @@ html, body {
 
   .app-tagline {
     display: none;
+  }
+}
+
+.help-tip {
+  position: relative;
+}
+
+.help-tip::after {
+  content: '';
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 28px;
+  height: 28px;
+  transform: translate(-50%, -50%);
+}
+
+@media (pointer: coarse), (max-width: 767px) {
+  .app-brand-line {
+    --version-hit-room: 10px;
+    row-gap: 24px;
+    margin-block: calc(-1 * var(--version-hit-room));
+    padding-block: var(--version-hit-room);
+  }
+
+  .app-brand .app-version::after {
+    content: '';
+    position: absolute;
+    inset: -12px -8px -12px -4px;
+  }
+
+  .tree-toggle.ant-btn::after {
+    content: '';
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: 32px;
+    height: 32px;
+    transform: translate(-50%, -50%);
+  }
+
+  .tree-rules {
+    gap: 8px;
+  }
+
+  .tree-rules .ant-btn {
+    width: 32px;
+    height: 32px;
   }
 }
 

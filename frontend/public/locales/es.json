@@ -318,6 +318,7 @@
     "cancelling": "Cancelando…",
     "acq_preset": "del preset",
     "acq_preset_tooltip": "Incluida en el preset base sin coste adicional.",
+    "all_from_preset": "Todas las piezas vienen del preset base",
     "acq_owned": "en tu alijo",
     "acq_owned_tooltip": "Tomada de tu propio alijo, sin coste.",
     "owned_receiver": "Usa tu propia {{name}} (no se puede comprar)",

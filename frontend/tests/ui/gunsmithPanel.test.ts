@@ -72,6 +72,10 @@ test('a requirement the task does not have gets no heading', () => {
 
 const named = (task_name: string, weapon_name: string, weapon_short_name?: string) => ({ task_name, weapon_name, weapon_short_name });
 
+test('the task list has a name for screen readers', () => {
+  assert.match(render(), /<input[^>]*aria-label="gunsmith\.select_task"[^>]*role="combobox"|<input[^>]*role="combobox"[^>]*aria-label="gunsmith\.select_task"/);
+});
+
 test('the task list shows the task with the short name of its weapon', () => {
   assert.match(text(render()), /Test task · TG-1/);
 });

@@ -318,6 +318,7 @@
     "cancelling": "Ruším…",
     "acq_preset": "z presetu",
     "acq_preset_tooltip": "Dodáno základním presetem bez příplatku.",
+    "all_from_preset": "Všechny díly pocházejí ze základního presetu",
     "acq_owned": "vlastní",
     "acq_owned_tooltip": "Vzato z vašeho skladu zdarma.",
     "owned_receiver": "Používá vaši vlastní {{name}} (nelze koupit)",

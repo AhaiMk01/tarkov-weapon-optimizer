@@ -28,6 +28,7 @@ export function HelpTip({
     <FocusTooltip title={<RichTip heading={heading}>{title}</RichTip>}>
       <button
         type="button"
+        className="help-tip"
         aria-label={t('ui.help')}
         onClick={e => e.stopPropagation()}
         onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') e.stopPropagation() }}

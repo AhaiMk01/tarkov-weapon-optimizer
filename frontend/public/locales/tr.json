@@ -318,6 +318,7 @@
     "cancelling": "İptal ediliyor…",
     "acq_preset": "ön ayardan",
     "acq_preset_tooltip": "Temel ön ayar tarafından ek ücret olmadan sağlanır.",
+    "all_from_preset": "Tüm parçalar temel ön ayardan geliyor",
     "acq_owned": "sahip olunan",
     "acq_owned_tooltip": "Kendi stokunuzdan, ücretsiz alınır.",
     "owned_receiver": "Kendi {{name}} silahınızı kullanır (satın alınamaz)",
