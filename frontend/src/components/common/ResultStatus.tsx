@@ -9,6 +9,7 @@ import type { OptimizeResponse } from '../../api/client'
 import { authorityOf, bannerOf, qualifierKey, resultViewOf, shownReason, TONE_TAG_COLOR } from './resultView'
 import type { AuthorityInput, Banner, BoundsView, MetaView, Qualifier, ReasonView, ResultView, Tone } from './resultView'
 import type { Failure } from './failureView'
+import { RunButton, type RunAction } from './RunButton'
 
 const { Text } = Typography
 
@@ -195,17 +196,10 @@ export function ResultDetails({ view }: { view: ResultView }) {
 
 interface ResultStatusAlertProps {
   result: OptimizeResponse
-  running: boolean
   stale: boolean
   /** What a request with no build says instead of the general sentence. */
   noBuildText?: string
-  onRun: () => void
-  /** Present while a request can be cancelled; shown instead of the run button's spinner. */
-  onCancel?: () => void
-  cancelling?: boolean
-  runIcon: ReactNode
-  /** Label of the run button. */
-  runLabel: string
+  action: RunAction
   children?: ReactNode
 }
 
@@ -214,10 +208,10 @@ interface ResultStatusAlertProps {
  * ONE plain sentence when something is off (the run button then reads "Retry" where retrying can help) or the settings have changed since. Everything
  * else (authority wording, model notes, reason, bounds, time and mode) is in the collapsed Details. A cancel is informational, not an error.
  */
-export function ResultStatusAlert({ result, running, stale, noBuildText, onRun, onCancel, cancelling = false, runIcon, runLabel, children }: ResultStatusAlertProps) {
+export function ResultStatusAlert({ result, stale, noBuildText, action, children }: ResultStatusAlertProps) {
   const { t } = useTranslation()
   const view = resultViewOf(result)
-  const banner = bannerOf(view, { stale, running })
+  const banner = bannerOf(view, { stale, running: action.running })
   const text = !stale && view.headline.id === 'infeasible' && noBuildText !== undefined ? noBuildText : t(banner.key)
   return (
     <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -230,10 +224,7 @@ export function ResultStatusAlert({ result, running, stale, noBuildText, onRun, 
         title={
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, width: '100%' }}>
-              <Space size={8} wrap>
-                <Button type="primary" icon={runIcon} loading={running} onClick={onRun}>{banner.retry ? t('error.retry') : runLabel}</Button>
-                {running && onCancel && <CancelButton onCancel={onCancel} cancelling={cancelling} />}
-              </Space>
+              <RunButton {...action} label={banner.retry ? t('error.retry') : action.label} />
               <Text strong={banner.kind === 'badge'}>{text}</Text>
             </div>
             {children}

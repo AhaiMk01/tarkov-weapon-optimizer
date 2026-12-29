@@ -18,6 +18,7 @@ import { ALLOW_REPEATED_PARTS_STORAGE_KEY, readAllowRepeatedParts, readTimeLimit
 import { moaSliderRange } from './components/common/floorView'
 import { WeaponGallery } from './components/common/WeaponGallery'
 import { EmptyState } from './components/common/EmptyState'
+import type { RunAction } from './components/common/RunButton'
 import { keepKnownPicks } from './components/common/weaponPick'
 import { readSetup, SETUP_STORAGE_KEY } from './components/common/storedSetup'
 import type { StoredSetup } from './components/common/storedSetup'
@@ -929,6 +930,34 @@ function AppContent({
     onTimeLimitSecChange: setTimeLimitSec,
   }
 
+  const optimizeAction: RunAction = {
+    label: t(optimizeRun.result ? 'ui.reoptimize_btn' : 'optimize.generate_btn'),
+    icon: <ThunderboltOutlined />,
+    running: optimizeRun.phase === 'running',
+    cancelling: optimizeCtl.cancelling,
+    disabled: !selectedGunId,
+    onRun: handleOptimize,
+    onCancel: optimizeCtl.cancel,
+  }
+  const gunsmithAction: RunAction = {
+    label: t(gunsmithRun.result ? 'ui.reoptimize_btn' : 'gunsmith.optimize_btn'),
+    icon: <ToolOutlined />,
+    running: gunsmithRun.phase === 'running',
+    cancelling: gunsmithCtl.cancelling,
+    disabled: !selectedTask,
+    onRun: handleGunsmithOptimize,
+    onCancel: gunsmithCtl.cancel,
+  }
+  const exploreAction: RunAction = {
+    label: t('ui.run_analysis'),
+    icon: <BarChartOutlined />,
+    running: exploreRun.phase === 'running',
+    cancelling: exploreCtl.cancelling,
+    disabled: exploreWeaponIds.length === 0,
+    onRun: handleExplore,
+    onCancel: exploreCtl.cancel,
+  }
+
   const tabItems = [
     {
       key: 'optimize',
@@ -936,7 +965,7 @@ function AppContent({
       children: (
         <ResponsiveLayout
           revealRight={optimizeRun.phase === 'running'}
-          action={{ label: t(optimizeRun.result ? 'ui.reoptimize_btn' : 'optimize.generate_btn'), icon: <ThunderboltOutlined />, running: optimizeRun.phase === 'running', cancelling: optimizeCtl.cancelling, disabled: !selectedGunId, onRun: handleOptimize, onCancel: optimizeCtl.cancel }}
+          action={optimizeAction}
           left={
             <OptimizePanel
               {...commonPanelProps}
@@ -989,11 +1018,8 @@ function AppContent({
               onViewModeChange={setViewMode}
               treeView={treeView}
               onTreeViewChange={setTreeView}
-              onOptimize={handleOptimize}
-              onCancel={optimizeCtl.cancel}
-              cancelling={optimizeCtl.cancelling}
+              action={optimizeAction}
               onCopy={copyBuild}
-              disabled={!selectedGunId}
               weaponId={selectedGunId}
               weaponName={selectedGun?.name}
               weaponImage={selectedGun?.image}
@@ -1014,7 +1040,7 @@ function AppContent({
       children: (
         <ResponsiveLayout
           revealRight={exploreRun.phase === 'running'}
-          action={{ label: t('ui.run_analysis'), icon: <BarChartOutlined />, running: exploreRun.phase === 'running', cancelling: exploreCtl.cancelling, disabled: exploreWeaponIds.length === 0, onRun: handleExplore, onCancel: exploreCtl.cancel }}
+          action={exploreAction}
           left={
             <ExplorePanel
               {...commonPanelProps}
@@ -1044,10 +1070,7 @@ function AppContent({
             <Suspense fallback={<Spin style={{ display: 'block', margin: '48px auto' }} />}>
               <ExploreResult
                 run={shownExploreRun}
-                onExplore={handleExplore}
-                onCancelExplore={() => { if (exploreRun.phase === 'running') exploreCtl.cancel() }}
-                cancellingExplore={exploreCtl.cancelling}
-                disabled={exploreWeaponIds.length === 0}
+                action={exploreAction}
                 weaponId={exploreWeaponIds[0]}
                 sharedRequest={sharedRequest}
                 axisLimit={useExploreBudget ? { tradeoff: exploreTradeoff, value: exploreBudgetValue } : null}
@@ -1068,7 +1091,7 @@ function AppContent({
       children: (
         <ResponsiveLayout
           revealRight={gunsmithRun.phase === 'running'}
-          action={{ label: t(gunsmithRun.result ? 'ui.reoptimize_btn' : 'gunsmith.optimize_btn'), icon: <ToolOutlined />, running: gunsmithRun.phase === 'running', cancelling: gunsmithCtl.cancelling, disabled: !selectedTask, onRun: handleGunsmithOptimize, onCancel: gunsmithCtl.cancel }}
+          action={gunsmithAction}
           left={
             <GunsmithPanel
               gunsmithTasks={gunsmithTasks}
@@ -1100,11 +1123,8 @@ function AppContent({
               onViewModeChange={setViewMode}
               treeView={treeView}
               onTreeViewChange={setTreeView}
-              onOptimize={handleGunsmithOptimize}
-              onCancel={gunsmithCtl.cancel}
-              cancelling={gunsmithCtl.cancelling}
+              action={gunsmithAction}
               onCopy={copyGunsmithBuild}
-              disabled={!selectedTask}
             />
           }
         />
@@ -1304,11 +1324,7 @@ function AppContent({
                 icon={<DisconnectOutlined />}
                 title={t('error.load_title')}
                 description={t('error.load_hint')}
-                buttonText={t('error.retry')}
-                buttonIcon={<ReloadOutlined />}
-                loading={false}
-                disabled={false}
-                onAction={() => { setLoaded(null); setLoadAttempt(n => n + 1) }}
+                action={<Button type="primary" size="large" icon={<ReloadOutlined />} onClick={() => { setLoaded(null); setLoadAttempt(n => n + 1) }}>{t('error.retry')}</Button>}
               />
             ) : choosingWeapon ? (
               <WeaponGallery embedded guns={guns} selectedIds={selectedGunId ? [selectedGunId] : []} onPick={handleGunChange} />

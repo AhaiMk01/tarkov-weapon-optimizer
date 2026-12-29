@@ -9,6 +9,7 @@ import type {
 import { askedKeyOf } from '../../src/runs/askedKey';
 import { createRunLifecycle, FLOOR_DEBOUNCE_MS } from '../../src/runs/runLifecycle';
 import type { ExplorePlan, RunController, RunLifecycle, Toast } from '../../src/runs/runLifecycle';
+import { showsExploreResults } from '../../src/runs/runState';
 import { PUBLIC_REASONS } from '../../src/solver/physical/reasons';
 import { CancellationError, SolverError } from '../../src/solver/runtimeErrors';
 import { certified } from '../support/certified';
@@ -338,7 +339,7 @@ test('a cancelled Gunsmith request is an info toast', async () => {
 test('an Explore over several weapons runs them in order, shows live progress, and announces "complete" only when every sweep is', async () => {
   const h = harness();
   const done = h.runs.explore(plan(['a', 'b', 'a']));
-  assert.deepEqual(h.runs.getState().explore, { phase: 'running', weaponIds: ['a', 'b'], tradeoff: 'recoil', askedKey: 'asked', runs: [] }, 'repeats are dropped; the latest request is recorded at once');
+  assert.deepEqual(h.runs.getState().explore, { phase: 'running', weaponIds: ['a', 'b'], tradeoff: 'recoil', askedKey: 'asked', runs: [], fromResults: false }, 'repeats are dropped; the latest request is recorded at once');
   await flush();
 
   assert.deepEqual(h.exploreApi.calls.map(c => c.request.weapon_id), ['a'], 'one weapon at a time');
@@ -387,6 +388,43 @@ test('cancelling while a weapon is being swept keeps its points, marks it cancel
   assert.equal(state.phase, 'settled');
   assert.equal(h.exploreApi.calls.length, 1);
   assert.deepEqual(h.toasts, [{ type: 'info', key: 'toast.explore_cancelled', params: { count: 2 } }]);
+});
+
+test('the results view opens with the first point, and stays open through a re-run and its cancel', async () => {
+  const h = harness();
+  const shown = (): boolean => showsExploreResults(h.runs.getState().explore);
+  assert.equal(shown(), false);
+  const first = h.runs.explore(plan(['a']));
+  await flush();
+  assert.equal(shown(), false, 'nothing to show yet');
+  h.exploreApi.calls[0].options.onSnapshot?.({ launched: 1, scheduled: 4, response: sweepOf('partial', 1) });
+  assert.equal(shown(), true);
+  h.exploreApi.calls[0].resolve(sweepOf('complete', 4));
+  await first;
+
+  const second = h.runs.explore(plan(['a']));
+  assert.equal(shown(), true, 'the re-run has no weapon yet');
+  await flush();
+  h.controllers.explore.cancel();
+  h.exploreApi.calls[1].resolve(cancelledSweep(0));
+  await second;
+  assert.equal(shown(), true);
+});
+
+test('a first Explore cancelled before any point goes back to the empty view, and a failed one shows its error', async () => {
+  const h = harness();
+  const shown = (): boolean => showsExploreResults(h.runs.getState().explore);
+  const first = h.runs.explore(plan(['a']));
+  await flush();
+  h.controllers.explore.cancel();
+  h.exploreApi.calls[0].resolve(cancelledSweep(0));
+  await first;
+  assert.equal(shown(), false);
+  const second = h.runs.explore(plan(['a']));
+  await flush();
+  h.exploreApi.calls[1].reject(new Error('boom'));
+  await second;
+  assert.equal(shown(), true);
 });
 
 test('a hard-terminated Explore keeps the retained snapshot it was rejected with', async () => {
@@ -494,7 +532,7 @@ test('an Explore waits for the floor like any request, and a newer Explore super
 test('an Explore with no weapon does nothing', async () => {
   const h = harness();
   await h.runs.explore(plan([]));
-  assert.deepEqual(h.runs.getState().explore, { phase: 'idle', weaponIds: [], tradeoff: 'price', askedKey: '', runs: [] });
+  assert.deepEqual(h.runs.getState().explore, { phase: 'idle', weaponIds: [], tradeoff: 'price', askedKey: '', runs: [], fromResults: false });
   assert.deepEqual(h.toasts, []);
   assert.equal(h.controllers.floor.cancels, 0);
 });

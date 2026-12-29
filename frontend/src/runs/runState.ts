@@ -71,6 +71,8 @@ export interface ExploreState {
   tradeoff: ExploreTradeoff;
   askedKey: string;
   runs: ExploreWeaponRun[];
+  /** The run was started from the results view, which then stays open while there is nothing to show yet. */
+  fromResults: boolean;
 }
 
 export type ExploreEvent =
@@ -79,11 +81,18 @@ export type ExploreEvent =
   | { type: 'weaponPatched'; index: number; patch: Partial<ExploreWeaponRun> }
   | { type: 'settled' };
 
-export const idleExplore: ExploreState = { phase: 'idle', weaponIds: [], tradeoff: 'price', askedKey: '', runs: [] };
+export const idleExplore: ExploreState = { phase: 'idle', weaponIds: [], tradeoff: 'price', askedKey: '', runs: [], fromResults: false };
+
+export function showsExploreResults({ phase, runs, fromResults }: ExploreState): boolean {
+  const running = phase === 'running';
+  if (fromResults && (running || runs.length > 0)) return true;
+  if (runs.some(r => (r.response?.points.length ?? 0) > 0)) return true;
+  return !running && runs.some(r => r.phase !== 'cancelled' && (r.response !== null || r.error !== undefined));
+}
 
 export function reduceExplore(state: ExploreState, event: ExploreEvent): ExploreState {
   switch (event.type) {
-    case 'started': return { phase: 'running', weaponIds: event.weaponIds, tradeoff: event.tradeoff, askedKey: event.askedKey, runs: [] };
+    case 'started': return { phase: 'running', weaponIds: event.weaponIds, tradeoff: event.tradeoff, askedKey: event.askedKey, runs: [], fromResults: showsExploreResults(state) };
     case 'weaponStarted': return { ...state, runs: [...state.runs, event.run] };
     case 'weaponPatched': return { ...state, runs: state.runs.map((run, i) => (i === event.index ? { ...run, ...event.patch } : run)) };
     case 'settled': return { ...state, phase: 'settled' };

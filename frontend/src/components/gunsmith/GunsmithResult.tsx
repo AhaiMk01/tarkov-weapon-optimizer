@@ -4,7 +4,8 @@ import { EmptyState } from '../common/EmptyState'
 import { BuildSummary } from '../common/BuildSummary'
 import { BuildManifest } from '../common/BuildManifest'
 import { UsingPresetCard } from '../common/UsingPresetCard'
-import { CancelButton, FailureAlert, ResultStatusAlert } from '../common/ResultStatus'
+import { FailureAlert, ResultStatusAlert } from '../common/ResultStatus'
+import { RunButton, type RunAction } from '../common/RunButton'
 import type { DiagnosisState, SingleRun } from '../../runs/runState'
 import type { TraderLevels } from '../../solver/types'
 import { InfeasibleHelp } from '../optimize/InfeasibleHelp'
@@ -24,18 +25,14 @@ interface GunsmithResultProps {
   onViewModeChange: (v: 'detailed' | 'compact' | 'table') => void
   treeView?: boolean
   onTreeViewChange?: (v: boolean) => void
-  onOptimize: () => void
-  onCancel?: () => void
-  cancelling?: boolean
+  action: RunAction
   onCopy: () => void
-  disabled: boolean
 }
 
-export function GunsmithResult({ run, stale, diagnosis, traderLevels, onRelax, viewMode, onViewModeChange, treeView, onTreeViewChange, onOptimize, onCancel, cancelling, onCopy, disabled }: GunsmithResultProps) {
+export function GunsmithResult({ run, stale, diagnosis, traderLevels, onRelax, viewMode, onViewModeChange, treeView, onTreeViewChange, action, onCopy }: GunsmithResultProps) {
   const { t } = useTranslation()
   const { failure } = run
   const { response: result, task } = run.result ?? {}
-  const optimizing = run.phase === 'running'
   if (!result) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -43,12 +40,7 @@ export function GunsmithResult({ run, stale, diagnosis, traderLevels, onRelax, v
         <EmptyState
           icon={<ToolOutlined />}
           description={t('gunsmith.ready_description')}
-          buttonText={t('gunsmith.optimize_btn')}
-          buttonIcon={<ToolOutlined />}
-          loading={optimizing}
-          disabled={disabled}
-          onAction={onOptimize}
-          extra={optimizing && onCancel ? <CancelButton onCancel={onCancel} cancelling={cancelling} /> : undefined}
+          action={<RunButton {...action} size="large" />}
         />
       </div>
     )
@@ -60,12 +52,7 @@ export function GunsmithResult({ run, stale, diagnosis, traderLevels, onRelax, v
       {failure && failure.kind !== 'cancelled' && <FailureAlert failure={failure} />}
       <ResultStatusAlert
         result={result}
-        running={optimizing}
-        onRun={onOptimize}
-        onCancel={onCancel}
-        cancelling={cancelling}
-        runIcon={<ToolOutlined />}
-        runLabel={t('ui.reoptimize_btn')}
+        action={action}
         stale={stale}
         noBuildText={diagnosis?.relaxations.length ? t('gunsmith.cannot_buy') : t('gunsmith.no_build')}
       >
