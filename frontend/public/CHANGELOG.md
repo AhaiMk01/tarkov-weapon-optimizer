@@ -2,6 +2,26 @@
 
 All notable changes to the Tarkov Weapon Mod Optimizer.
 
+## [v3.7.0] — 2026-12-28
+
+### Added
+- **Help when no build fits**: When your limits rule out every build, Optimize now lists single changes that would give you one, such as "Raise Max MOA to 1.21" or "Allow Flea Market". One click makes the change and optimizes again. Your previous build stays on screen, dimmed, instead of disappearing.
+- **Seller and loyalty level**: Part rows, the base gun and the copied build text now say who sells each item and at which level, such as "Mechanic LL3".
+- **Time limit**: The Advanced menu now lets you choose how long a search may run: 15, 30, 60, 120 or 300 seconds. The default is still 60. In Explore, each weapon gets the full time. Gunsmith uses the setting too.
+
+### Changed
+- **Much faster Explore with TrueErgo**: A new exact method works out the whole curve from all combinations of parts, instead of searching again for every point. On the AK-74N, HK 416A5 and SVDS, a curve against recoil took about 9 to 23 seconds and now takes less than one. On the M4A1 it takes about 6 seconds instead of 20. Most other Precise requests use the new method too. Sweet Spot, price limits, MOA limits and curves of recoil against price still use HiGHS. When several builds score the same, you may get a different one than before.
+- **Explore with TrueErgo plots TED**: With TrueErgo on, the curves that showed ergonomics now show TED, which also counts the weapon's weight. The old curves missed better builds: on the AK-74N, some had up to 11% less recoil, or cost up to 27% less, at the same TED.
+- **Cheapest Gunsmith builds**: A Gunsmith task only needs its requirements met, so the default is now the cheapest build that meets them. Over the 29 PvP tasks that have a build, the total cost fell by 16%, and no task got more expensive. These builds have weaker stats. Switch to "Better stats" for the old behaviour. The site remembers your choice.
+- **Start with weapon selection**: Optimize and Explore now open on the weapon gallery instead of a gun you did not pick. Changing the language or game mode keeps your weapon.
+- **Game icons**: Part thumbnails now show the dark icon tile from the game, so parts are easier to recognise. Hovering still shows the large picture.
+- **Faster HiGHS searches**: Sweet Spot, and TrueErgo on the largest guns, usually finish sooner. A few requests take up to about a second longer.
+
+### Fixed
+- **Out-of-date Gunsmith tasks**: 18 of the 29 saved tasks no longer matched the tarkov.dev data, and one task was missing. Tasks now load live for your game mode. If that fails, you see a saved list with a notice. Requirements the optimizer has no data for are listed for you to check in the game.
+- **Ends of Explore curves**: The first and last build of a curve could be worse than necessary on one of the two stats shown. The M4A1 at 100 ergonomics came back with 69.5 vertical recoil, although 60.1 was possible. In Precise mode, which Auto always uses for Explore, each end is now the best on its own stat and then on the other one. When price is the ignored stat, these builds can cost much more than before, so set a price limit if that matters.
+- **Result under the wrong weapon**: If you switched weapons during a search, its answer could appear under the new weapon. It is now dropped.
+
 ## [v3.6.8] — 2026-12-27
 
 ### Changed
