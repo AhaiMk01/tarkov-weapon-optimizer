@@ -10,7 +10,7 @@
  * controls the request reads) and hands it over as a thunk, evaluated where the sequence needs it.
  */
 
-import type { DiagnosisLimits, ExploreRequest, GameMode, GunsmithTask, InfeasibleDiagnosis, MOAFloorRequest, OptimizeRequest, computeMOAFloor, diagnose, explore, optimize } from '../api/client';
+import type { DiagnosisLimits, ExploreRequest, GameMode, GunsmithTask, InfeasibleDiagnosis, MOAFloorRequest, OptimizeRequest, OptimizeResponse, computeMOAFloor, diagnose, explore, optimize } from '../api/client';
 import { classifyFailure } from '../components/common/failureView';
 import { retainedFloorOf, floorViewOf } from '../components/common/floorView';
 import { authorityOf, hasNoBuildUnderLimits, reasonViewOf, resultViewOf, toastOf } from '../components/common/resultView';
@@ -89,6 +89,11 @@ export interface RunLifecycle {
   clearResults(): void;
   /** The Optimize weapon changed: its result no longer belongs to it, nor does the answer of a request still in flight. */
   clearOptimizeResult(): void;
+  /**
+   * Shows a build found elsewhere (an Explore point) as the Optimize answer to `askedKey`. An Optimize request in flight is cancelled and cannot
+   * replace it.
+   */
+  showOptimizeBuild(build: OptimizeResponse, askedKey: string): void;
   /** The Gunsmith task changed: everything about the last one is dropped and a request still in flight is cancelled. */
   clearGunsmithResult(): void;
   /** The settings as they are now. A diagnosis of other settings is dropped, and an answer about other settings is not diagnosed. */
@@ -125,6 +130,7 @@ export function createRunLifecycle(deps: RunLifecycleDeps): RunLifecycle {
   /** Raised when the weapon or the task changes: a run started before that belongs to the earlier one. */
   const subjectEpoch: Record<SingleKind, number> = { optimize: 0, gunsmith: 0 };
   const runSeq: Record<SingleKind, number> = { optimize: 0, gunsmith: 0 };
+  let optimizeInFlight: { controller: AbortController; settled: Promise<unknown> } | null = null;
 
   /** The floor and the diagnoses must not hold up another request: cancel them (softly) and wait until they have settled before it is sent. */
   const settleBackground = async (): Promise<void> => {
@@ -132,6 +138,7 @@ export function createRunLifecycle(deps: RunLifecycleDeps): RunLifecycle {
     diagnosisAbort.optimize?.abort();
     diagnosisAbort.gunsmith?.abort();
     await Promise.all([floorSettled, diagnosisSettled.optimize, diagnosisSettled.gunsmith]);
+    if (optimizeInFlight?.controller.signal.aborted) await optimizeInFlight.settled;
   };
 
   const showDiagnosis = (kind: SingleKind, diagnosis: DiagnosisState | null): void => commit({ ...state, diagnosis: { ...state.diagnosis, [kind]: diagnosis } });
@@ -181,7 +188,9 @@ export function createRunLifecycle(deps: RunLifecycleDeps): RunLifecycle {
     try {
       const asked = request();
       const askedLang = lang();
-      const res = await deps.api.optimize(asked, gameMode, askedLang, { signal: controller.signal });
+      const answer = deps.api.optimize(asked, gameMode, askedLang, { signal: controller.signal });
+      if (kind === 'optimize') optimizeInFlight = { controller, settled: answer.catch(() => {}) };
+      const res = await answer;
       if (outdated()) {
         abandon();
         return;
@@ -316,6 +325,13 @@ export function createRunLifecycle(deps: RunLifecycleDeps): RunLifecycle {
       subjectEpoch.optimize++;
       dropDiagnosis('optimize');
       runEvent('optimize', { type: 'resultCleared' });
+    },
+    showOptimizeBuild: (build, askedKey) => {
+      runSeq.optimize++;
+      dropDiagnosis('optimize');
+      deps.controllers.optimize.cancel();
+      if (optimizeInFlight !== null) deps.controllers.optimize.end(optimizeInFlight.controller);
+      runEvent('optimize', { type: 'done', result: { response: build, askedKey } });
     },
     clearGunsmithResult: () => {
       subjectEpoch.gunsmith++;

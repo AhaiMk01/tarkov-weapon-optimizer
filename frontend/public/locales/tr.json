@@ -98,6 +98,15 @@
     "notice_partial": "Bazı noktalar zamanında hesaplanamadı.",
     "notice_infeasible": "Bu kısıtlamaları karşılayan build yok.",
     "status": "Durum",
+    "inherited_limits": "Optimize Et sekmesindeki sınırlar burada da geçerlidir:",
+    "locked_parts": "Kilitli parçalar: {{count}}",
+    "banned_parts": "Yasaklı parçalar: {{count}}",
+    "required_types": "Zorunlu parça türleri: {{count}}",
+    "banned_types": "Yasaklı parça türleri: {{count}}",
+    "limit_overridden": "Optimize Et sekmesindeki şu sınır açıkken kullanılmaz: {{limit}}",
+    "recover_hint": "Bir sınırı kaldırın ya da pazar ve tüccar erişimini açın, ardından analizi yeniden başlatın.",
+    "remove_limit": "{{limit}} sınırını kaldır",
+    "open_in_optimize": "Optimize Et’te aç",
     "settings_changed": "Ayarlar değişti — güncellemek için analizi yeniden başlatın"
   },
   "optimize": {
@@ -457,7 +466,8 @@
     "zoom_variable": "Değişken",
     "mod_blocked": "Zorunlu kıldığınız bir parçayla uyumsuz",
     "mods_blocked_count": "{{count}} elendi",
-    "mod_group_other": "Diğer"
+    "mod_group_other": "Diğer",
+    "change_weapon": "Değiştir"
   },
   "reasons": {
     "approximateModelInfeasible": "Hızlı mod build bulamadı. Hassas'ı deneyin.",

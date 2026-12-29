@@ -98,6 +98,15 @@
     "notice_partial": "Some points couldn't be computed in time.",
     "notice_infeasible": "No builds meet these constraints.",
     "status": "Status",
+    "inherited_limits": "Limits from the Optimize tab also apply here:",
+    "locked_parts": "Locked parts: {{count}}",
+    "banned_parts": "Banned parts: {{count}}",
+    "required_types": "Required part types: {{count}}",
+    "banned_types": "Banned part types: {{count}}",
+    "limit_overridden": "Not used while this limit from the Optimize tab is on: {{limit}}",
+    "recover_hint": "Remove a limit or open up market and trader access, then run the analysis again.",
+    "remove_limit": "Remove {{limit}}",
+    "open_in_optimize": "Open in Optimize",
     "settings_changed": "Settings changed — run the analysis again to update"
   },
   "optimize": {
@@ -457,7 +466,8 @@
     "zoom_variable": "Variable",
     "mod_blocked": "Incompatible with a part you require",
     "mods_blocked_count": "{{count}} ruled out",
-    "mod_group_other": "Other"
+    "mod_group_other": "Other",
+    "change_weapon": "Change"
   },
   "reasons": {
     "approximateModelInfeasible": "Fast mode found no build. Try Precise.",

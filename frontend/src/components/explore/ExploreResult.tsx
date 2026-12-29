@@ -1,19 +1,24 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, Collapse, Drawer, Grid, Table, Tag, Typography, theme } from 'antd'
-import { BarChartOutlined, CheckCircleOutlined, SettingOutlined } from '@ant-design/icons'
-import { ScatterChart, Scatter, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ZAxis } from 'recharts'
+import { BarChartOutlined, CheckCircleOutlined, ThunderboltOutlined } from '@ant-design/icons'
 import { EmptyState } from '../common/EmptyState'
 import { BuildManifest } from '../common/BuildManifest'
+import { BuildSummary } from '../common/BuildSummary'
 import { UsingPresetCard } from '../common/UsingPresetCard'
 import { partitionManifest, presetUsage } from '../common/manifest'
 import { EftforgeButton } from '../common/EftforgeButton'
 import { ApproximateTag, AuthorityTag, CancelButton, DetailsPanel, QualifierTags, ReasonText } from '../common/ResultStatus'
 import { qualifiersOf, reasonViewOf } from '../common/resultView'
-import { certificationOf } from '../../solver/types'
 import type { ExplorePoint, ExploreResponse, OptimizeResponse } from '../../api/client'
 import { paletteColorAt, seriesPalette } from './palette'
 import { CoverageDetails, ExploreStatusAlert } from './ExploreStatus'
+import { FrontierChart } from './FrontierChart'
+import { PinnedPoint } from './PinnedPoint'
+import { ergoAxisOf } from './exploreAxis'
+import { pointAsBuild, samePoint } from './exploreBuild'
+import { hasNoBuildsUnderLimits, recoveryActionsOf } from './exploreLimits'
+import type { AxisLimit, RecoveryId, SharedRequest } from './exploreLimits'
 import { cancelReasonOf, pointsOfRuns, runLineOf, settledResponseOf } from './exploreView'
 import type { ExploreWeaponRun } from './exploreView'
 import type { ExploreState } from '../../runs/runState'
@@ -33,47 +38,18 @@ interface ExploreResultProps {
   cancellingExplore?: boolean
   disabled: boolean
   weaponId?: string
+  sharedRequest: SharedRequest
+  axisLimit: AxisLimit | null
+  onRecover: (id: RecoveryId) => void
+  onCopyBuild: (build: OptimizeResponse, weaponName: string) => void
+  onOpenInOptimize: (build: OptimizeResponse, weaponId: string) => void
   treeView?: boolean
   onTreeViewChange?: (v: boolean) => void
-}
-
-/**
- * An Explore point already carries the whole build -- BuildManifest only reads
- * slot_pairs, selected_preset and selected_items -- so the detail view is a
- * re-render of data we already hold, not another solve.
- */
-function pointAsBuild(point: ExplorePoint): OptimizeResponse {
-  return {
-    status: point.status,
-    precision_request: point.precision_request,
-    precision_resolved: point.precision_resolved,
-    model_qualification: point.model_qualification,
-    moa_qualification: point.moa_qualification,
-    ...certificationOf(point),
-    selected_items: point.selected_items,
-    selected_item_ids: point.selected_item_ids,
-    selected_preset: point.selected_preset,
-    slot_pairs: point.slot_pairs,
-    objective_value: point.objective_value,
-    optimization: point.optimization,
-    solve_time_ms: point.solve_time_ms,
-    ...(point.reason === undefined ? {} : { reason: point.reason }),
-    // final_stats is deliberately omitted: an ExplorePoint carries no weight or
-    // MOA, and filling them with zeros would report every Explore build as 0 kg
-    // at 0 MOA the moment BuildManifest starts showing those fields.
-  }
 }
 
 function xKeyOf(tradeoff: 'price' | 'recoil' | 'ergo', tedAxis: boolean): 'ergo' | 'ted' | 'recoil_v' {
   return tradeoff === 'ergo' ? 'recoil_v' : tedAxis ? 'ted' : 'ergo'
 }
-
-/**
- * Two points are the same point when their weapon and plotted coordinates agree. A live sweep republishes every point as a fresh object with each
- * snapshot, so a pinned point is followed by this identity rather than by object identity.
- */
-const samePoint = (a: ExplorePoint, b: ExplorePoint): boolean =>
-  a.weapon_id === b.weapon_id && a.ergo === b.ergo && a.ted === b.ted && a.recoil_v === b.recoil_v && a.recoil_h === b.recoil_h && a.price === b.price
 
 export function ExploreResult({
   run,
@@ -82,6 +58,11 @@ export function ExploreResult({
   cancellingExplore,
   disabled,
   weaponId,
+  sharedRequest,
+  axisLimit,
+  onRecover,
+  onCopyBuild,
+  onOpenInOptimize,
   treeView,
   onTreeViewChange,
 }: ExploreResultProps) {
@@ -97,6 +78,10 @@ export function ExploreResult({
   const tedAxis = exploreResult.some(p => p.ted !== undefined)
   const xKey = xKeyOf(resultTradeoff, tedAxis)
   const xLabel = resultTradeoff === 'ergo' ? t('ui.chart_recoil_v') : tedAxis ? t('ui.chart_ted') : t('ui.chart_ergonomics')
+  const ergoAxis = useMemo(
+    () => (xKey === 'recoil_v' || exploreResult.length === 0 ? null : ergoAxisOf(exploreResult.map(p => p[xKey] ?? 0))),
+    [exploreResult, xKey],
+  )
   const solveTime = useMemo(() => runs.reduce((sum, r) => sum + (r.response?.total_solve_time_ms ?? 0), 0), [runs])
 
   /** Series count drives the palette. Kept separate from `series` so appending a
@@ -134,9 +119,6 @@ export function ExploreResult({
   const runTotal = Math.max(runWeaponIds?.length ?? 0, runs.length)
   const comparing = runTotal > 1
   const [detailPoint, setDetailPoint] = useState<ExplorePoint | null>(null)
-  /** Point pinned by clicking it in the plot, with the click position so the
-   *  panel can sit next to it, and the size of the plot at that moment (so render
-   *  never has to read the DOM). Coordinates are relative to the plot wrapper. */
   const [pinned, setPinned] = useState<{ point: ExplorePoint; x: number; y: number; w: number; h: number } | null>(null)
   const plotRef = useRef<HTMLDivElement>(null)
   // Collapsed by default: in that state the panel header renders the weapon
@@ -158,6 +140,7 @@ export function ExploreResult({
   const listRef = useRef<HTMLDivElement>(null)
   const screens = Grid.useBreakpoint()
   const isDesktop = !!screens.lg
+  const isMobile = !screens.md
   const [measured, setMeasured] = useState({ chart: 400, table: 320 })
   // Below the desktop breakpoint (or before the panel exists) the plot has its fixed size; the measurement only applies on desktop.
   const chartHeight = rootEl && isDesktop ? measured.chart : 400
@@ -189,16 +172,13 @@ export function ExploreResult({
     if (listRef.current) ro.observe(listRef.current)
     return () => ro.disconnect()
   }, [rootEl, isDesktop])
-  // The pin panel is positioned from the pixel coordinates of the click. Resizing the plot -- which the
-  // collapse toggle does, 525px <-> 220px -- rescales the axes and moves every dot, so those coordinates no
-  // longer point at anything: a pin recorded at another plot height is not shown. A live sweep republishes
-  // the points as fresh objects with every snapshot, so the pin follows its point by weapon and
-  // coordinates, and is not shown once that point is no longer in the frontier.
   const activePin = useMemo(() => {
-    if (pinned === null || pinned.h !== chartHeight) return null
+    if (pinned === null) return null
+    const dotMovedFromPanel = !isMobile && pinned.h !== chartHeight
+    if (dotMovedFromPanel) return null
     const match = exploreResult.find(p => samePoint(p, pinned.point))
     return match === undefined ? null : { ...pinned, point: match }
-  }, [pinned, chartHeight, exploreResult])
+  }, [pinned, chartHeight, exploreResult, isMobile])
   const [manifestView, setManifestView] = useState<'detailed' | 'compact' | 'table'>('detailed')
 
   /** One row per weapon instead of one per frontier point: 16 weapons produced
@@ -297,7 +277,23 @@ export function ExploreResult({
     )
   }
 
-  const detailBuild = detailPoint ? pointAsBuild(detailPoint) : null
+  const buildOf = (point: ExplorePoint) => pointAsBuild(point, sharedRequest.equip_ergo_modifier)
+  const openInOptimize = (point: ExplorePoint) => onOpenInOptimize(buildOf(point), point.weapon_id || weaponId || '')
+  const detailBuild = detailPoint ? buildOf(detailPoint) : null
+  const detailStats = detailBuild?.final_stats
+  const openButton = detailPoint && (
+    <Button type="primary" icon={<ThunderboltOutlined />} onClick={() => openInOptimize(detailPoint)}>{t('explore.open_in_optimize')}</Button>
+  )
+  const recoveryActions = hasNoBuildsUnderLimits(run) ? recoveryActionsOf(sharedRequest, axisLimit, t) : []
+
+  const pinnedPanel = (point: ExplorePoint, floating?: ComponentProps<typeof PinnedPoint>['floating']) => (
+    <PinnedPoint point={point} floating={floating} onClose={() => setPinned(null)} onViewBuild={() => setDetailPoint(point)} onOpenInOptimize={() => openInOptimize(point)} />
+  )
+
+  const pinPoint = (point: ExplorePoint, x: number, y: number) => {
+    const box = plotRef.current?.getBoundingClientRect()
+    if (box) setPinned({ point, x, y, w: box.width, h: box.height })
+  }
 
   return (
     // Fills the right panel exactly: the alert and the list keep their natural
@@ -323,6 +319,18 @@ export function ExploreResult({
           cancelling={cancellingExplore}
           actionLabel={actionLabel}
         />
+        {recoveryActions.length > 0 && (
+          <Card size="small">
+            <div aria-live="polite" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <Text>{t('explore.recover_hint')}</Text>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                {recoveryActions.map(({ id, label }) => (
+                  <Button key={id} style={{ height: 'auto', minHeight: 32, paddingBlock: 4, whiteSpace: 'normal', textAlign: 'start' }} onClick={() => onRecover(id)}>{label}</Button>
+                ))}
+              </div>
+            </div>
+          </Card>
+        )}
       </div>
       {exploreResult.length > 0 && (
       <Card size="small" style={{ flex: '0 0 auto' }}>
@@ -338,53 +346,9 @@ export function ExploreResult({
             setPinned(null)
           }}
         >
-          <ResponsiveContainer width="100%" height="100%">
-            <ScatterChart margin={{ top: comparing ? 12 : 20, right: 20, bottom: 40, left: 40 }}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis type="number" dataKey={xKey} name={xLabel} domain={['auto', 'auto']} label={{ value: xLabel, position: 'bottom', offset: 20 }} />
-              <YAxis type="number" dataKey={yKey} name={yLabel} domain={['auto', 'auto']} label={{ value: yLabel, angle: -90, position: 'insideLeft', offset: -20 }} />
-              {!comparing && <ZAxis type="number" dataKey="recoil_pct" />}
-              <Tooltip content={({ active, payload }) => {
-                if (activePin) return null
-                if (active && payload && payload.length) {
-                  const data = payload[0].payload as ExplorePoint
-                  return (
-                    <Card size="small">
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                        {comparing && data.weapon_name && <Text strong>{data.weapon_name}</Text>}
-                        {data.ted !== undefined && <Text>{t('ui.chart_ted')}: <Text strong style={{ color: token.colorPrimary }}>{data.ted.toFixed(1)}</Text></Text>}
-                        <Text>{t('ui.chart_ergonomics')}: <Text strong style={data.ted === undefined ? { color: token.colorPrimary } : undefined}>{data.ergo.toFixed(1)}</Text></Text>
-                        <Text>{t('ui.chart_recoil_v')}: <Text strong style={{ color: token.colorSuccess }}>{data.recoil_v.toFixed(1)}</Text></Text>
-                        <Text>{t('ui.chart_price')}: <Text strong style={{ color: token.colorWarning }}>₽{data.price.toLocaleString()}</Text></Text>
-                        <ApproximateTag result={data} />
-                      </div>
-                    </Card>
-                  )
-                }
-                return null
-              }} />
-              {series.map(s => (
-                <Scatter
-                  key={s.id}
-                  name={s.name}
-                  data={s.data}
-                  fill={s.color}
-                  line
-                  isAnimationActive={!exploring}
-                  style={{ cursor: 'pointer' }}
-                  onClick={(_data: unknown, _index: number, event: React.MouseEvent) => {
-                    const box = plotRef.current?.getBoundingClientRect()
-                    const point = (_data as { payload?: ExplorePoint })?.payload
-                    if (!box || !point) return
-                    event.stopPropagation()
-                    setPinned({ point, x: event.clientX - box.left, y: event.clientY - box.top, w: box.width, h: box.height })
-                  }}
-                />
-              ))}
-            </ScatterChart>
-          </ResponsiveContainer>
+          <FrontierChart series={series} xKey={xKey} yKey={yKey} xLabel={xLabel} yLabel={yLabel} ergoAxis={ergoAxis} comparing={comparing} isMobile={isMobile} pinnedPoint={activePin?.point ?? null} onPin={pinPoint} />
 
-          {activePin && (() => {
+          {activePin && !isMobile && (() => {
             const W = 300
             const maxH = Math.min(280, Math.max(150, activePin.h - 24))
             // Flip to the other side of the cursor near an edge so the panel is
@@ -392,109 +356,10 @@ export function ExploreResult({
             const flipX = activePin.x + W + 20 > activePin.w
             const left = flipX ? Math.max(8, activePin.x - W - 12) : activePin.x + 12
             const top = Math.min(Math.max(8, activePin.y - 12), Math.max(8, activePin.h - maxH - 8))
-            const p = activePin.point
-            return (
-              <div
-                onClick={e => e.stopPropagation()}
-                style={{
-                  position: 'absolute',
-                  left,
-                  top,
-                  width: W,
-                  maxHeight: maxH,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  zIndex: 10,
-                  background: token.colorBgElevated,
-                  border: `1px solid ${token.colorBorderSecondary}`,
-                  borderRadius: token.borderRadius,
-                  boxShadow: token.boxShadowSecondary,
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, padding: '8px 8px 4px' }}>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 13, fontWeight: 600, lineHeight: 1.3 }}>
-                      {p.weapon_name ?? t('explore.build_detail')}
-                    </div>
-                    <div style={{ fontSize: 11, marginTop: 2 }}>
-                      <Text style={{ color: token.colorPrimary }}>{p.ted === undefined ? p.ergo.toFixed(1) : `${t('ui.chart_ted')} ${p.ted.toFixed(1)}`}</Text>
-                      {' / '}
-                      <Text style={{ color: token.colorSuccess }}>{p.recoil_v.toFixed(1)}</Text>
-                      {' / '}
-                      <Text style={{ color: token.colorWarning }}>₽{p.price.toLocaleString()}</Text>
-                    </div>
-                    <div style={{ marginTop: 4, display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-                      <ApproximateTag result={p} style={{ fontSize: 11 }} />
-                    </div>
-                  </div>
-                  <Button size="small" type="text" aria-label={t('ui.close')} onClick={() => setPinned(null)}>
-                    ✕
-                  </Button>
-                </div>
-
-                <div style={{ overflowY: 'auto', padding: '0 8px', flex: '1 1 auto', minHeight: 0 }}>
-                  {p.selected_items.length === 0 ? (
-                    <Text type="secondary" style={{ fontSize: 12 }}>{t('ui.none')}</Text>
-                  ) : (
-                    p.selected_items.map(item => (
-                      <div
-                        key={item.instanceId}
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          gap: 8,
-                          fontSize: 11,
-                          padding: '2px 0',
-                        }}
-                      >
-                        <span
-                          style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}
-                          title={item.name}
-                        >
-                          <span
-                            style={{
-                              width: 22,
-                              height: 22,
-                              flexShrink: 0,
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              overflow: 'hidden',
-                              background: token.colorFillQuaternary,
-                              borderRadius: 2,
-                            }}
-                          >
-                            {item.icon ? (
-                              <img
-                                src={item.icon}
-                                alt=""
-                                style={{ width: '100%', height: '100%', objectFit: 'contain' }}
-                              />
-                            ) : (
-                              <SettingOutlined style={{ fontSize: 11, color: token.colorTextQuaternary }} />
-                            )}
-                          </span>
-                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                            {item.name}
-                          </span>
-                        </span>
-                        <Text type="secondary" style={{ flexShrink: 0, fontSize: 11 }}>
-                          ₽{item.price.toLocaleString()}
-                        </Text>
-                      </div>
-                    ))
-                  )}
-                </div>
-
-                <div style={{ padding: 8 }}>
-                  <Button size="small" block onClick={() => setDetailPoint(p)}>
-                    {t('explore.view_build', { count: p.selected_items.length })}
-                  </Button>
-                </div>
-              </div>
-            )
+            return pinnedPanel(activePin.point, { left, top, width: W, maxHeight: maxH })
           })()}
         </div>
+        {activePin && isMobile && <div style={{ marginTop: 12 }}>{pinnedPanel(activePin.point)}</div>}
       </Card>
       )}
       {(() => {
@@ -619,9 +484,11 @@ export function ExploreResult({
         onClose={() => setDetailPoint(null)}
         size="min(760px, 96vw)"
         title={detailPoint ? (detailPoint.weapon_name ?? t('explore.build_detail')) : ''}
+        extra={!isMobile && openButton}
       >
         {detailPoint && detailBuild && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {isMobile && openButton}
             <div>
               <ApproximateTag result={detailPoint} />
               <DetailsPanel>
@@ -632,6 +499,17 @@ export function ExploreResult({
                 </div>
               </DetailsPanel>
             </div>
+            {detailStats && (
+              <BuildSummary
+                ergonomics={detailStats.ergonomics}
+                recoilVertical={detailStats.recoil_vertical}
+                recoilHorizontal={detailStats.recoil_horizontal}
+                weight={detailStats.total_weight}
+                price={detailStats.total_price}
+                trueErgoDelta={detailPoint.ted}
+                overswingPct={detailStats.overswing_pct}
+              />
+            )}
             {detailPoint.selected_preset && (
               <UsingPresetCard
                 preset={detailPoint.selected_preset}
@@ -647,6 +525,8 @@ export function ExploreResult({
               onViewModeChange={setManifestView}
               treeView={treeView}
               onTreeViewChange={onTreeViewChange}
+              showTed={sharedRequest.use_true_ergo}
+              onCopy={() => onCopyBuild(detailBuild, detailPoint.weapon_name ?? '')}
               weaponId={detailPoint.weapon_id || weaponId}
             />
           </div>

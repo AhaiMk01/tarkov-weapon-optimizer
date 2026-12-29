@@ -1,11 +1,12 @@
 import { useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, Card, Space, Tooltip, Typography, theme } from 'antd'
-import { CloseOutlined, PlusOutlined } from '@ant-design/icons'
+import { CloseOutlined, PlusOutlined, SwapOutlined } from '@ant-design/icons'
 import type { Gun } from '../../api/client'
 import { WeaponGallery } from './WeaponGallery'
 import { caliberLabel } from './caliberLabels'
 import { FocusTooltip } from './FocusTooltip'
+import { weaponShortLabel } from './weaponShortLabel'
 
 const { useToken } = theme
 
@@ -86,7 +87,7 @@ function SelectedRow({ gun, onOpen }: { gun: Gun; onOpen: () => void }) {
 /**
  * Square variant used when several weapons are picked at once (Explore). Stacking
  * full-width cards there costs a lot of sidebar height for what is really just a
- * set of picks, so these read as a compact tray; the name moves to a tooltip.
+ * set of picks, so these read as a compact tray; the full name moves to a tooltip.
  */
 function SelectedTile({
   gun,
@@ -110,6 +111,7 @@ function SelectedTile({
           position: 'relative',
           aspectRatio: '1 / 1',
           display: 'flex',
+          flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
           padding: 4,
@@ -127,7 +129,8 @@ function SelectedTile({
             alt=""
             style={{
               width: '100%',
-              height: '100%',
+              flex: '1 1 0',
+              minHeight: 0,
               objectFit: 'contain',
               filter: hover ? 'brightness(1.1)' : undefined,
               transition: 'filter 0.2s',
@@ -136,6 +139,9 @@ function SelectedTile({
             }}
           />
         )}
+        <span aria-hidden style={{ width: '100%', fontSize: 11, lineHeight: 1.3, textAlign: 'center', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          {weaponShortLabel(gun.name)}
+        </span>
         <Button
           size="small"
           type="text"
@@ -291,10 +297,17 @@ export function WeaponSelector({
       title={<span style={{ userSelect: 'none' }}>{t('sidebar.select_weapon')}</span>}
       size="small"
       extra={
-        multiple && selectedIds.length > 0 ? (
-          <Button size="small" type="text" danger onClick={clearAll}>
-            {t('gallery.clear_all')}
-          </Button>
+        selectedGuns.length > 0 ? (
+          <Space size={4}>
+            <Button size="small" type="text" icon={<SwapOutlined />} onClick={open}>
+              {t('gallery.change_weapon')}
+            </Button>
+            {multiple && (
+              <Button size="small" type="text" danger onClick={clearAll}>
+                {t('gallery.clear_all')}
+              </Button>
+            )}
+          </Space>
         ) : undefined
       }
     >

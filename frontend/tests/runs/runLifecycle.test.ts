@@ -707,6 +707,96 @@ test('an answer that arrives after the weapon changed is not shown, kept or anno
   assert.equal(h.diagnoseApi.calls.length, 0);
 });
 
+test('a build shown from Explore becomes the Optimize answer, and the Optimize request it interrupts cannot replace it', async () => {
+  const h = harness();
+  await answered(h, cappedRequest(0.89), noBuild());
+  const shown = optimum();
+  h.runs.showOptimizeBuild(shown, 'explored');
+  assert.deepEqual(h.runs.getState().optimize, { phase: 'done', result: { response: shown, askedKey: 'explored' }, failure: null });
+  assert.equal(h.runs.getState().lastBuild, shown);
+  assert.equal(h.runs.getState().diagnosis.optimize, null);
+
+  h.diagnoseApi.calls[0].reject(new CancellationError());
+  const toasts = h.toasts.length;
+  const done = h.runs.run('optimize', () => cappedRequest(2), 'pve', () => 'de');
+  await flush();
+  h.runs.showOptimizeBuild(shown, 'explored');
+  assert.equal(h.optimizeApi.calls.at(-1)!.options.signal!.aborted, true);
+  h.optimizeApi.calls.at(-1)!.resolve(optimum());
+  await done;
+  assert.deepEqual(h.runs.getState().optimize, { phase: 'done', result: { response: shown, askedKey: 'explored' }, failure: null });
+  assert.equal(h.toasts.length, toasts);
+});
+
+for (const [settles, settle] of [
+  ['answers', (call: Call<OptimizeRequest, OptimizeResponse>) => call.resolve(optimum())],
+  ['is terminated', (call: Call<OptimizeRequest, OptimizeResponse>) => call.reject(new CancellationError())],
+  ['fails', (call: Call<OptimizeRequest, OptimizeResponse>) => call.reject(new Error('lost worker'))],
+] as const) {
+  test(`an Optimize started while the one a shown build interrupted is still stopping is sent once that ${settles}, and stays running until its own answer`, async () => {
+    const h = harness();
+    const interrupted = h.runs.run('optimize', () => cappedRequest(2), 'pve', () => 'de');
+    await flush();
+    const shown = optimum();
+    h.runs.showOptimizeBuild(shown, 'explored');
+    const next = h.runs.run('optimize', () => cappedRequest(1.21), 'pve', () => 'de');
+    await flush();
+    assert.equal(h.optimizeApi.calls.length, 1, 'the worker is still on the interrupted request');
+
+    settle(h.optimizeApi.calls[0]);
+    await interrupted;
+    await flush();
+    assert.deepEqual(h.runs.getState().optimize, { phase: 'running', result: { response: shown, askedKey: 'explored' }, failure: null });
+    assert.deepEqual(h.optimizeApi.calls.map(c => c.request), [cappedRequest(2), cappedRequest(1.21)]);
+    assert.equal(h.optimizeApi.calls[1].options.signal!.aborted, false);
+    assert.deepEqual(h.toasts, []);
+
+    const answer = optimum();
+    h.optimizeApi.calls[1].resolve(answer);
+    await next;
+    assert.equal(h.runs.getState().optimize.phase, 'done');
+    assert.equal(h.runs.getState().optimize.result?.response, answer);
+    assert.deepEqual(h.toasts, [CERTIFIED_BUILD_TOAST]);
+  });
+}
+
+test('Explore and Gunsmith wait for a cancelled Optimize to stop, and not for one that is still wanted', async () => {
+  for (const cancel of [(h: ReturnType<typeof harness>) => h.runs.showOptimizeBuild(optimum(), 'explored'), (h: ReturnType<typeof harness>) => h.controllers.optimize.cancel()]) {
+    const h = harness();
+    void h.runs.run('optimize', () => cappedRequest(2), 'pve', () => 'de');
+    await flush();
+    cancel(h);
+    void h.runs.explore(plan(['ak']));
+    void h.runs.run('gunsmith', () => cappedRequest(1), 'pve', () => 'de');
+    await flush();
+    assert.deepEqual([h.exploreApi.calls.length, h.optimizeApi.calls.length], [0, 1]);
+    h.optimizeApi.calls[0].reject(new CancellationError());
+    await flush();
+    assert.deepEqual([h.exploreApi.calls.length, h.optimizeApi.calls.length], [1, 2]);
+  }
+
+  const h = harness();
+  void h.runs.run('optimize', () => cappedRequest(2), 'pve', () => 'de');
+  await flush();
+  void h.runs.explore(plan(['ak']));
+  await flush();
+  assert.equal(h.exploreApi.calls.length, 1);
+});
+
+test('a build shown while an Optimize still waits for the floor: that request is never sent and the build stays', async () => {
+  const h = harness();
+  h.runs.watchFloor(floorRequest('ak'), 'regular', 'en');
+  h.clock.fire();
+  await flush();
+  const waiting = h.runs.run('optimize', () => cappedRequest(2), 'pve', () => 'de');
+  const shown = optimum();
+  h.runs.showOptimizeBuild(shown, 'explored');
+  h.floorApi.calls[0].reject(new CancellationError());
+  await waiting;
+  assert.equal(h.optimizeApi.calls.length, 0);
+  assert.deepEqual(h.runs.getState().optimize, { phase: 'done', result: { response: shown, askedKey: 'explored' }, failure: null });
+});
+
 test('a weapon changed while the diagnosis settles: the request for the earlier weapon is never sent', async () => {
   const h = harness();
   await answered(h, cappedRequest(0.89), noBuild());

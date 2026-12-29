@@ -77,8 +77,8 @@ export function CoverageDetails({ response, fallbackReason }: { response: Explor
   )
 }
 
-/** Everything the plain default line of the sweep(s) leaves out: coverage status, counts and table, authority counts, model notes, reasons, error text. */
-function ExploreDetails({ runs, runTotal }: { runs: readonly ExploreWeaponRun[]; runTotal: number }) {
+/** Everything the plain default line of the sweep(s) leaves out: coverage status, counts and table, authority counts, model notes, reasons, error text, time and mode. */
+function ExploreDetails({ runs, runTotal, solveTimeMs }: Pick<ExploreStatusAlertProps, 'runs' | 'runTotal' | 'solveTimeMs'>) {
   const { t } = useTranslation()
   const summary = summarizeRuns(runs, runTotal)
   const single = runTotal <= 1
@@ -115,6 +115,7 @@ function ExploreDetails({ runs, runTotal }: { runs: readonly ExploreWeaponRun[];
       {failures.map(r => (
         <Text key={r.weaponId} type="secondary">{single ? r.error : `${r.weaponName}: ${r.error}`}</Text>
       ))}
+      <MetaText meta={exploreMetaOf(runs, solveTimeMs)} />
     </div>
   )
 }
@@ -133,8 +134,8 @@ interface ExploreStatusAlertProps {
 
 /**
  * The status of the sweep(s), plain by default: the chart and its points are the result, and this banner says ONE plain line only when the sweep is
- * not complete (running "Computing... n of m", partial, no builds, cancelled, failed), with the time and mode as quiet text. The coverage status,
- * counts and table, the authority of the points and the model notes are in the collapsed Details.
+ * not complete (running "Computing... n of m", partial, no builds, cancelled, failed). The coverage status, counts and table, the authority of the
+ * points, the model notes, the time and mode are in the collapsed Details.
  */
 export function ExploreStatusAlert({ runs, runTotal, solveTimeMs, exploring, onExplore, onCancel, cancelling = false, actionLabel }: ExploreStatusAlertProps) {
   const { t } = useTranslation()
@@ -155,15 +156,12 @@ export function ExploreStatusAlert({ runs, runTotal, solveTimeMs, exploring, onE
               <Button type="primary" icon={<BarChartOutlined />} loading={exploring} onClick={onExplore}>{actionLabel}</Button>
               {exploring && onCancel && <CancelButton onCancel={onCancel} cancelling={cancelling} />}
             </Space>
-            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-              {line !== null && <Text>{t(line.key, line.params)}</Text>}
-              <MetaText meta={exploreMetaOf(runs, solveTimeMs)} />
-            </div>
+            {line !== null && <Text>{t(line.key, line.params)}</Text>}
           </div>
         }
       />
       <DetailsPanel>
-        <ExploreDetails runs={runs} runTotal={runTotal} />
+        <ExploreDetails runs={runs} runTotal={runTotal} solveTimeMs={solveTimeMs} />
       </DetailsPanel>
     </div>
   )

@@ -98,6 +98,15 @@
     "notice_partial": "Części punktów nie udało się obliczyć na czas.",
     "notice_infeasible": "Żaden build nie spełnia tych ograniczeń.",
     "status": "Status",
+    "inherited_limits": "Limity z karty Optymalizacja obowiązują również tutaj:",
+    "locked_parts": "Zablokowane części: {{count}}",
+    "banned_parts": "Zabronione części: {{count}}",
+    "required_types": "Wymagane typy części: {{count}}",
+    "banned_types": "Zabronione typy części: {{count}}",
+    "limit_overridden": "Nieużywane, dopóki działa ten limit z karty Optymalizacja: {{limit}}",
+    "recover_hint": "Usuń limit lub otwórz dostęp do rynku i handlarzy, a potem uruchom analizę ponownie.",
+    "remove_limit": "Usuń {{limit}}",
+    "open_in_optimize": "Otwórz w Optymalizacji",
     "settings_changed": "Ustawienia zmienione — uruchom analizę ponownie, aby odświeżyć"
   },
   "optimize": {
@@ -457,7 +466,8 @@
     "zoom_variable": "Zmienne",
     "mod_blocked": "Niezgodna z wymaganą częścią",
     "mods_blocked_count": "Wykluczone: {{count}}",
-    "mod_group_other": "Inne"
+    "mod_group_other": "Inne",
+    "change_weapon": "Zmień"
   },
   "reasons": {
     "approximateModelInfeasible": "Tryb Szybki nie znalazł buildu. Spróbuj trybu Precyzyjnego.",
