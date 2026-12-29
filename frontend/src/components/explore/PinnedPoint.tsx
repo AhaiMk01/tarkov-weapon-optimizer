@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Button, Typography, theme } from 'antd'
 import { CloseOutlined, SettingOutlined } from '@ant-design/icons'
 import type { ExplorePoint } from '../../api/client'
+import { PartIcon } from '../common/PartIcon'
 import { ApproximateTag } from '../common/ResultStatus'
 import { PartPrice, Stat } from '../common/Stat'
 import { pointFiguresOf } from './exploreBuild'
@@ -14,23 +15,7 @@ function PartRow({ icon, name, note, price }: { icon?: string; name: string; not
   return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, fontSize: 11, padding: '2px 0' }}>
       <span style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }} title={name}>
-        <span
-          style={{
-            width: 22,
-            height: 22,
-            flexShrink: 0,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            overflow: 'hidden',
-            background: token.colorFillQuaternary,
-            borderRadius: 2,
-          }}
-        >
-          {icon
-            ? <img src={icon} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
-            : <SettingOutlined style={{ fontSize: 11, color: token.colorTextQuaternary }} />}
-        </span>
+        <PartIcon src={icon} size={22} fallback={<SettingOutlined style={{ fontSize: 11, color: token.colorTextQuaternary }} />} />
         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</span>
         {note !== undefined && <Text type="secondary" style={{ flexShrink: 0, fontSize: 11 }}>({note})</Text>}
       </span>

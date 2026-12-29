@@ -8,6 +8,7 @@ import { caliberLabel } from './caliberLabels'
 import { FocusTooltip } from './FocusTooltip'
 import { galleryVars } from './galleryEffects'
 import { PanelLabel } from './PanelLabel'
+import { PartIcon } from './PartIcon'
 import { Section } from './Section'
 import { weaponShortLabel } from './weaponShortLabel'
 
@@ -98,7 +99,7 @@ function SelectedChip({ gun, onOpen, onRemove }: { gun: Gun; onOpen: () => void;
     <FocusTooltip title={details}>
       <div className="wg-chip">
         <button type="button" className="wg-chip-pick" aria-label={gun.name} onClick={onOpen} />
-        {gun.icon && <img src={gun.icon} alt="" />}
+        {gun.icon && <PartIcon src={gun.icon} size={34} />}
         <span className="wg-chip-name" aria-hidden>{weaponShortLabel(gun.name)}</span>
         <button type="button" className="wg-chip-remove" aria-label={`${gun.name} ✕`} onClick={onRemove}>
           <CloseOutlined />

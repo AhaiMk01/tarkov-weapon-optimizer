@@ -7,6 +7,7 @@ import { PartPrice, Stat } from './common/Stat'
 import { formatPrice, type StatKind } from './common/statFormat'
 import { onColor } from '../theme/contrast'
 import { CopyName } from './common/CopyName'
+import { PartIcon } from './common/PartIcon'
 import { isShownTedDelta } from '../solver/trueErgo'
 import { FocusTooltip } from './common/FocusTooltip'
 import { formatSeller } from './common/shoppingList'
@@ -40,7 +41,7 @@ function BarterTooltip({ requirements, name, children }: { requirements?: Barter
   if (!requirements?.length) return children
   const lines = requirements.map((r, i) => (
     <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
-      {r.icon && <img src={r.icon} alt="" style={{ width: 40, height: 40, objectFit: 'contain', flexShrink: 0 }} />}
+      {r.icon && <PartIcon src={r.icon} size={40} />}
       <span>{r.count}x {r.name} — {formatPrice(r.unit_price)}{r.count > 1 ? ` (${formatPrice(r.count * r.unit_price)})` : ''}</span>
     </div>
   ))
@@ -92,7 +93,7 @@ export function TraderIcon({ source, traderLevel, compact, barterRequirements, s
   const portrait = <img src={trader.icon} alt="" style={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover' }} />
   const barterBadge = isBarter && (
     <span style={{
-      position: 'absolute', ...(small ? { bottom: 0, right: 0, borderRadius: '4px 0 4px 0' } : { top: 3, left: 3, borderRadius: 3 }),
+      position: 'absolute', borderRadius: 3, ...(small ? { bottom: 1, right: 1 } : { top: 3, left: 3 }),
       background: token.colorWarning, color: onColor(token.colorWarning), fontSize: small ? 8 : 10, fontWeight: 700,
       padding: small ? '0 2px' : '1px 4px', lineHeight: 1.2,
     }}>{t('ui.barter_badge_short')}</span>
@@ -101,7 +102,7 @@ export function TraderIcon({ source, traderLevel, compact, barterRequirements, s
     return (
       <BarterTooltip requirements={barterRequirements} name={label}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, cursor }}>
-          <div style={{ position: 'relative', flexShrink: 0, width: size, height: size, borderRadius: 4, overflow: 'hidden' }}>
+          <div style={{ position: 'relative', flexShrink: 0, width: size, height: size, borderRadius: size > 24 ? 'var(--icon-radius)' : 'var(--icon-radius-small)', overflow: 'hidden' }}>
             {portrait}
             {barterBadge}
           </div>
@@ -121,7 +122,7 @@ export function TraderIcon({ source, traderLevel, compact, barterRequirements, s
       >
         {portrait}
         {barterBadge}
-        {traderLevel !== undefined && <span style={{ ...shortNameOverlayStyle(token), top: 3, right: 3, borderRadius: 3 }}>LL{traderLevel}</span>}
+        {traderLevel !== undefined && <span style={shortNameOverlayStyle(token)}>LL{traderLevel}</span>}
         <span className="trader-tile-name">{name}</span>
       </div>
     </BarterTooltip>
@@ -130,8 +131,8 @@ export function TraderIcon({ source, traderLevel, compact, barterRequirements, s
 
 const shortNameOverlayStyle = (token: GlobalToken): CSSProperties => ({
   position: 'absolute',
-  top: 1,
-  right: 2,
+  top: 3,
+  right: 3,
   maxWidth: 'calc(100% - 4px)',
   overflow: 'hidden',
   textOverflow: 'ellipsis',
@@ -140,7 +141,7 @@ const shortNameOverlayStyle = (token: GlobalToken): CSSProperties => ({
   fontWeight: 600,
   lineHeight: '11px',
   padding: '1px 3px',
-  borderRadius: 2,
+  borderRadius: 3,
   background: token.colorBgSpotlight,
   color: token.colorTextLightSolid,
   pointerEvents: 'none',
@@ -159,7 +160,7 @@ export function ItemTooltip({ item, children }: { item: ItemDetail; children: Re
       {tooltipImg && (
         <div style={{ position: 'relative', width: 200, height: 140, margin: '0 auto 6px' }}>
           <img src={tooltipImg} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} />
-          {item.short_name && <span style={{ ...shortNameOverlayStyle(token), top: 2, right: 2, fontSize: 11, lineHeight: '14px', padding: '1px 5px' }}>{item.short_name}</span>}
+          {item.short_name && <span style={{ ...shortNameOverlayStyle(token), fontSize: 11, lineHeight: '14px', padding: '1px 5px' }}>{item.short_name}</span>}
         </div>
       )}
       {lines}
@@ -169,11 +170,10 @@ export function ItemTooltip({ item, children }: { item: ItemDetail; children: Re
 }
 
 export function ItemNameCell({ item }: { item: ItemDetail }) {
-  const { token } = theme.useToken()
   return (
     <ItemTooltip item={item}>
       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, verticalAlign: 'middle' }}>
-        {item.icon && <img src={item.icon} alt="" style={{ width: 32, height: 32, objectFit: 'contain', flexShrink: 0, background: token.colorFillQuaternary, borderRadius: 2 }} />}
+        {item.icon && <PartIcon src={item.icon} size={32} />}
         <Text strong style={{ fontSize: 13, lineHeight: 1.3 }}>{item.name}</Text>
       </span>
     </ItemTooltip>
@@ -293,14 +293,9 @@ export function ItemRow({ item, hidePrice = false, fromPreset = false, lockedIds
       <div style={{ padding: '10px 16px', borderBottom: `1px solid ${token.colorBorderSecondary}`, display: 'flex', gap: 12, background: fromPreset ? token.colorFillAlter : 'transparent', alignItems: 'flex-start' }}>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, flexShrink: 0 }}>
           <ItemTooltip item={item}>
-            <div style={{ position: 'relative', width: 48, height: 48, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', background: token.colorFillQuaternary, borderRadius: 2 }}>
-              {item.icon ? (
-                <img src={item.icon} alt={item.name} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
-              ) : (
-                <SettingOutlined style={{ fontSize: 20, color: token.colorTextQuaternary }} />
-              )}
+            <PartIcon src={item.icon} alt={item.name} size={48} fallback={<SettingOutlined style={{ fontSize: 20, color: token.colorTextQuaternary }} />}>
               {item.short_name && <span style={{ ...shortNameOverlayStyle(token), fontSize: 8, lineHeight: '10px', padding: '1px 2px' }}>{item.short_name}</span>}
-            </div>
+            </PartIcon>
           </ItemTooltip>
           {hasActions && (
              <div style={{ display: 'flex', gap: 4, background: token.colorFillAlter, borderRadius: 12, padding: '2px 4px' }}>
@@ -340,14 +335,9 @@ export function ItemRow({ item, hidePrice = false, fromPreset = false, lockedIds
     <div style={{ borderBottom: `1px solid ${token.colorBorderSecondary}`, padding: '8px 16px', background: fromPreset ? token.colorFillAlter : undefined, display: 'flex', gap: 10, alignItems: 'center' }}>
       {actionBtns}
       <ItemTooltip item={item}>
-        <div style={{ position: 'relative', width: 64, height: 64, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', flexShrink: 0, background: token.colorFillQuaternary, borderRadius: 2 }}>
-          {item.icon ? (
-            <img src={item.icon} alt={item.name} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
-          ) : (
-            <SettingOutlined style={{ fontSize: 24, color: token.colorTextQuaternary }} />
-          )}
+        <PartIcon src={item.icon} alt={item.name} size={64} fallback={<SettingOutlined style={{ fontSize: 24, color: token.colorTextQuaternary }} />}>
           {item.short_name && <span style={shortNameOverlayStyle(token)}>{item.short_name}</span>}
-        </div>
+        </PartIcon>
       </ItemTooltip>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, flexWrap: 'wrap' }}>

@@ -187,6 +187,12 @@
   pointer-events: none;
   transition: transform 0.18s, filter 0.25s;
 }
+/* As wide as the picture, so that the rounded outline fits the picture and not the empty space beside it. */
+.wg-parts .wg-card img.wg-loaded {
+  width: auto;
+  max-width: 100%;
+  margin: 0 auto;
+}
 .wg-card:hover img {
   filter: brightness(1.1);
 }
@@ -429,12 +435,9 @@
   border-color: var(--wg-accent);
   background: var(--wg-selected-bg);
 }
-.wg-chip img {
-  flex: none;
-  width: 34px;
-  height: 34px;
-  border-radius: 2px;
-  object-fit: contain;
+/* The button that opens the gallery lies under the icon. */
+.wg-chip .part-icon {
+  pointer-events: none;
 }
 .wg-chip-name {
   min-width: 0;
