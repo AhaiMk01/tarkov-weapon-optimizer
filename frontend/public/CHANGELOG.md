@@ -2,6 +2,38 @@
 
 All notable changes to the Tarkov Weapon Mod Optimizer.
 
+## [v3.8.0] — 2026-12-29
+
+### Added
+- **Full-screen workbench**: On a wide window, the settings sit in their own column beside the results, and each scrolls on its own. The results use the full width of the screen. From 1920px, Explore shows the points list or an open build beside the chart, and the Detailed build list has two columns.
+- **Two light themes**: Nord Snow and Flexoki Paper, both low glare. Weapon and part pictures keep a dark background there, so they stay easy to see.
+- **Settings survive a reload**: The site now remembers your weapon, weights, limits, part filters, Explore settings and Gunsmith task.
+- **"Settings changed" notice**: When you change a setting after a search, the old result says so instead of still looking current.
+- **Which solver ran**: Every result starts with one status card that shows the outcome, the time and the solver, DP or MILP. The score, bounds and gap are under Details.
+- **Fire mode filter**: The weapon gallery can filter by full auto, burst or single fire, next to caliber and class. Weapons are grouped by caliber and fire mode, and Explore can select a whole group at once.
+- **More in Explore**: Limits that come from Optimize are listed and can be removed there. TrueErgo has a switch in Explore too. A build you open from the chart shows its stats, and "Open in Optimize" takes it over. The points of the chart also work with the keyboard.
+- **All traders at once**: One row sets the loyalty level of every trader.
+
+### Changed
+- **Build results**: A large picture of the weapon now stands beside its stats, with the trader, price and preset parts below. Trader portraits show the name and loyalty level inside the picture. Barter offers have a swap icon instead of the letter B.
+- **Tree view**: The tree now starts at the weapon, and every part is indented under the part it is mounted on. Hover a row to see its path from the weapon. Detailed, Tree and Table are now one switch, and the Compact view is gone.
+- **Parts gallery**: Parts look like the tiles in the build results and are sorted into the game's own category tree. You can collapse any category, and each one shows its part count and how many parts you required or banned.
+- **Forgiving search**: Searches ignore spaces, punctuation, accents and word order, so "ak74" and "hk416" now find their weapons.
+- **Weight presets**: The buttons form an even grid, and the one in use is highlighted. The price weight is now at least 1, so the "Recoil" and "Ergo" buttons may pick a slightly weaker build that is much cheaper. "Recoil+" and "Ergo+" now give price 2% instead of 10%, which favours stats over price.
+- **Gunsmith always picks the cheapest build**: The "Better stats" choice is gone, because a task gives nothing extra for a better gun. The task is now one card with part icons. If you can't buy the parts yet, it lists single changes to your market, barter or level settings that would give you a build.
+- **New look**: The header has a new scope logo and underlined tabs. All icons are drawn in one style, colour is kept for things that need your attention, and help texts have titles and separate formulas.
+- **Methodology guide**: Rewritten to cover both exact solvers, with four diagrams and links to Wikipedia.
+- **Phones**: The Run button stays at the bottom of the screen, and small buttons are easier to hit.
+- **Under the hood**: The live site now changes only when a version is released. Changes that cannot affect the solver get a shorter automatic test run, and every release still runs the full one.
+
+### Fixed
+- **"Exclude dogtags" in other languages**: The option missed the dogtag barters in 12 of the 16 languages, including Chinese, so builds could still ask for dogtags. It now works in all of them. Some of these builds get more expensive, because they no longer rely on dogtags.
+- **Part rules from another weapon**: With weapons picked in Explore, a part you had required or banned for them also applied to a different weapon in Optimize, where it could rule out every build. Each tab now uses only the rules its own weapons can take.
+- **Part rules lost with the language**: Changing the language no longer clears your required and banned parts.
+- **Explore crash after an update**: Opening Explore in a tab left open during a site update could replace the page with an error. The page now reloads once and opens Explore. Tabs opened before this version may still need one manual reload.
+- **Gunsmith result under the wrong task**: Switching tasks could show the old build under the new task's weapon. The old build is now cleared.
+- **Explore chart**: Points no longer slide off the axis when the chart changes size, and the ergonomics axis ends at 100.
+
 ## [v3.7.0] — 2026-12-28
 
 ### Added
