@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { GunsmithIcon } from '../icons'
 import { EmptyState } from '../common/EmptyState'
-import { BuildSummary } from '../common/BuildSummary'
+import { BuildSummary, type LoadProps } from '../common/BuildSummary'
 import { BuildView } from '../common/BuildView'
 import { FailureCard, ResultStatusCard } from '../common/ResultStatus'
 import type { RunAction } from '../common/RunButton'
@@ -23,9 +23,10 @@ interface GunsmithResultProps {
   onViewModeChange: (v: ManifestView) => void
   action: RunAction
   onCopy: () => void
+  load?: Pick<LoadProps, 'round'>
 }
 
-export function GunsmithResult({ run, stale, diagnosis, relaxationContext, onRelax, viewMode, onViewModeChange, action, onCopy }: GunsmithResultProps) {
+export function GunsmithResult({ run, stale, diagnosis, relaxationContext, onRelax, viewMode, onViewModeChange, action, onCopy, load }: GunsmithResultProps) {
   const { t } = useTranslation()
   const { failure } = run
   const { response: result, task } = run.result ?? {}
@@ -60,6 +61,7 @@ export function GunsmithResult({ run, stale, diagnosis, relaxationContext, onRel
             moa={result.final_stats.moa}
             trueErgoDelta={result.final_stats.true_ergo_delta}
             overswingPct={result.final_stats.overswing_pct}
+            load={load && { ...load, parts: result.selected_items, stats: result.final_stats }}
           />
           <BuildView result={result} viewMode={viewMode} onViewModeChange={onViewModeChange} onCopy={onCopy} weaponId={task?.weapon_id} />
         </>

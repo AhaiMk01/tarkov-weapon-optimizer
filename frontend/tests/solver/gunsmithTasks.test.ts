@@ -154,7 +154,7 @@ test('the saved list has the thresholds of the live quests of 2026-12-28', () =>
 
 const PLAYER: RequestDomainState = {
   weaponId: 'other', useBudget: false, maxPrice: 0, minErgo: 0, useMinMag: false, minMagCapacity: 0, useTrueErgo: false, preventOverswing: false,
-  equipErgoPenalty: 0, includedModIds: [], excludedModIds: [], includedCategories: [], excludedCategories: [], ownedModIds: [],
+  equipErgoPenalty: 0, loadedRound: null, includedModIds: [], excludedModIds: [], includedCategories: [], excludedCategories: [], ownedModIds: [],
   traderLevels: { ...DEFAULT_TRADER_LEVELS }, playerLevel: 60, fleaAvailable: true, barterAvailable: false, barterExcludeDogtags: true,
 };
 

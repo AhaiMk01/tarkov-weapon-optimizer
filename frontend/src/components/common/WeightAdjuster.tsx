@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Button, ConfigProvider, Slider, InputNumber, Space, Typography, Segmented, Spin, theme } from 'antd'
 import { ReloadIcon } from '../icons'
 import { stepperIcons } from '../icons/antdIcons'
+import { AmmoPicker, type AmmoPickerProps } from './AmmoPicker'
 import { TernaryPlot } from '../TernaryPlot'
 import { CancelButton } from './ResultStatus'
 import { ResetButton } from './ResetButton'
@@ -59,6 +60,7 @@ interface WeightAdjusterProps {
   onPreventOverswingChange: (v: boolean) => void
   equipErgoPenalty: number
   onEquipErgoPenaltyChange: (v: number) => void
+  ammo: AmmoPickerProps
 }
 
 /**
@@ -220,6 +222,7 @@ export function WeightAdjuster({
   preventOverswing,
   equipErgoPenalty,
   onEquipErgoPenaltyChange,
+  ammo,
   onPreventOverswingChange,
   moaRange,
   useExactMOAFloor,
@@ -259,7 +262,7 @@ export function WeightAdjuster({
       <CollapsibleSection
         defaultOpen
         label={<PanelLabel title={t('constraints.header')} />}
-        extra={<ResetButton onReset={() => { onUseBudgetChange(false); onMaxPriceChange(200000); onMinErgoChange(0); onUseMinMagChange(false); onMinMagCapacityChange(0); onUseMOAChange(false); onMaxMOAChange(0); onPreventOverswingChange(false); onEquipErgoPenaltyChange(0) }} />}
+        extra={<ResetButton onReset={() => { onUseBudgetChange(false); onMaxPriceChange(200000); onMinErgoChange(0); onUseMinMagChange(false); onMinMagCapacityChange(0); onUseMOAChange(false); onMaxMOAChange(0); onPreventOverswingChange(false); onEquipErgoPenaltyChange(0); ammo.count?.onChange(false); ammo.onClear() }} />}
       >
         <Space orientation="vertical" style={{ width: '100%' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -304,6 +307,7 @@ export function WeightAdjuster({
                 />
               </div>
             )}
+            <AmmoPicker {...ammo} />
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <SwitchRow label={t('constraints.budget_limit')} checked={useBudget} onChange={onUseBudgetChange} />

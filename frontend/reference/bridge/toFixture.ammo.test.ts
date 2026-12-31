@@ -102,6 +102,13 @@ test('per revolver: chambers and ammunition templates match the hand-read survey
   }
 });
 
+test('every cylinder holds one round per chamber, also the one of the Milkor, whose raw capacity is 0 (choice 19)', () => {
+  for (const r of REVOLVERS) {
+    assert.equal(fixtureForWeapon(world, r.gun).fixture.items.find(i => i.id === r.cylinder)?.magazineCapacity, r.chambers, r.gun);
+  }
+  assert.equal(world.items.get(REVOLVERS[3].cylinder)?.properties?.capacity, 0);
+});
+
 test('no slot of any receiver or item allows an ammunition template, over all 172 guns; every installable item is a mod', () => {
   for (const gunId of gunIds) {
     const { fixture, provenance } = fixtureForWeapon(world, gunId);

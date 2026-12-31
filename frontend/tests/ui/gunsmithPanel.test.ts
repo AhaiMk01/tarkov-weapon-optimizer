@@ -28,7 +28,7 @@ before(async () => {
   const { GunsmithPanel } = await server.ssrLoadModule('/src/components/gunsmith/GunsmithPanel.tsx') as { GunsmithPanel: ComponentType<Record<string, unknown>> };
   render = props => renderToStaticMarkup(createElement(GunsmithPanel, {
     gunsmithTasks: [task], tasksSaved: false, onTaskChange: noop, selectedTask: task, caliber: '556x45NATO',
-    parts: PARTS, ownedModIds: [], onOwnedModIdsChange: noop, onToggleModOwned: noop, unsoldIds: new Set(),
+    parts: PARTS, ownedModIds: [], onOwnedModIdsChange: noop, onToggleModOwned: noop, unsoldIds: new Set(), ammo: { groups: [], onPick: noop, onClear: noop },
     fleaAvailable: true, onFleaChange: noop, barterAvailable: true, onBarterChange: noop, barterExcludeDogtags: false, onBarterExcludeDogsChange: noop,
     playerLevel: 1, onPlayerLevelChange: noop, traderLevels: {}, onTraderLevelsChange: noop, ...props,
   }));

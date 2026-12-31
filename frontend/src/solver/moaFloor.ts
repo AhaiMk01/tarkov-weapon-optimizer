@@ -35,6 +35,7 @@
 import type { ItemDetail, MOAFloorResponse, PresetDetail, WitnessBuild, WitnessScope } from '../api/client';
 import { itemDetails, presetDetail } from './buildDetails';
 import { scopeOf } from './domainFields';
+import type { DomainParams } from './domainFields';
 import { rat, ratFromDouble, ratGt, ratLe, ratSub } from './physical/exact';
 import { inspectOwnedItems } from './physical/ownedItems';
 import { outwardGridCeil, outwardSafeCeil, submissionIsSafe } from './physical/display';
@@ -79,7 +80,10 @@ const TOLERANCE = rat(1n, 50n);
  * flags are overridden by the floor (a constant-zero objective on the Precise model); everything else is the caller's hard and acquisition domain.
  * `ownedItems` is expected to be validated by the operation layer; it is checked again here and an invalid list resolves nothing.
  */
-export type MoaFloorRequest = Omit<SolveParams, 'maxMOA'>;
+export type MoaFloorRequest = Omit<SolveParams, 'maxMOA'> & {
+  /** What the caller asked for, which the witness records. A loaded gun is searched with a `minMagCapacity` of at least 1 (`leastCapacity`), asked for or not. */
+  asked?: DomainParams;
+};
 
 /** How a native solve of a witness-yielding query ended: it finished (`optimal`), hit the solution limit, or ended some other way (a clock, a withheld proof). */
 export type FloorNativeStop = 'optimal' | 'solution_limit' | 'other';
@@ -197,8 +201,8 @@ function reconcileReason(reason: string, guard: RuntimeGuard): string {
 export function floorQueryParams(request: MoaFloorRequest, cap: number | null): SolveParams {
   // Dropped from the caller's request: a stray `maxMOA` (the cap is the searched variable), and the clock (`guard`, `timeLimitMs`: the query's guard
   // is passed to `solvePrecise` directly).
-  const { maxMOA: _stray, timeLimitMs: _limit, guard: _guard, ...rest } = request as SolveParams;
-  void _stray; void _limit; void _guard;
+  const { maxMOA: _stray, timeLimitMs: _limit, guard: _guard, asked: _asked, ...rest } = request as MoaFloorRequest & SolveParams;
+  void _stray; void _limit; void _guard; void _asked;
   return {
     ...rest,
     maxMOA: cap,
@@ -223,7 +227,7 @@ export function witnessScopeOf(request: MoaFloorRequest, cap: number | null): Wi
     model_qualification: 'exact',
     moa_qualification: 'provisional_model',
     max_moa: cap,
-    ...scopeOf(request),
+    ...scopeOf(request.asked ?? request),
     inventory: { owned_items: owned.ok ? [...owned.items] : [] },
   };
 }

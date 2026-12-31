@@ -545,7 +545,11 @@ function mapItem(ctx: Context, item: RefItem): ReferenceItem {
   if (stats.centerOfImpact !== undefined) out.centerOfImpact = stats.centerOfImpact;
   if (stats.magazineCapacity !== undefined) out.magazineCapacity = stats.magazineCapacity;
   if (stats.sightingRange !== undefined) out.sightingRange = stats.sightingRange;
+  const removedBefore = ctx.removedAmmoSlots.length;
   out.slots = mapSlots(ctx, item);
+  // INTERPRETATIONS.md choice 19: a cylinder given as holding 0 rounds holds one per ammunition slot.
+  const chambers = ctx.removedAmmoSlots.length - removedBefore;
+  if (chambers > 0 && !out.magazineCapacity) out.magazineCapacity = chambers;
   out.conflictingItemIds = [...item.conflictingItemIds];
   out.conflictingSlotIds = [...item.conflictingSlotIds];
   out.offers = offersOf(ctx, item, ALL_KINDS, 'item');

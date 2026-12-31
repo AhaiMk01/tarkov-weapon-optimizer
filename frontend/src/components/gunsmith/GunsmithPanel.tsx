@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Alert, Button, Select, Typography, theme } from 'antd'
 import { GridIcon, GunsmithIcon, SearchIcon } from '../icons'
 import { caliberLabel } from '../common/caliberLabels'
+import { AmmoPicker, type AmmoPickerProps } from '../common/AmmoPicker'
 import { PartIcon } from '../common/PartIcon'
 import { CopyName } from '../common/CopyName'
 import { LevelConfig } from '../common/LevelConfig'
@@ -139,6 +140,7 @@ interface GunsmithPanelProps {
   onOwnedModIdsChange: (v: string[]) => void
   onToggleModOwned: (id: string) => void
   unsoldIds: ReadonlySet<string>
+  ammo: AmmoPickerProps
   fleaAvailable: boolean
   onFleaChange: (v: boolean) => void
   barterAvailable: boolean
@@ -165,6 +167,7 @@ export function GunsmithPanel(props: GunsmithPanelProps) {
           <Select aria-label={t('gunsmith.select_task')} showSearch={{ searchIcon: <SearchIcon /> }} style={{ width: '100%' }} value={props.selectedTask?.id} onChange={props.onTaskChange} filterOption={(input, option) => option !== undefined && taskMatches(option.task, input)} options={props.gunsmithTasks.map(task => ({ value: task.id, label: taskLabel(task), task }))} />
           {props.tasksSaved && <Alert type="warning" showIcon title={t('gunsmith.saved_list')} />}
           {props.selectedTask && <TaskDetails task={props.selectedTask} caliber={props.caliber} partsById={partsById} copy={copy} />}
+          {props.selectedTask && <AmmoPicker {...props.ammo} />}
           <UnsoldRequiredParts parts={parts.filter(part => requiredIds.includes(part.id))} unsoldIds={props.unsoldIds} ownedModIds={ownedModIds} onToggleOwned={props.onToggleModOwned} />
           <OwnedPartList parts={parts} ownedModIds={ownedModIds} onOwnedModIdsChange={props.onOwnedModIdsChange} hint={t('gunsmith.owned_hint')}>
             <Button block icon={<GridIcon />} style={{ marginTop: 6 }} disabled={parts.length === 0} onClick={() => setGalleryOpen(true)}>{t('gallery.browse_mods')}</Button>

@@ -18,13 +18,13 @@ import { gunWith, lookupOf, modWith, slot, trader, WEAPON } from '../physical/lp
 
 const DEFAULT: RequestDomainState = {
   weaponId: 'gun-1', useBudget: false, maxPrice: 200000, minErgo: 0, useMinMag: false, minMagCapacity: 0, useTrueErgo: false, preventOverswing: false,
-  equipErgoPenalty: 0, includedModIds: [], excludedModIds: [], includedCategories: [], excludedCategories: [], ownedModIds: [],
+  equipErgoPenalty: 0, loadedRound: null, includedModIds: [], excludedModIds: [], includedCategories: [], excludedCategories: [], ownedModIds: [],
   traderLevels: { ...DEFAULT_TRADER_LEVELS }, playerLevel: 60, fleaAvailable: true, barterAvailable: false, barterExcludeDogtags: true,
 };
 
 const FULL: RequestDomainState = {
   weaponId: 'gun-1', useBudget: true, maxPrice: 250000, minErgo: 45, useMinMag: true, minMagCapacity: 30, useTrueErgo: true, preventOverswing: true,
-  equipErgoPenalty: -15, includedModIds: ['m1', 'm2'], excludedModIds: ['m3'], includedCategories: ['cat-a', 'cat-b'], excludedCategories: ['cat-c'], ownedModIds: ['m4', 'm4'],
+  equipErgoPenalty: -15, loadedRound: 'round-1', includedModIds: ['m1', 'm2'], excludedModIds: ['m3'], includedCategories: ['cat-a', 'cat-b'], excludedCategories: ['cat-c'], ownedModIds: ['m4', 'm4'],
   traderLevels: { ...DEFAULT_TRADER_LEVELS, prapor: 2, ref: 0 }, playerLevel: 42, fleaAvailable: false, barterAvailable: true, barterExcludeDogtags: false,
 };
 
@@ -40,6 +40,7 @@ test('the floor request carries every domain field with its value, and nothing a
     min_mag_capacity: 30,
     prevent_overswing: true,
     equip_ergo_modifier: -0.15,
+    loaded_round: 'round-1',
     include_items: ['m1', 'm2'],
     exclude_items: ['m3'],
     include_categories: [['cat-a'], ['cat-b']],
@@ -57,7 +58,7 @@ test('the floor request carries every domain field with its value, and nothing a
 test('unset constraints are undefined, never 0: the floor asks the same question as an Optimize with every control off', () => {
   const request = floorRequestOf(DEFAULT);
   assert.equal(request.weapon_id, 'gun-1');
-  for (const key of ['use_true_ergo', 'max_price', 'min_ergonomics', 'min_mag_capacity', 'prevent_overswing', 'equip_ergo_modifier', 'include_items', 'exclude_items', 'include_categories', 'exclude_categories'] as const) {
+  for (const key of ['use_true_ergo', 'max_price', 'min_ergonomics', 'min_mag_capacity', 'prevent_overswing', 'equip_ergo_modifier', 'loaded_round', 'include_items', 'exclude_items', 'include_categories', 'exclude_categories'] as const) {
     assert.equal(request[key], undefined, key);
   }
   assert.equal(request.flea_available, true);
@@ -83,6 +84,15 @@ test('the equipment ergonomics modifier applies only with TrueErgo or Prevent Ov
   assert.equal(floorRequestOf({ ...DEFAULT, equipErgoPenalty: -20, useTrueErgo: true }).equip_ergo_modifier, -0.2);
   assert.equal(floorRequestOf({ ...DEFAULT, equipErgoPenalty: -20, preventOverswing: true }).equip_ergo_modifier, -0.2);
   assert.equal(floorRequestOf({ ...DEFAULT, equipErgoPenalty: 0, preventOverswing: true }).equip_ergo_modifier, 0, 'a real 0% modifier is sent, not dropped');
+});
+
+test('the round applies only with TrueErgo or Prevent Overswing, and never to a Gunsmith search', () => {
+  const round = { ...DEFAULT, loadedRound: 'round-1' };
+  assert.equal(floorRequestOf(round).loaded_round, undefined);
+  assert.equal(floorRequestOf({ ...round, useTrueErgo: true }).loaded_round, 'round-1');
+  assert.equal(floorRequestOf({ ...round, preventOverswing: true }).loaded_round, 'round-1');
+  const task = { weapon_id: 'gun-1', constraints: {}, required_item_ids: [], excluded_item_ids: [], required_category_group_ids: [] } as unknown as GunsmithTask;
+  assert.equal(gunsmithRequestOf({ ...round, useTrueErgo: true, preventOverswing: true }, task, false).loaded_round, undefined);
 });
 
 test('the floor request is the domain of Optimize and Explore: the same fields with the same values', () => {

@@ -68,6 +68,7 @@ const settingsKeyOf = (request: OptimizeRequest): string => JSON.stringify([keyE
 export interface ExplorePlan {
   /** The weapons to sweep, in order (repeats are dropped). Nothing runs for an empty list. */
   weaponIds: readonly string[];
+  leftOutNames?: readonly string[];
   tradeoff: ExploreTradeoff;
   /** `askedKeyOf` of the request, all its weapons included. */
   askedKey: string;
@@ -245,7 +246,7 @@ export function createRunLifecycle(deps: RunLifecycleDeps): RunLifecycle {
 
     dropDiagnosis('explore');
     const controller = deps.controllers.explore.begin();
-    exploreEvent({ type: 'started', weaponIds, tradeoff: plan.tradeoff, askedKey: plan.askedKey });
+    exploreEvent({ type: 'started', weaponIds, leftOutNames: plan.leftOutNames, tradeoff: plan.tradeoff, askedKey: plan.askedKey });
 
     try {
       await settleBackground();

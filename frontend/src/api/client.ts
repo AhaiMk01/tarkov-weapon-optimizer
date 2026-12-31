@@ -1,6 +1,6 @@
 import type {
   Certification, DiagnosisLimits, FloorTransfer, FrontierFallback, GunsmithTaskRecord, IdealPoint, InfeasibleDiagnosis, MOAFloorRequest, ModelQualification, MoaQualification, OfferInfo, OptimizeRequest, Placement, PrecisionRequest, PrecisionResolved,
-  PresetComponent, SolverEngine, SolveStatus, WitnessScope,
+  PresetComponent, GunRound, SolverEngine, SolveStatus, WitnessScope,
 } from '../solver/types';
 import {
   DEFAULT_EXPLORE_TIME_LIMIT_MS, DEFAULT_FLOOR_TIME_LIMIT_MS, DEFAULT_OPTIMIZE_TIME_LIMIT_MS, DIAGNOSIS_TIME_LIMIT_MS, resolveTimeLimit,
@@ -33,6 +33,8 @@ export interface Gun {
   caliber: string;
   fire_modes: FireMode[];
   base_moa?: number;
+  /** The rounds the gun can be loaded with; empty when the data does not say how it is loaded. */
+  rounds: GunRound[];
 }
 
 export interface InfoResponse {
@@ -138,6 +140,10 @@ export interface FinalStats {
   true_ergo_delta: number;
   /** Aim-in kick strength, 0 (none) to 100 (full). Nonzero exactly when TED < 0. */
   overswing_pct?: number;
+  /** TED of the loaded gun, only when the request has a `loaded_round`. The other figures are the unloaded gun's. */
+  loaded_ted?: number;
+  /** The round `loaded_ted` counts. */
+  loaded_round?: string;
   moa: number;
 }
 
@@ -240,7 +246,7 @@ export interface ExploreRequest extends OptimizeRequest {
 
 /**
  * One verified optimal or feasible witness of an Explore sweep (ADR 0013 section 5): the proof and witness fields of the Optimize result that
- * generated it, plus the plotted coordinates.
+ * generated it, plus the plotted coordinates, which are rounded for display.
  */
 export type ExplorePoint = Certification & Pick<OptimizeResponse,
   'status' | 'precision_request' | 'precision_resolved' | 'model_qualification' | 'moa_qualification'
@@ -249,6 +255,10 @@ export type ExplorePoint = Certification & Pick<OptimizeResponse,
   ergo: number;
   /** TED (points, 0.1), only on a curve that sweeps it: TrueErgo is on and ergonomics is an axis. It is then the plotted ergonomics axis. */
   ted?: number;
+  /** `ted` is the loaded gun's. */
+  loaded?: true;
+  /** What the summary of the opened build works out the loaded TED from: a rounded TED can have the other sign. */
+  unrounded: Pick<FinalStats, 'total_weight' | 'true_ergo_delta' | 'overswing_pct' | 'loaded_ted' | 'loaded_round'>;
   recoil_pct: number;
   recoil_v: number;
   recoil_h: number;

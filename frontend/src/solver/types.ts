@@ -59,6 +59,12 @@ export interface GunStats {
   deviation_curve: number;
   recoil_angle: number;
   recoil_dispersion: number;
+  /** The rounds the gun's own list names; empty when the source has none (`roundsFor`). */
+  rounds?: Round[];
+  /** Set where the magazine data does not give the number of rounds in the chambers (`chambers.ts`). */
+  chambers?: number;
+  /** Set on a loaded gun (`loadGun`): its own weight. `weight` then includes the rounds in its chambers. */
+  empty?: { weight: number };
   /** Purchase paths for the bare receiver. Trader offers only — see extractGunStats. */
   offers: OfferInfo[];
   price: number;
@@ -66,6 +72,22 @@ export interface GunStats {
 }
 
 // --- Mod Stats ---
+
+export interface Round {
+  id: string;
+  name: string;
+  short_name: string;
+  /** Kilograms, one round. */
+  weight: number;
+  caliber: string;
+}
+
+export interface GunRound extends Round {
+  /** How many the gun holds in its own chambers, besides the magazine. */
+  chambered: number;
+  /** How many of it each magazine of the gun holds, by magazine id. A magazine that does not take it is absent. */
+  magazines: Readonly<Record<string, number>>;
+}
 
 export interface ModStats {
   ergonomics: number;
@@ -81,10 +103,14 @@ export interface ModStats {
   price: number;
   price_source: string;
   weight: number;
+  /** Set on a magazine of a loaded gun (`loadGun`): its own figures. `weight` then includes the rounds, and `capacity` is how many it holds. */
+  empty?: { weight: number; capacity: number };
   width: number;
   height: number;
   min_level_flea: number;
   capacity: number;
+  /** Of any calibre, so the gun may not fire them all. Empty on a magazine: it takes none. Absent (hand-made data): it takes every round of the gun. */
+  rounds?: Round[];
   sighting_range: number;
   /** Magnification range, derived from `zoomLevels`. Equal min/max means fixed
    *  power; both undefined for anything that is not a sight. */
@@ -398,6 +424,8 @@ export interface OptimizeRequest {
   prevent_overswing?: boolean;
   /** Equipment ergonomics modifier b as a decimal percentage (e.g. -0.15 for -15% armor penalty). */
   equip_ergo_modifier?: number;
+  /** A round id: the gun is weighed, and its magazine chosen, fully loaded with this round. Absent: unloaded. */
+  loaded_round?: string;
   max_moa?: number;
   include_items?: string[];
   exclude_items?: string[];
@@ -456,7 +484,7 @@ export type Relaxation =
   | { kind: 'trader_levels'; levels: Record<string, number> }
   | { kind: 'owned_items'; ids: string[] }
   | {
-    kind: 'prevent_overswing' | 'include_items' | 'include_categories' | 'exclude_items' | 'exclude_categories'
+    kind: 'prevent_overswing' | 'loaded_round' | 'include_items' | 'include_categories' | 'exclude_items' | 'exclude_categories'
       | 'flea_available' | 'barter_available' | 'barter_exclude_dogtags';
   };
 
@@ -501,6 +529,7 @@ export interface WitnessScope {
     exclude_categories: string[] | null;
     prevent_overswing: boolean;
     equip_ergo_modifier: number | null;
+    loaded_round?: string;
   };
   inventory: { owned_items: string[] };
 }

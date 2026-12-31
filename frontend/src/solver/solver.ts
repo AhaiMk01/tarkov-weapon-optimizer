@@ -28,7 +28,9 @@ import type { OptimizeResponse, OptimizationMetadata, FinalStats } from '../api/
 import { certificationOf } from './types';
 import type { FrontierFallback, SolveParams, IdealPoint, ModelQualification, MoaQualification, PhysicalCertificate, PrecisionRequest, PrecisionResolved, SolveStatus } from './types';
 export type { SolveParams, IdealPoint } from './types';
+import { overswingPercent } from './trueErgo';
 import type { ObjectiveAxes } from './trueErgo';
+import { emptyWeightOf, tedFigure } from './loadedGun';
 import { canonicalizeTraderLevels } from './domainFields';
 import { itemDetails, presetDetail } from './buildDetails';
 import { optimizeEnvelope } from './operationEnvelopes';
@@ -412,8 +414,8 @@ function noBuildResponse(assembly: Assembly, outcome: OptimizeOutcome, optimizat
   };
 }
 
-function finalStatsOf(stats: PhysicalBuildStats): FinalStats {
-  return {
+function finalStatsOf(params: SolveParams, build: PhysicalBuild, stats: PhysicalBuildStats): FinalStats {
+  const figures = {
     ergonomics: stats.ergonomics,
     recoil_vertical: stats.recoilVertical,
     recoil_horizontal: stats.recoilHorizontal,
@@ -422,6 +424,17 @@ function finalStatsOf(stats: PhysicalBuildStats): FinalStats {
     true_ergo_delta: stats.ted,
     overswing_pct: stats.overswingPercent,
     moa: stats.moa,
+  };
+  if (params.loadedRound == null) return figures;
+  const gear = params.equipErgoModifier ?? 0;
+  const weight = emptyWeightOf(stats.weight, [params.weaponId, ...build.placements.map(p => p.itemId)].map(id => params.itemLookup[id].stats));
+  return {
+    ...figures,
+    total_weight: weight,
+    true_ergo_delta: tedFigure(stats.rawErgonomics, weight, gear),
+    overswing_pct: overswingPercent(stats.rawErgonomics, weight, gear),
+    loaded_ted: stats.ted,
+    loaded_round: params.loadedRound,
   };
 }
 
@@ -438,7 +451,7 @@ function buildResponse(
     slot_pairs: build.placements.map(p => ({ ...p })),
     objective_value: score,
     optimization,
-    final_stats: finalStatsOf(stats),
+    final_stats: finalStatsOf(params, build, stats),
     solve_time_ms: assembly.now() - assembly.start,
     ...(assembly.idealPoint === undefined ? {} : { ideal_point: assembly.idealPoint }),
   };

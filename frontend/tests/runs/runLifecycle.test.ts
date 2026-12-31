@@ -127,7 +127,7 @@ const optimizeRequest = (weaponId: string): OptimizeRequest => ({ weapon_id: wea
 /** An Explore response with `points` verified witnesses (their coordinates are the plotted ones). */
 const sweepOf = (curve: ExploreResponse['curve_status'], points: number, over: Partial<ExploreResponse> = {}): ExploreResponse => ({
   curve_status: curve,
-  points: Array.from({ length: points }, (_, i) => ({ ...optimum(), ergo: 40 + i, recoil_pct: 0, recoil_v: 100, recoil_h: 50, price: 1000 + i })),
+  points: Array.from({ length: points }, (_, i) => ({ ...optimum(), ergo: 40 + i, recoil_pct: 0, recoil_v: 100, recoil_h: 50, price: 1000 + i, unrounded: optimum().final_stats! })),
   sweep_schedule: [], step_outcomes: [], total_solve_time_ms: 1,
   precision_request: 'precise', precision_resolved: 'precise', model_qualification: 'exact', moa_qualification: null, ...over,
 });
@@ -441,6 +441,18 @@ test('a hard-terminated Explore keeps the retained snapshot it was rejected with
   assert.equal(state.runs[0].response, retained);
   assert.deepEqual(h.toasts, [{ type: 'info', key: 'toast.explore_cancelled', params: { count: 3 } }]);
   assert.deepEqual(h.logs, [], 'a cancel is not an error');
+});
+
+test('an Explore run names the weapons it left out for as long as its results stand, and the next run without any names none', async () => {
+  const h = harness();
+  const first = h.runs.explore(plan(['a'], { leftOutNames: ['Flare'] }));
+  await flush();
+  assert.deepEqual(h.runs.getState().explore.leftOutNames, ['Flare']);
+  h.exploreApi.calls[0].resolve(sweepOf('complete', 1));
+  await first;
+  assert.deepEqual(h.runs.getState().explore.leftOutNames, ['Flare']);
+  void h.runs.explore(plan(['a'], { leftOutNames: [] }));
+  assert.equal('leftOutNames' in h.runs.getState().explore, false);
 });
 
 test('a hard termination without a snapshot keeps the last live one', async () => {

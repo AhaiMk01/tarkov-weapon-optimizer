@@ -9,7 +9,7 @@ import { askedKeyOf } from '../../src/runs/askedKey';
 import { DEFAULT_TRADER_LEVELS } from '../../src/solver/types';
 
 const STATE: RequestDomainState = {
-  weaponId: 'm4', useBudget: false, maxPrice: 200_000, minErgo: 0, useMinMag: false, minMagCapacity: 0, useTrueErgo: false, preventOverswing: false, equipErgoPenalty: 0,
+  weaponId: 'm4', useBudget: false, maxPrice: 200_000, minErgo: 0, useMinMag: false, minMagCapacity: 0, useTrueErgo: false, preventOverswing: false, equipErgoPenalty: 0, loadedRound: null,
   includedModIds: ['a', 'b'], excludedModIds: [], includedCategories: [], excludedCategories: [], ownedModIds: [], traderLevels: DEFAULT_TRADER_LEVELS, playerLevel: 40,
   fleaAvailable: true, barterAvailable: false, barterExcludeDogtags: true,
 };

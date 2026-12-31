@@ -32,6 +32,8 @@ export interface RequestDomainState {
   preventOverswing: boolean;
   /** Equipment ergonomics modifier as a percentage (-15 for -15%). It only applies with TrueErgo or Prevent Overswing. */
   equipErgoPenalty: number;
+  /** The round the gun is weighed with, or `null` for the unloaded gun. It only applies with TrueErgo or Prevent Overswing. */
+  loadedRound: string | null;
   includedModIds: readonly string[];
   excludedModIds: readonly string[];
   includedCategories: readonly string[];
@@ -68,6 +70,7 @@ export function domainRequestOf(s: RequestDomainState): MOAFloorRequest {
     min_mag_capacity: s.useMinMag ? s.minMagCapacity : undefined,
     prevent_overswing: s.preventOverswing || undefined,
     equip_ergo_modifier: s.useTrueErgo || s.preventOverswing ? s.equipErgoPenalty / 100 : undefined,
+    loaded_round: (s.useTrueErgo || s.preventOverswing) && s.loadedRound !== null ? s.loadedRound : undefined,
     include_items: s.includedModIds.length > 0 ? [...s.includedModIds] : undefined,
     exclude_items: s.excludedModIds.length > 0 ? [...s.excludedModIds] : undefined,
     include_categories: s.includedCategories.length > 0 ? s.includedCategories.map(c => [c]) : undefined,

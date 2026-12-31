@@ -45,10 +45,10 @@ export function itemDetails(params: SolveParams, build: PhysicalBuild, stats: Ph
       ergonomics: ms.ergonomics || 0,
       recoil_modifier: ms.recoil_modifier || 0,
       accuracy_modifier: ms.accuracy_modifier || undefined,
-      weight: ms.weight || undefined,
+      weight: (ms.empty ?? ms).weight || undefined,
       category: ms.category || undefined,
       handbook_categories: ms.handbook_categories?.length ? ms.handbook_categories : undefined,
-      capacity: ms.capacity || undefined,
+      capacity: (ms.empty ?? ms).capacity || undefined,
       sighting_range: ms.sighting_range || undefined,
     };
     if (occurrence) {
@@ -60,7 +60,7 @@ export function itemDetails(params: SolveParams, build: PhysicalBuild, stats: Ph
       }
     }
     if (detail.weight != null || detail.ergonomics) {
-      detail.ted_delta = tedContribution(stats.rawErgonomics, stats.weight, detail.ergonomics || 0, detail.weight || 0, equip);
+      detail.ted_delta = tedContribution(stats.rawErgonomics, stats.weight, detail.ergonomics || 0, ms.weight || 0, equip);
     }
     details.push(detail);
   }
@@ -99,7 +99,7 @@ export function presetDetail(params: SolveParams, build: PhysicalBuild, stats: P
     default_ergo: wStats.default_ergonomics || undefined,
     default_recoil_v: wStats.default_recoil_v || undefined,
     default_recoil_h: wStats.default_recoil_h || undefined,
-    weight: wStats.weight || undefined,
+    weight: (wStats.empty ?? wStats).weight || undefined,
   };
   const basePrice = stats.basePrice ?? 0;
   if (build.base.kind === 'naked') {

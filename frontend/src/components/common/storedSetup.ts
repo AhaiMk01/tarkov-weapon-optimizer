@@ -5,6 +5,7 @@
 
 import type { ExploreTradeoff } from '../../runs/runState';
 import { inspectOwnedItems } from '../../solver/physical/ownedItems';
+import { NO_AMMO, type AmmoState, type AmmoTab } from './roundPicks';
 import { MIN_PRICE_WEIGHT } from '../ternaryKeys';
 
 export interface StoredSetup {
@@ -32,6 +33,8 @@ export interface StoredSetup {
   useExploreBudget: boolean;
   exploreBudgetValue: number;
   gunsmithTaskId: string;
+  countRounds: boolean;
+  ammo: AmmoState;
 }
 
 export const SETUP_STORAGE_KEY = 'setup';
@@ -40,6 +43,7 @@ export const DEFAULT_SETUP: Readonly<StoredSetup> = {
   weaponId: '', exploreIds: [], ergoWeight: 33, recoilWeight: 34, priceWeight: 33, useBudget: false, maxPrice: 200_000, minErgo: 0, useMinMag: false,
   minMagCapacity: 0, useMOA: false, maxMOA: 0, filterScope: '', includedModIds: [], excludedModIds: [], includedCategories: [], excludedCategories: [], ownedModIds: [],
   exploreTradeoff: 'price', exploreSteps: 10, useExploreBudget: false, exploreBudgetValue: 0, gunsmithTaskId: '',
+  countRounds: false, ammo: NO_AMMO,
 };
 
 type Check = (v: unknown) => boolean;
@@ -50,11 +54,15 @@ const within = (min: number, max: number): Check => v => typeof v === 'number' &
 const amount = within(0, Number.MAX_SAFE_INTEGER);
 const upTo100 = within(0, 100);
 
+const record: Check = v => typeof v === 'object' && v !== null && !Array.isArray(v);
+const roundIds: Check = v => record(v) && Object.values(v as object).every(id);
+const inEachTab = (v: Partial<Record<AmmoTab, unknown>>, valid: Check): boolean => record(v) && [v.optimize, v.explore, v.gunsmith].every(valid);
 const VALID: Record<keyof StoredSetup, Check> = {
   weaponId: id, exploreIds: ids, ergoWeight: upTo100, recoilWeight: upTo100, priceWeight: upTo100, useBudget: flag, maxPrice: amount, minErgo: upTo100,
   useMinMag: flag, minMagCapacity: amount, useMOA: flag, maxMOA: amount, filterScope: id, includedModIds: ids, excludedModIds: ids,
   includedCategories: ids, excludedCategories: ids, ownedModIds: v => Array.isArray(v) && inspectOwnedItems(v).ok, exploreTradeoff: v => v === 'price' || v === 'recoil' || v === 'ergo', exploreSteps: within(10, 81),
-  useExploreBudget: flag, exploreBudgetValue: amount, gunsmithTaskId: id,
+  useExploreBudget: flag, exploreBudgetValue: amount, gunsmithTaskId: id, countRounds: flag,
+  ammo: v => { const a = v as AmmoState; return record(a) && flag(a.on) && roundIds(a.picks) && inEachTab(a.autos, roundIds) && inEachTab(a.switched, ids); },
 };
 
 export function readSetup(raw: string | null): StoredSetup {

@@ -29,7 +29,7 @@ interface Field<W extends keyof Wire, P, G extends Group | undefined> {
   param(v: Wire[W]): P;
   /** The wire value as the reuse key records it. */
   key(v: Wire[W]): unknown;
-  /** The solve value as a MOA-floor witness records it: never undefined, and a copy of anything mutable. */
+  /** The solve value as a MOA-floor witness records it: a copy of anything mutable; `undefined` leaves the field out. */
   scoped(v: P | undefined): unknown;
 }
 
@@ -134,6 +134,8 @@ const traders = <G extends Group | undefined = undefined>(group?: G): Field<'tra
 
 const weapon: Field<'weapon_id', string, undefined> = { wire: 'weapon_id', group: undefined, param: v => v, key: v => v, scoped: v => v };
 
+const loadedRound = given('loaded_round', 'feasibility', v => v ?? undefined, v => v ?? undefined);
+
 export const DOMAIN = {
   weaponId: weapon,
   maxPrice: limit('max_price', 'feasibility'),
@@ -153,6 +155,7 @@ export const DOMAIN = {
   preventOverswing: toggle('prevent_overswing', 'feasibility'),
   /** Equipment ergonomics modifier b as a decimal percentage (e.g. -0.15 for -15% armor penalty). */
   equipErgoModifier: limit('equip_ergo_modifier', 'feasibility'),
+  loadedRound,
   /** Optimize the exact gear-adjusted TrueErgo Delta instead of raw ergonomics. */
   useTrueErgo: toggle('use_true_ergo'),
   traderLevels: traders('acquisition'),
@@ -187,7 +190,10 @@ export function keyEntries(req: OptimizeRequest, part: 'constraints' | 'acquisit
 /** What a MOA-floor witness records of the domain it was found under (the wire names of `WitnessScope`). */
 export function scopeOf(domain: Partial<DomainParams>): Pick<WitnessScope, 'acquisition' | 'feasibility'> {
   const out = { acquisition: {} as Record<string, unknown>, feasibility: {} as Record<string, unknown> };
-  for (const [name, row] of ROWS) if (row.group !== undefined) out[row.group][row.wire] = row.scoped(domain[name]);
+  for (const [name, row] of ROWS) {
+    const value = row.scoped(domain[name]);
+    if (row.group !== undefined && value !== undefined) out[row.group][row.wire] = value;
+  }
   return out as unknown as Pick<WitnessScope, 'acquisition' | 'feasibility'>;
 }
 

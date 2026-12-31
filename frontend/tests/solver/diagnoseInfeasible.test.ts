@@ -8,7 +8,8 @@ import type { DiagnosisDeps } from '../../src/solver/diagnoseInfeasible';
 import { solveFast } from '../../src/solver/physical/solveFast';
 import { fixedGuard } from '../../src/solver/runtimeGuard';
 import { DEFAULT_TRADER_LEVELS } from '../../src/solver/types';
-import type { InfeasibleDiagnosis, ItemLookup, Relaxation, SolveParams } from '../../src/solver/types';
+import { loadGun } from '../../src/solver/loadedGun';
+import type { GunStats, InfeasibleDiagnosis, ItemLookup, ModStats, Relaxation, SolveParams } from '../../src/solver/types';
 import { barter, flea, gunWith, lookupOf, modWith, slot, trader, WEAPON } from '../physical/lpFixtures';
 
 const LEVELS = { ...DEFAULT_TRADER_LEVELS, prapor: 1, skier: 1 };
@@ -64,6 +65,19 @@ test('Min Magazine Capacity: the largest magazine that fits, or no minimum when 
     await diagnose(paramsOf(oneOf({}, { m20: { capacity: 20 }, m30: { capacity: 30 }, m10: { capacity: 10 } }), { minMagCapacity: 60 })),
     [{ kind: 'min_mag_capacity', value: 30 }]);
   assert.deepEqual(await diagnose(paramsOf(oneOf({}, { plain: {} }), { minMagCapacity: 60 })), [{ kind: 'min_mag_capacity', value: 0 }]);
+});
+
+test('on a loaded gun the suggested capacity is one that takes the round, and the magazine a loaded gun must have is no limit to lower', async () => {
+  const round = { id: 'round', name: 'Round', short_name: 'Round', weight: 0.01, caliber: 'Test' };
+  const lookup = oneOf({}, { m30: { capacity: 30 }, m45: { capacity: 45 } });
+  (lookup[WEAPON].stats as GunStats).rounds = [round];
+  (lookup.m30.stats as ModStats).rounds = [round];
+  (lookup.m45.stats as ModStats).rounds = [{ ...round, id: 'another' }];
+  const loaded = paramsOf(loadGun(lookup, WEAPON, 'round'), { loadedRound: 'round' });
+  const kinds = async (minMagCapacity: number) => (await diagnose({ ...loaded, minMagCapacity })).filter(r => r.kind === 'min_mag_capacity');
+  assert.deepEqual(await kinds(40), [{ kind: 'min_mag_capacity', value: 30 }]);
+  const banned = await diagnose({ ...loaded, minMagCapacity: 1, excludeItems: ['m30'] });
+  assert.ok(banned.length > 0 && banned.every(r => r.kind !== 'min_mag_capacity'), JSON.stringify(banned));
 });
 
 test('Max Weight and Min Sighting Range (limits of a Gunsmith task) are measured too', async () => {

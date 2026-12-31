@@ -1,5 +1,6 @@
 import { WeaponSelector } from '../common/WeaponSelector'
 import { WeightAdjuster } from '../common/WeightAdjuster'
+import type { AmmoPickerProps } from '../common/AmmoPicker'
 import { ModFilter } from '../common/ModFilter'
 import { LevelConfig } from '../common/LevelConfig'
 import { AdvancedOptions } from '../common/AdvancedOptions'
@@ -49,6 +50,7 @@ interface OptimizePanelProps {
   onPreventOverswingChange: (v: boolean) => void
   equipErgoPenalty: number
   onEquipErgoPenaltyChange: (v: number) => void
+  ammo: AmmoPickerProps
   floor: FloorState
   onCancelMOAFloor: () => void
   cancellingMOAFloor: boolean
@@ -121,6 +123,7 @@ export function OptimizePanel(props: OptimizePanelProps) {
         onPreventOverswingChange={props.onPreventOverswingChange}
         equipErgoPenalty={props.equipErgoPenalty}
         onEquipErgoPenaltyChange={props.onEquipErgoPenaltyChange}
+        ammo={props.ammo}
         moaRange={props.moaRange}
         useExactMOAFloor={props.useExactMOAFloor}
         onUseExactMOAFloorChange={props.onUseExactMOAFloorChange}

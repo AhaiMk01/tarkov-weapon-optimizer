@@ -32,6 +32,7 @@ unless stated.
 | 16 | Accepted. Matches production | 2026-10-04 | `capped_ergo` (the first clamp) unless `use_true_ergo` selects `ted_axis`; F11, F12 cases |
 | 17 | **New.** Payoff-table admissibility rule | 2026-10-04 | `oracle/payoff.test.ts`; F11-payoff-table-admissibility-tied-endpoints |
 | 18 | **Decided.** Owned receiver when no base can be bought | 2026-10-14 | 19 of 172 pinned guns have no accessible base under the benchmark request (PKP: Gunsmith Part 25); `docs/adr/amendments/2026-10-14-owned-base-fallback.md` |
+| 19 | **Decided.** A cylinder given as holding 0 rounds holds one per ammunition slot | 2026-12-31 | 1 of 5 pinned cylinders, the Milkor M32A1's; the other 4 have a capacity equal to their ammunition slots (`bridge/toFixture.ammo.test.ts`) |
 
 How this file is used:
 
@@ -63,6 +64,7 @@ How this file is used:
 | 16 | The objective's ergonomics axis is the first-clamp ergonomics, or TED when `use_true_ergo` | F11, F12 |
 | 17 | The Tchebycheff payoff table is an input, checked for exact admissibility | `F11-payoff-table-admissibility-tied-endpoints` |
 | 18 | With no base to buy, the naked receiver is the player's own at price 0 | F05 |
+| 19 | A cylinder given as holding 0 rounds holds one per ammunition slot | none (bridge test) |
 
 ## 1. Barter lots: offers are bought in whole lots
 
@@ -383,3 +385,12 @@ These are mapping choices of `bridge/toFixture.ts` (see `bridge/README.md`), not
   `F05-owned-receiver-stash-of-receiver-id` and the three earlier F05 cases whose expectation changed
   (`F05-no-legal-base-owned-receiver-grants-nothing`, `F05-no-legal-base-preset-of-another-weapon`,
   `F05-stored-zero-price-receiver-is-not-an-offer`).
+
+## 19. A cylinder given as holding 0 rounds holds one per ammunition slot
+
+* **Status.** Decided (owner, 2026-12-31). A mapping choice of `bridge/toFixture.ts`, not an oracle rule.
+* **Rule.** When an item's `properties.capacity` is 0 or absent and ammunition-only slots were removed from it (choice 15), its `magazineCapacity` is
+  the number of those slots.
+* **ADR silence.** No ADR says what a wrong capacity in the source means.
+* **Production.** Same rule, implemented separately in `extractModStats` (`dataService.ts`).
+* **Exercised by.** `bridge/toFixture.ammo.test.ts`.

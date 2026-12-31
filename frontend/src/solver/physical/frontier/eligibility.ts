@@ -34,6 +34,7 @@ const FIELDS: Record<keyof SolveParams, Row> = {
   useTrueErgo: only('scan'),
   equipErgoModifier: number('scan', 'positive gear modifier', b => b <= 0),
   preventOverswing: only('scan'),
+  loadedRound: only('domain'),
   minTed: number('scan', 'TED floor'),
   minErgonomics: number('scan', 'minimum ergonomics'),
   maxWeight: number('scan', 'weight cap'),

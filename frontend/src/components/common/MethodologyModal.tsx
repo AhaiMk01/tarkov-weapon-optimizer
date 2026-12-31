@@ -116,6 +116,7 @@ export function MethodologyModal({ open, onClose }: MethodologyModalProps) {
           <TrueErgoDiagram />
           <Text>{text('true_ergo_light_label')}</Text>
           <MathBlock math="W \leq 3\text{ kg} \implies \text{TED} = E" />
+          {para('true_ergo_rounds')}
           {para('true_ergo_scope')}
         </>
       ),
