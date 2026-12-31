@@ -11,7 +11,7 @@ const { Text } = Typography
 
 const MAX_COPIES = 9
 
-export type NamedPart = Pick<ModInfo, 'id' | 'name' | 'icon'>
+export type NamedPart = Pick<ModInfo, 'id' | 'name' | 'icon' | 'cutout'>
 
 interface UnsoldRequiredPartsProps {
   parts: readonly NamedPart[]
@@ -88,7 +88,7 @@ export function OwnedPartList({ parts, ownedModIds, onOwnedModIdsChange, hint, l
           const name = part?.name ?? id
           return (
             <li key={id}>
-              <PartIcon src={part?.icon} size={24} fallback={<BagIcon style={{ color: token.colorTextTertiary }} />} />
+              <PartIcon src={part?.icon} cutout={part?.cutout} size={24} fallback={<BagIcon style={{ color: token.colorTextTertiary }} />} />
               <span className="part-rule-name">{name}</span>
               <InputNumber
                 size="small"

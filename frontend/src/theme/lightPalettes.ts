@@ -12,23 +12,24 @@ export const nordSnowPalette: Palette = {
   colorLinkActive: '#263e59',
 
   colorBgBase: '#ffffff',
-  colorBgLayout: '#e5e9f0',
+  colorBgLayout: '#f4f6f9',
   colorBgContainer: '#eceff4',
-  colorBgElevated: '#f4f6f9',
+  colorBgElevated: '#fafbfd',
   colorBgSpotlight: '#303642',
+  colorBgMask: 'rgba(46, 52, 64, 0.25)',
 
   colorText: '#2e3440',
   colorTextSecondary: '#434c5e',
   colorTextTertiary: '#4c566a',
-  colorTextQuaternary: '#8591a5',
+  colorTextQuaternary: '#7b879c',
 
-  colorBorder: '#bac4d4',
-  colorBorderSecondary: '#d0d7e3',
+  colorBorder: '#a9b5c8',
+  colorBorderSecondary: '#c8d1df',
 
   colorFill: 'rgba(59, 86, 132, 0.18)',
   colorFillSecondary: 'rgba(59, 86, 132, 0.12)',
   colorFillTertiary: 'rgba(59, 86, 132, 0.09)',
-  colorFillQuaternary: 'rgba(59, 86, 132, 0.06)',
+  colorFillQuaternary: 'rgba(255, 255, 255, 0.55)',
 }
 
 export const flexokiPaperPalette: Palette = {
@@ -43,15 +44,16 @@ export const flexokiPaperPalette: Palette = {
   colorLinkActive: '#1d4467',
 
   colorBgBase: '#ffffff',
-  colorBgLayout: '#e6e4d9',
+  colorBgLayout: '#f8f6ee',
   colorBgContainer: '#f2f0e5',
-  colorBgElevated: '#f8f6ee',
+  colorBgElevated: '#fdfbf6',
   colorBgSpotlight: '#32302c',
+  colorBgMask: 'rgba(52, 51, 49, 0.25)',
 
   colorText: '#343331',
   colorTextSecondary: '#575653',
   colorTextTertiary: '#5f5e5b',
-  colorTextQuaternary: '#8f8d86',
+  colorTextQuaternary: '#87857e',
 
   colorBorder: '#b7b5ac',
   colorBorderSecondary: '#cecdc3',
@@ -59,5 +61,5 @@ export const flexokiPaperPalette: Palette = {
   colorFill: 'rgba(90, 80, 48, 0.19)',
   colorFillSecondary: 'rgba(90, 80, 48, 0.13)',
   colorFillTertiary: 'rgba(90, 80, 48, 0.1)',
-  colorFillQuaternary: 'rgba(90, 80, 48, 0.07)',
+  colorFillQuaternary: 'rgba(255, 252, 240, 0.6)',
 }

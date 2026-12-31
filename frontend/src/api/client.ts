@@ -27,6 +27,8 @@ export interface Gun {
   name: string;
   image?: string;
   icon?: string;
+  /** `icon` on a transparent ground. */
+  cutout?: string;
   category: string;
   caliber: string;
   fire_modes: FireMode[];
@@ -63,6 +65,7 @@ export interface ItemDetail {
   short_name?: string;
   price: number;
   icon?: string;
+  cutout?: string;
   source?: string;
   /** The loyalty level `source` asks for; absent for the flea market and for parts that are not bought. */
   trader_level?: number;
@@ -72,7 +75,7 @@ export interface ItemDetail {
   reference_price_rub?: number;
   ergonomics: number;
   recoil_modifier: number;
-  barter_requirements?: Array<{ name: string; count: number; unit_price: number; icon?: string }>;
+  barter_requirements?: Array<{ name: string; count: number; unit_price: number; icon?: string; cutout?: string }>;
   // Tooltip extras
   image_large?: string;
   accuracy_modifier?: number;
@@ -94,13 +97,14 @@ export interface PresetDetail {
   /** Supplied component stock with quantities ({ itemId, count }); empty for the naked receiver. */
   items: PresetComponent[];
   icon?: string;
+  cutout?: string;
   /** API source key for the offer used (e.g. trader id, fleaMarket) */
   source?: string;
   /** The loyalty level `source` asks for; absent for the flea market and for an owned receiver. */
   trader_level?: number;
   /** Human-readable seller for the preset price (e.g. "Prapor", "Flea Market") */
   purchase_label?: string;
-  barter_requirements?: Array<{ name: string; count: number; unit_price: number; icon?: string }>;
+  barter_requirements?: Array<{ name: string; count: number; unit_price: number; icon?: string; cutout?: string }>;
   // Tooltip extras
   image_large?: string;
   caliber?: string;
@@ -211,6 +215,7 @@ export interface ModInfo {
   handbook_categories: string[];
   category_child_ids: string[];
   icon?: string;
+  cutout?: string;
   capacity?: number;
   /** Magnification range for sights; equal values mean fixed power. */
   zoom_min?: number;

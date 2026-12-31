@@ -58,6 +58,10 @@
   --wg-room-right: 10px;
   padding: 0 var(--wg-room-right) 8px var(--wg-room-left);
 }
+/* Its own layer, or every scroll step paints all visible pictures through the tone filter again. */
+:root[data-theme^='light_'] .wg-scroll {
+  will-change: transform;
+}
 
 .wg-embedded {
   gap: 0;
@@ -188,7 +192,7 @@
   transition: transform 0.18s, filter 0.25s;
 }
 .wg-card:hover img {
-  filter: brightness(1.1);
+  filter: var(--picture-tone,) brightness(1.1);
 }
 
 .wg-name {
@@ -317,7 +321,6 @@
   line-height: 1;
   color: var(--wg-on-accent);
   background: var(--wg-accent);
-  box-shadow: 0 0 0 1.5px var(--stage-text, transparent);
   pointer-events: none;
 }
 
@@ -368,6 +371,9 @@
 .wg-chip:hover {
   border-color: var(--wg-accent);
   background: var(--wg-selected-bg);
+}
+:root[data-theme^='light_'] .wg-chip:not(:hover) {
+  background: var(--wg-card-bg);
 }
 /* The button that opens the gallery lies under the icon. */
 .wg-chip .part-icon {

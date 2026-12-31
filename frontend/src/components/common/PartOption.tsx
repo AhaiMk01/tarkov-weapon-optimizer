@@ -7,7 +7,7 @@ import { PartIcon } from './PartIcon'
 const { Text } = Typography
 
 interface PartOptionProps {
-  mod: Pick<ModInfo, 'id' | 'name' | 'icon'>
+  mod: Pick<ModInfo, 'id' | 'name' | 'icon' | 'cutout'>
   cannotRequire: boolean
   copies: number
   unsold: boolean
@@ -16,14 +16,14 @@ interface PartOptionProps {
   onBan: (id: string) => void
 }
 
-export function PartOption({ mod: { id, name, icon }, cannotRequire, copies, unsold, onOwn, onRequire, onBan }: PartOptionProps) {
+export function PartOption({ mod: { id, name, icon, cutout }, cannotRequire, copies, unsold, onOwn, onRequire, onBan }: PartOptionProps) {
   const { t } = useTranslation()
   const { token } = theme.useToken()
   const owned = copies > 0
   const ownLabel = t(owned ? 'gallery.mod_disown' : 'gallery.mod_own')
   return (
     <div className="part-option" data-option={id} title={cannotRequire ? t('gallery.mod_blocked') : name}>
-      {icon && <PartIcon src={icon} size={24} />}
+      {icon && <PartIcon src={icon} cutout={cutout} size={24} />}
       <span className="part-option-name">
         {name}
         {(owned || unsold) && (

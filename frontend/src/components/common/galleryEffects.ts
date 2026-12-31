@@ -23,7 +23,7 @@ export function rgba(color: string, alpha: number): string {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`
 }
 
-function isDarkColor(color: string): boolean {
+export function isDarkColor(color: string): boolean {
   const rgb = rgba(color, 1)
   const m = /rgba?\((\d+), (\d+), (\d+)/.exec(rgb)
   if (!m) return false

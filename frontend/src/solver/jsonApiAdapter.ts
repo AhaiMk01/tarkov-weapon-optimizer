@@ -247,6 +247,7 @@ export async function fetchAllDataFromJsonApi(
             avg24hPrice: source.avg24hPrice ?? null,
             basePrice: source.basePrice ?? null,
             iconLink: source.iconLink ?? '',
+            baseImageLink: source.baseImageLink ?? '',
           },
           // Fractional quantities are genuine source data; an absent count is a source error.
           count: barterIngredientCount(req.count, {

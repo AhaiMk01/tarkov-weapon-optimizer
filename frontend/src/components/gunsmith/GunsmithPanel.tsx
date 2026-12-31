@@ -33,7 +33,7 @@ const constraintsOf = (c: GunsmithTask['constraints']): ShownConstraint[] => ([
 ] satisfies ShownConstraint[]).filter(([, , value]) => value)
 
 interface Spec { key: string; label: string; bound: string }
-interface RequiredPart { key: string; name: string; icon?: string }
+interface RequiredPart { key: string; name: string; icon?: string; cutout?: string }
 
 function Requirements({ title, count, children }: { title: string; count: number; children: ReactNode }) {
   const { token } = theme.useToken()
@@ -84,9 +84,9 @@ function RequiredList({ parts, fallback }: { parts: RequiredPart[]; fallback: Re
   const hairline = `1px solid ${token.colorBorderSecondary}`
   return (
     <ul style={{ listStyle: 'none', margin: 0, padding: 0, border: hairline, borderRadius: 6, background: token.colorFillQuaternary }}>
-      {parts.map(({ key, name, icon }, i) => (
+      {parts.map(({ key, name, icon, cutout }, i) => (
         <li key={key} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 8px', borderTop: i > 0 ? hairline : undefined }}>
-          <PartIcon src={icon} size={24} fallback={fallback} />
+          <PartIcon src={icon} cutout={cutout} size={24} fallback={fallback} />
           <span style={{ minWidth: 0, overflowWrap: 'anywhere', color: token.colorText, fontSize: 13, lineHeight: 1.35 }}>{name}</span>
         </li>
       ))}
@@ -94,10 +94,10 @@ function RequiredList({ parts, fallback }: { parts: RequiredPart[]; fallback: Re
   )
 }
 
-function TaskDetails({ task, caliber, partIcons, copy }: { task: GunsmithTask; caliber: string; partIcons: ReadonlyMap<string, string>; copy: (text: string) => void }) {
+function TaskDetails({ task, caliber, partsById, copy }: { task: GunsmithTask; caliber: string; partsById: ReadonlyMap<string, ModInfo>; copy: (text: string) => void }) {
   const { t } = useTranslation()
   const { token } = theme.useToken()
-  const partsOf = (ids: string[], names: string[]): RequiredPart[] => ids.map((id, i) => ({ key: id, name: names[i], icon: partIcons.get(id) }))
+  const partsOf = (ids: string[], names: string[]): RequiredPart[] => ids.map((id, i) => ({ key: id, name: names[i], icon: partsById.get(id)?.icon, cutout: partsById.get(id)?.cutout }))
   const constraints = constraintsOf(task.constraints).map(([key, op, value, unitKey]): Spec => ({
     key, label: t(`constraints.${key}_tag`), bound: `${op} ${value}${unitKey ? ` ${t(unitKey)}` : ''}`,
   }))
@@ -112,7 +112,7 @@ function TaskDetails({ task, caliber, partIcons, copy }: { task: GunsmithTask; c
   return (
     <>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 8, border: `1px solid ${token.colorBorderSecondary}`, borderRadius: 6, background: token.colorFillQuaternary }}>
-        {task.weapon_image && <img className="media-stage" src={task.weapon_image} alt="" style={{ flexShrink: 0, width: 112, height: 56, objectFit: 'contain' }} />}
+        {task.weapon_image && <img className="lit-picture" src={task.weapon_image} alt="" style={{ flexShrink: 0, width: 112, height: 56, objectFit: 'contain' }} />}
         <div style={{ minWidth: 0, overflowWrap: 'anywhere', lineHeight: 1.35 }}>
           <CopyName name={task.weapon_name} copy={copy} style={{ maxWidth: '100%', textAlign: 'start' }} />
           <Text type="secondary" style={{ display: 'block', fontSize: 12 }}>{[task.task_name, caliberLabel(caliber)].filter(Boolean).join(' · ')}</Text>
@@ -156,7 +156,7 @@ export function GunsmithPanel(props: GunsmithPanelProps) {
   const copy = useCopyText()
   const [galleryOpen, setGalleryOpen] = useState(false)
   const { selectedTask, parts, ownedModIds } = props
-  const partIcons = useMemo(() => new Map(parts.flatMap(({ id, icon }) => (icon ? [[id, icon]] : []))), [parts])
+  const partsById = useMemo(() => new Map(parts.map(part => [part.id, part])), [parts])
   const requiredIds = selectedTask ? [...selectedTask.required_item_ids, ...(selectedTask.implicit_required_item_ids ?? [])] : []
   return (
     <>
@@ -164,7 +164,7 @@ export function GunsmithPanel(props: GunsmithPanelProps) {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <Select aria-label={t('gunsmith.select_task')} showSearch={{ searchIcon: <SearchIcon /> }} style={{ width: '100%' }} value={props.selectedTask?.id} onChange={props.onTaskChange} filterOption={(input, option) => option !== undefined && taskMatches(option.task, input)} options={props.gunsmithTasks.map(task => ({ value: task.id, label: taskLabel(task), task }))} />
           {props.tasksSaved && <Alert type="warning" showIcon title={t('gunsmith.saved_list')} />}
-          {props.selectedTask && <TaskDetails task={props.selectedTask} caliber={props.caliber} partIcons={partIcons} copy={copy} />}
+          {props.selectedTask && <TaskDetails task={props.selectedTask} caliber={props.caliber} partsById={partsById} copy={copy} />}
           <UnsoldRequiredParts parts={parts.filter(part => requiredIds.includes(part.id))} unsoldIds={props.unsoldIds} ownedModIds={ownedModIds} onToggleOwned={props.onToggleModOwned} />
           <OwnedPartList parts={parts} ownedModIds={ownedModIds} onOwnedModIdsChange={props.onOwnedModIdsChange} hint={t('gunsmith.owned_hint')}>
             <Button block icon={<GridIcon />} style={{ marginTop: 6 }} disabled={parts.length === 0} onClick={() => setGalleryOpen(true)}>{t('gallery.browse_mods')}</Button>

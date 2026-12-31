@@ -34,7 +34,7 @@ const traderIcons: Record<string, { icon: string; name: string }> = {
   'fleamarket': { icon: base + 'traders/flea-market-portrait.png', name: 'Flea Market' },
 }
 
-export type BarterReq = { name: string; count: number; unit_price: number; icon?: string }
+export type BarterReq = { name: string; count: number; unit_price: number; icon?: string; cutout?: string }
 
 function BarterTooltip({ requirements, name, children }: { requirements?: BarterReq[]; name: string; children: React.ReactElement }) {
   // Hooks must run before any early return — an instance that first renders
@@ -48,7 +48,7 @@ function BarterTooltip({ requirements, name, children }: { requirements?: Barter
       <div className="barter-tip">
         {requirements.map((r, i) => (
           <div key={i} className="barter-tip-row">
-            {r.icon && <PartIcon src={r.icon} size={32} />}
+            {r.icon && <PartIcon src={r.icon} cutout={r.cutout} size={32} />}
             <span className="barter-tip-name">
               {r.count}× {r.name}
               {r.count > 1 && <small>{formatPrice(r.unit_price)} × {r.count}</small>}
@@ -135,7 +135,7 @@ export function TraderIcon({ source, traderLevel, compact, barterRequirements, s
       >
         {portrait}
         {barterBadge}
-        {traderLevel !== undefined && <span style={shortNameOverlayStyle(token)}>LL{traderLevel}</span>}
+        {traderLevel !== undefined && <span style={shortNameOverlayStyle(token, false, true)}>LL{traderLevel}</span>}
         <span className="trader-tile-name">{name}</span>
       </div>
     </BarterTooltip>
@@ -150,8 +150,8 @@ export function ItemTooltip({ item, children }: { item: ItemDetail; children: Re
   const content = (
     <RichTip>
       {tooltipImg && (
-        <div className="media-stage" style={{ position: 'relative', width: 200, height: 140, margin: '0 auto' }}>
-          <img src={tooltipImg} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} />
+        <div style={{ position: 'relative', width: 200, height: 140, margin: '0 auto' }}>
+          <img className={item.image_large && 'lit-picture'} src={tooltipImg} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} />
           {item.short_name && <span style={{ ...shortNameOverlayStyle(token), fontSize: 11, lineHeight: '14px', padding: '1px 5px' }}>{item.short_name}</span>}
         </div>
       )}
@@ -165,7 +165,7 @@ export function ItemNameCell({ item }: { item: ItemDetail }) {
   return (
     <ItemTooltip item={item}>
       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, verticalAlign: 'middle' }}>
-        {item.icon && <PartIcon src={item.icon} size={32} />}
+        {item.icon && <PartIcon src={item.icon} cutout={item.cutout} size={32} />}
         <Text strong style={{ fontSize: 13, lineHeight: 1.3 }}>{item.name}</Text>
       </span>
     </ItemTooltip>
@@ -257,7 +257,7 @@ export function ItemRow({ item, hidePrice = false, fromPreset = false, lockedIds
       <div style={{ padding: '10px 16px', borderBottom: `1px solid ${token.colorBorderSecondary}`, display: 'flex', gap: 12, background: fromPreset ? token.colorFillAlter : 'transparent', alignItems: 'flex-start' }}>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, flexShrink: 0 }}>
           <ItemTooltip item={item}>
-            <PartIcon src={item.icon} alt={item.name} size={48} fallback={<NutIcon style={{ fontSize: 20, color: token.colorTextQuaternary }} />}>
+            <PartIcon src={item.icon} cutout={item.cutout} alt={item.name} size={48} fallback={<NutIcon style={{ fontSize: 20, color: token.colorTextQuaternary }} />}>
               {item.short_name && <span style={shortNameOverlayStyle(token, true)}>{item.short_name}</span>}
             </PartIcon>
           </ItemTooltip>
@@ -299,7 +299,7 @@ export function ItemRow({ item, hidePrice = false, fromPreset = false, lockedIds
     <div style={{ borderBottom: `1px solid ${token.colorBorderSecondary}`, padding: '8px 16px', background: fromPreset ? token.colorFillAlter : undefined, display: 'flex', gap: 10, alignItems: 'center' }}>
       {actionBtns}
       <ItemTooltip item={item}>
-        <PartIcon src={item.icon} alt={item.name} size={64} fallback={<NutIcon style={{ fontSize: 24, color: token.colorTextQuaternary }} />}>
+        <PartIcon src={item.icon} cutout={item.cutout} alt={item.name} size={64} fallback={<NutIcon style={{ fontSize: 24, color: token.colorTextQuaternary }} />}>
           {item.short_name && <span style={shortNameOverlayStyle(token)}>{item.short_name}</span>}
         </PartIcon>
       </ItemTooltip>

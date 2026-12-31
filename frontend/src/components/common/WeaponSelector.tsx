@@ -63,8 +63,9 @@ function SelectedRow({ gun, onOpen }: { gun: Gun; onOpen: () => void }) {
       }}
     >
       {gun.image && (
-        <div className="media-stage" style={{ alignSelf: 'stretch', height: 76, marginBottom: 6 }}>
+        <div style={{ alignSelf: 'stretch', height: 76, marginBottom: 6 }}>
           <img
+            className="lit-picture"
             src={gun.image}
             alt=""
             style={{
@@ -72,7 +73,7 @@ function SelectedRow({ gun, onOpen }: { gun: Gun; onOpen: () => void }) {
               width: '100%',
               height: '100%',
               objectFit: 'contain',
-              filter: hover ? 'brightness(1.1)' : undefined,
+              filter: hover ? 'var(--picture-tone,) brightness(1.1)' : undefined,
               transition: 'filter 0.2s',
               userSelect: 'none',
               pointerEvents: 'none',
@@ -99,7 +100,7 @@ function SelectedChip({ gun, onOpen, onRemove }: { gun: Gun; onOpen: () => void;
     <FocusTooltip title={details}>
       <div className="wg-chip">
         <button type="button" className="wg-chip-pick" aria-label={gun.name} onClick={onOpen} />
-        {gun.icon && <PartIcon src={gun.icon} size={34} />}
+        {gun.icon && <PartIcon src={gun.icon} cutout={gun.cutout} size={34} />}
         <span className="wg-chip-name" aria-hidden>{weaponShortLabel(gun.name)}</span>
         <button type="button" className="wg-chip-remove" aria-label={`${gun.name} ✕`} onClick={onRemove}>
           <CloseIcon />

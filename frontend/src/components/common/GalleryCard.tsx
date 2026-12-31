@@ -51,9 +51,10 @@ export const GalleryCard = memo(function GalleryCard({
         onClick={() => onPick(itemId)}
       />
       <div className="wg-card-shadow" aria-hidden="true" />
-      <div className="wg-card-media media-stage">
+      <div className="wg-card-media">
         {image && (
           <img
+            className="lit-picture"
             src={image}
             alt=""
             loading="lazy"

@@ -12,6 +12,7 @@ export interface BarterRequirement {
   count: number;
   unit_price: number;
   icon?: string;
+  cutout?: string;
 }
 
 export interface OfferInfo {

@@ -34,12 +34,15 @@ test('a part shows its icon tile as the thumbnail, the 512px render as the enlar
   assert.equal(part.icon, url('part', 'icon'));
   assert.equal(part.image_large, url('part', '512'));
   assert.equal(part.short_name, 'EN short part');
+  assert.equal(part.cutout, url('part', 'base-image'));
 });
 
 test('a part without an icon falls back to the 512px render, then to the base image', async () => {
   const [noIcon] = (await solvedBuild({ ...imagesOf('part'), iconLink: null })).selected_items;
   assert.equal(noIcon.icon, url('part', '512'));
   assert.equal(noIcon.image_large, url('part', '512'));
+  const [noCutout] = (await solvedBuild({ ...imagesOf('part'), baseImageLink: null })).selected_items;
+  assert.equal(noCutout.cutout, undefined);
   const [baseOnly] = (await solvedBuild({ baseImageLink: url('part', 'base-image') })).selected_items;
   assert.equal(baseOnly.icon, url('part', 'base-image'));
 });
@@ -49,4 +52,5 @@ test('the naked base gun shows its icon tile as the thumbnail and the 512px rend
   assert.equal(base?.id, 'gun');
   assert.equal(base?.icon, url('gun', 'icon'));
   assert.equal(base?.image_large, url('gun', '512'));
+  assert.equal(base?.cutout, url('gun', 'base-image'));
 });

@@ -44,35 +44,39 @@
 
 :root[data-theme='light_primer'] {
   color-scheme: light;
-  background-color: #e5e9f0;
+  background-color: #f4f6f9;
   --scrollbar-thumb: #8591a5;
   --scrollbar-thumb-hover: #4c566a;
   --scrollbar-track: rgba(59, 86, 132, 0.09);
-  --stage-bg: #303642;
-  --stage-border: #434c5e;
-  --stage-text: #eceff4;
-  --stage-muted: #9aa5b8;
+  --rc-virtual-list-scrollbar-bg: #8591a5;
 }
 
 :root[data-theme='light_paper'] {
   color-scheme: light;
-  background-color: #e6e4d9;
+  background-color: #f8f6ee;
   --scrollbar-thumb: #8f8d86;
   --scrollbar-thumb-hover: #5f5e5b;
   --scrollbar-track: rgba(90, 80, 48, 0.1);
-  --stage-bg: #32302c;
-  --stage-border: #484540;
-  --stage-text: #f2f0e5;
-  --stage-muted: #a8a59e;
+  --rc-virtual-list-scrollbar-bg: #8f8d86;
 }
 
-/* Weapon cutouts and part tiles are dark artwork: a light theme shows them on a dark stage, a dark theme has no stage. */
-:root[data-theme^='light_'] .media-stage {
-  box-sizing: content-box;
-  padding: 6px;
-  border: 1px solid var(--stage-border);
-  border-radius: var(--icon-radius);
-  background: var(--stage-bg);
+/* Most weapons and parts are near black. `:where` lets a hover or banned state add to the filter. */
+:where(.lit-picture) {
+  filter: var(--picture-tone, none);
+}
+
+:root[data-theme^='light_'] .lit-picture {
+  --picture-tone: url(#picture-tone);
+}
+
+/* Recharts hard-codes #ccc for the crosshair. */
+:root[data-theme^='light_'] .recharts-tooltip-cursor {
+  stroke: var(--ant-color-text-quaternary);
+}
+
+/* The hairline colour the chart asks for is too faint for a grid on a light page. */
+:root[data-theme^='light_'] .recharts-cartesian-grid line {
+  stroke: var(--ant-color-border);
 }
 
 input, textarea, button, select {
@@ -408,6 +412,14 @@ html, body {
   box-shadow: inset 0 0 0 1px var(--ant-color-border-secondary);
 }
 
+:root[data-theme^='light_'] .tree-row[data-branch='true'] {
+  box-shadow: inset 0 0 0 1px var(--ant-color-border-secondary);
+}
+
+:root[data-theme^='light_'] .tree-weapon {
+  background: var(--ant-color-bg-elevated);
+}
+
 .tree-weapon-image {
   grid-area: icon;
   width: 80px;
@@ -601,9 +613,9 @@ html, body {
   flex: 1 0 112px;
   position: relative;
   overflow: hidden;
-  border: 1px solid var(--stage-border, var(--ant-color-border-secondary));
+  border: 1px solid var(--ant-color-border-secondary);
   border-radius: var(--icon-radius);
-  background: var(--stage-bg, var(--ant-color-fill-quaternary));
+  background: var(--ant-color-fill-quaternary);
 }
 
 .hero-stage > img {
@@ -1074,6 +1086,12 @@ html, body {
   height: 100%;
   border-radius: calc(var(--icon-radius) + 2px);
   object-fit: contain;
+}
+
+/* A long cutout nearly fills its image, so without padding it would touch both edges of the tile. */
+:root[data-theme^='light_'] .part-icon > img {
+  box-sizing: border-box;
+  padding: 4%;
 }
 
 .part-icon-small > img {
