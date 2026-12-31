@@ -2,6 +2,23 @@
 
 All notable changes to the Tarkov Weapon Mod Optimizer.
 
+## [v3.9.0] — 2026-12-31
+
+### Added
+- **Parts you have**: Mark the parts in your stash, and how many of each, in the parts gallery or the part search. These parts are free, do not count towards the Budget Limit, and work even if you can't buy them. The optimizer uses one only if it improves the build. To force a part onto the weapon, lock it. You can mark parts in Optimize, Explore and Gunsmith. The marks survive a reload. The site clears them, along with your required and banned parts, when you change the weapon or the game mode.
+- **"I already have" when no build fits**: If you can't buy a part that the build needs, the result lists it under "I already have". Click it to mark the part and search again.
+- **Fully loaded weight and overswing**: Pick a round under Ammo. The results then show weight and overswing for the unloaded weapon and for the fully loaded one, for example with 30+1 rounds. Rounds add weight only. They cost nothing and are not in the parts list.
+- **"Count rounds in the weight"**: Turn this on to make TrueErgo and Prevent Overswing use the fully loaded weight in Optimize and Explore. The optimizer then compares magazines with their rounds in them. The option is off by default.
+- **Ammo follows the weapon**: The list shows only rounds that the weapon can fire. When you change weapons, the site uses your last pick for that caliber. If that round does not fit, it keeps the current round. If neither fits, it takes the heaviest round that does. A note tells you when the round has changed.
+
+### Changed
+- **Light themes**: Weapons and parts stand on light cards, without the dark box behind them. Dark parts are brighter, so you can see rails and edges. The results area and the cards are lighter, and the borders have more contrast. The dark themes have not changed.
+- **"Can't buy now" label**: The parts gallery and the part search mark every part that no trader, barter or Flea Market offer gives you with your current settings.
+
+### Fixed
+- **Cancel button**: If you started a search while the site was still checking the last result, Cancel did nothing and the search ran anyway. Cancel now stops the search in Optimize, Explore and Gunsmith.
+- **MSGL in Explore**: With a Min Magazine Capacity of 1 to 6, Explore said that the MSGL had no build. The game data gives its cylinder a capacity of 0. The site now counts 6 rounds.
+
 ## [v3.8.0] — 2026-12-29
 
 ### Added
