@@ -23,7 +23,11 @@
     "fast": "Rapide",
     "auto": "Auto",
     "precise": "Précis",
-    "solver_precision_tooltip": "Auto : Précis, mais Rapide pour les plus grandes armes avec TrueErgo ou Empêcher l'inertie de visée activé (Explorer reste en Précis).\nRapide : vite calculé mais approximatif.\nPrécis : prouve le meilleur build, ou qu’il n’en existe aucun, s’il finit à temps."
+    "solver_precision_tooltip": "Auto : Précis, mais Rapide pour les plus grandes armes avec TrueErgo ou Empêcher l'inertie de visée activé (Explorer reste en Précis).\nRapide : vite calculé mais approximatif.\nPrécis : prouve le meilleur build, ou qu’il n’en existe aucun, s’il finit à temps.",
+    "required_unsold": "Pas achetable avec vos réglages : {{name}}",
+    "owned_parts": "Pièces que vous avez",
+    "owned_parts_hint": "Gratuites, même si vous ne pouvez pas les acheter. Verrouillez-en une pour la monter sur l’arme.",
+    "owned_copies": "Combien vous en avez"
   },
   "advanced": {
     "title": "Avancé",
@@ -49,7 +53,8 @@
     "required_categories": "Catégories requises",
     "ready_description": "Sélectionnez une tâche d'armurier pour générer une configuration",
     "cannot_buy": "Vous ne pouvez pas encore acheter les pièces pour cette tâche.",
-    "no_build": "Aucun build ne valide cette tâche avec vos réglages actuels de marché et de marchands."
+    "no_build": "Aucun build ne valide cette tâche avec vos réglages actuels de marché et de marchands.",
+    "owned_hint": "Ces pièces sont gratuites, même si vous ne pouvez pas les acheter."
   },
   "explore": {
     "tradeoff_strategy": "Stratégie de compromis",
@@ -439,7 +444,7 @@
     "explore_frontier": "Un build est sur le <pareto>front de Pareto</pareto> quand aucun autre n’est meilleur sur une statistique et au moins aussi bon sur les autres. {{optimize}} trouve le build qui correspond le mieux à vos pondérations. {{explore}} trace le front de deux statistiques, pour une arme ou pour plusieurs sur le même graphique.",
     "explore_limits": "Les limites définies dans {{optimize}} s’appliquent aussi dans {{explore}}, où elles apparaissent comme des étiquettes que vous pouvez retirer. Cliquez sur un point pour voir son build, ou utilisez « {{openIn}} » pour continuer à partir de lui.",
     "recovery_title": "Quand aucun build ne convient",
-    "recovery_desc": "Si aucun build ne convient, {{optimize}} assouplit chaque limite séparément et liste tous les changements qui suffisent à eux seuls à donner un build, comme un budget ou un niveau de marchand plus élevé. Un clic applique le changement et relance la recherche. {{gunsmith}} ne touche jamais aux exigences de la tâche. Seul ce qui limite vos achats est essayé : marché aux puces, niveaux des marchands, trocs et niveau du joueur.",
+    "recovery_desc": "Si aucun build ne convient, {{optimize}} assouplit chaque limite séparément et liste tous les changements qui suffisent à eux seuls à donner un build, comme un budget ou un niveau de marchand plus élevé. Un clic applique le changement et relance la recherche. {{gunsmith}} ne touche jamais aux exigences de la tâche. Seul ce qui limite vos achats est essayé : marché aux puces, niveaux des marchands, trocs et niveau du joueur. Si une pièce exigée ne peut pas être achetée, les deux onglets peuvent aussi proposer de la marquer comme déjà possédée.",
     "gunsmith_desc": "Le build le moins cher qui respecte les exigences de la tâche, car elle ne donne rien de plus pour de meilleures statistiques. Vos réglages de marchands, de marché aux puces, de trocs et de niveau du joueur s’appliquent, mais pas votre budget ni vos filtres de pièces. Les exigences pour lesquelles l’optimiseur n’a pas de données, comme la taille dans l’inventaire, sont listées pour que vous les vérifiiez en jeu.",
     "glossary_engine_desc": "Les deux solveurs exacts. DP compare des builds partiels et prouve un écart de 0. MILP prend les demandes que DP ne peut pas traiter et prouve sa réponse à une petite tolérance près. Le mode Rapide utilise toujours MILP et donne un résultat approché.",
     "diagram": {
@@ -498,7 +503,7 @@
     "mods_title": "Choisir des pièces",
     "mods_search_placeholder": "Rechercher des pièces par nom",
     "mod_category": "Catégorie de pièce",
-    "mods_hint": "Clic pour exiger · − pour bannir",
+    "mods_hint": "Clic pour exiger · − pour bannir · sac si vous l’avez",
     "mods_selected": "{{included}} exigées, {{excluded}} bannies",
     "mod_ban": "Bannir cette pièce",
     "mod_unban": "Ne plus bannir",
@@ -510,7 +515,13 @@
     "mod_blocked": "Incompatible avec une pièce exigée",
     "mods_blocked_count": "{{count}} exclues",
     "mod_group_other": "Autres",
-    "change_weapon": "Changer"
+    "change_weapon": "Changer",
+    "mod_own": "Je l’ai",
+    "mod_disown": "Je ne l’ai pas",
+    "mod_unsold": "Pas achetable",
+    "mod_unsold_tooltip": "Avec vos réglages actuels, aucun marchand, troc ni marché aux puces ne la propose. Vous pouvez quand même l’utiliser si vous l’avez ou si un preset d’arme la contient.",
+    "owned_count": "Possédée ×{{count}}",
+    "owned_hint": "Cliquez sur les pièces que vous avez"
   },
   "reasons": {
     "approximateModelInfeasible": "Le mode Rapide n’a trouvé aucun build. Essayez le mode Précis.",
@@ -571,7 +582,8 @@
     "trader_levels": "Augmenter les marchands : {{traders}}",
     "barter_available": "Autoriser les trocs",
     "barter_exclude_dogtags": "Autoriser les trocs de plaques",
-    "player_level": "Augmenter le niveau du joueur à {{value}}"
+    "player_level": "Augmenter le niveau du joueur à {{value}}",
+    "owned_items": "J’ai déjà : {{parts}}"
   },
   "summary": {
     "flea_on": "Puces : oui",
@@ -580,6 +592,7 @@
     "traders_off": "Marchands désactivés : {{count}}",
     "locked": "Exigées : {{count}}",
     "banned": "Bannies : {{count}}",
-    "seconds": "{{count}} s"
+    "seconds": "{{count}} s",
+    "owned": "Possédées : {{count}}"
   }
 }

@@ -83,6 +83,30 @@ test('Prevent Overswing, locked and banned parts are offered as switches, each o
   assert.deepEqual(await diagnose(paramsOf(two, { excludeCategories: ['cat-a', 'cat-b'] })), [{ kind: 'exclude_categories' }]);
 });
 
+test('a required part nobody sells: having it is offered, and only for the parts the build takes from the player', async () => {
+  const lookup = lookupOf(
+    gunWith(WEAPON, { slots: [slot('optic', ['vudu', 'dot']), slot('grip', ['found', 'sold'])] }),
+    ['vudu', modWith('vudu', { offers: [trader('prapor', 4, 900)] })], ['dot', modWith('dot', {})],
+    ['found', modWith('found', { offers: [] })], ['sold', modWith('sold', {})]);
+  const params = paramsOf(lookup, { includeItems: ['vudu', 'found'], traderLevels: LEVELS });
+  assert.deepEqual(await diagnose(params), [{ kind: 'owned_items', ids: ['vudu', 'found'] }, { kind: 'include_items' }]);
+  assert.equal(await hasBuild({ ...params, ownedItems: ['vudu', 'found'] }), true);
+  assert.equal(await hasBuild({ ...params, ownedItems: ['vudu'] }), false);
+
+  assert.deepEqual(await diagnose({ ...params, ownedItems: ['found'] }),
+    [{ kind: 'owned_items', ids: ['vudu'] }, { kind: 'include_items' }, { kind: 'trader_levels', levels: { prapor: 4 } }]);
+  assert.deepEqual((await diagnoseInfeasible(params, liveGuard(), { limits: 'acquisition' })).relaxations, [{ kind: 'owned_items', ids: ['vudu', 'found'] }]);
+  assert.deepEqual((await diagnoseInfeasible(params, liveGuard(), { limits: 'ownership' })).relaxations, [{ kind: 'owned_items', ids: ['vudu', 'found'] }]);
+});
+
+test('having a part is not offered where it does not help: a conflict stays a conflict, and a part that is sold is not asked for', async () => {
+  const two = oneOf({}, { a: { offers: [] }, b: {} });
+  assert.deepEqual(await diagnose(paramsOf(two, { includeItems: ['a', 'b'] })), [{ kind: 'include_items' }]);
+  assert.deepEqual((await diagnoseInfeasible(paramsOf(two, { includeItems: ['a', 'b'] }), liveGuard(), { limits: 'ownership' })).relaxations, []);
+  const sold = oneOf({}, { a: { offers: [trader('prapor', 1, 9000)] } });
+  assert.deepEqual((await diagnose(paramsOf(sold, { includeItems: ['a'], maxPrice: 6000 }))).map(r => r.kind), ['max_price']);
+});
+
 test('Flea Market, barters, dogtag barters and player level', async () => {
   const fleaOnly = oneOf({}, { part: { offers: [flea(500)], fleaMinLevel: 25 } });
   assert.deepEqual(await diagnose(paramsOf(fleaOnly, { fleaAvailable: false })), [{ kind: 'flea_available' }]);

@@ -1,10 +1,14 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Select, Space, Button, Divider, theme, Typography } from 'antd'
+import type { RefSelectProps } from 'antd'
 import { CloseIcon, GridIcon, MinusIcon, PlusIcon, SearchIcon } from '../icons'
 import type { ModInfo, ModCompatibility, ModCategoryOption } from '../../api/client'
 import { ModGallery } from './ModGallery'
-import { PartIcon } from './PartIcon'
+import { OwnedPartList, UnsoldRequiredParts } from './OwnedParts'
+import { PartOption } from './PartOption'
+import { copiesOf } from './partRules'
+import { tabThroughOptions } from './optionTabbing'
 import { computeBlockedModIds } from './modBlocking'
 import { ResetButton } from './ResetButton'
 import { RuleTag } from './RuleTag'
@@ -36,6 +40,10 @@ interface ModFilterProps {
    *  Owned by App so the build manifest's lock/ban buttons follow the same rule. */
   onToggleModInclude: (id: string) => void
   onToggleModExclude: (id: string) => void
+  ownedModIds: string[]
+  onOwnedModIdsChange: (v: string[]) => void
+  onToggleModOwned: (id: string) => void
+  unsoldIds: ReadonlySet<string>
   categorySearch: string
   onCategorySearchChange: (v: string) => void
   modSearch: string
@@ -104,6 +112,10 @@ export function ModFilter({
   onExcludedModIdsChange,
   onToggleModInclude,
   onToggleModExclude,
+  ownedModIds,
+  onOwnedModIdsChange,
+  onToggleModOwned,
+  unsoldIds,
   categorySearch,
   onCategorySearchChange,
   modSearch,
@@ -112,6 +124,9 @@ export function ModFilter({
   const { t } = useTranslation()
   const { token } = useToken()
   const [galleryOpen, setGalleryOpen] = useState(false)
+  const searchRef = useRef<RefSelectProps>(null)
+  const optionsRef = useRef<HTMLDivElement>(null)
+  const activeOptionRef = useRef<string | null>(null)
 
   // One blocked set for both ways of requiring a part, so the dropdown cannot
   // add something the gallery has greyed out.
@@ -123,11 +138,24 @@ export function ModFilter({
   const matchesModSearch = partMatcher(modSearch)
   const searchedMods = modSearch ? availableMods.filter(m => matchesModSearch(m) && !includedModIds.includes(m.id) && !excludedModIds.includes(m.id)).slice(0, 10) : []
 
+  const leaveSearch = () => {
+    onModSearchChange('')
+    searchRef.current?.focus()
+  }
+  const requireFromSearch = (id: string) => {
+    onIncludedModIdsChange([...includedModIds, id])
+    leaveSearch()
+  }
+  const banFromSearch = (id: string) => {
+    onExcludedModIdsChange([...excludedModIds, id])
+    leaveSearch()
+  }
+
   return (
 <>
 <CollapsibleSection
-  label={<PanelLabel title={t('sidebar.include_exclude')} summary={modFilterSummary(includedModIds.length + includedCategories.length, excludedModIds.length + excludedCategories.length, t)} />}
-  extra={<ResetButton onReset={() => { onIncludedCategoriesChange([]); onExcludedCategoriesChange([]); onIncludedModIdsChange([]); onExcludedModIdsChange([]); onCategorySearchChange(''); onModSearchChange('') }} />}
+  label={<PanelLabel title={t('sidebar.include_exclude')} summary={modFilterSummary(includedModIds.length + includedCategories.length, excludedModIds.length + excludedCategories.length, new Set(ownedModIds).size, t)} />}
+  extra={<ResetButton onReset={() => { onIncludedCategoriesChange([]); onExcludedCategoriesChange([]); onIncludedModIdsChange([]); onExcludedModIdsChange([]); onOwnedModIdsChange([]); onCategorySearchChange(''); onModSearchChange('') }} />}
 >
       <Space orientation="vertical" style={{ width: '100%' }}>
         <Text type="secondary" style={hintStyle}>
@@ -211,37 +239,32 @@ export function ModFilter({
         >
           {t('gallery.browse_mods')}
         </Button>
-        <Select
-          showSearch={{ searchIcon: <SearchIcon /> }}
-          style={{ width: '100%' }}
-          aria-label={t('sidebar.require_items')}
-          placeholder={t('sidebar.require_items')}
-          value={null}
-          searchValue={modSearch}
-          onSearch={onModSearchChange}
-          onSelect={(v) => { if (v) { onIncludedModIdsChange([...includedModIds, v]); onModSearchChange('') } }}
-          filterOption={false}
-          notFoundContent={null}
-          loading={loadingMods}
-          options={searchedMods.map(m => ({ value: m.id, label: m.name, icon: m.icon, disabled: blockedIds.has(m.id) }))}
-          optionRender={(option) => {
-            const mod = searchedMods.find(m => m.id === option.value)
-            const blocked = blockedIds.has(option.value as string)
-            return (
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }} title={blocked ? t('gallery.mod_blocked') : undefined}>
-                <Space>
-                  {mod?.icon && <PartIcon src={mod.icon} size={24} />}
-                  <span>{option.label}</span>
-                </Space>
-                <Space size={4}>
-                  {/* Blocked parts can still be banned, just not required. */}
-                  {!blocked && <Button size="small" type="text" icon={<PlusIcon />} aria-label={`${t('ui.lock_action_tooltip_add')}: ${mod?.name ?? ''}`} onClick={(e) => { e.stopPropagation(); onIncludedModIdsChange([...includedModIds, option.value as string]); onModSearchChange('') }} style={{ color: token.colorPrimary }} />}
-                  <Button size="small" type="text" icon={<MinusIcon />} aria-label={`${t('ui.ban_action_tooltip_add')}: ${mod?.name ?? ''}`} onClick={(e) => { e.stopPropagation(); onExcludedModIdsChange([...excludedModIds, option.value as string]); onModSearchChange('') }} style={{ color: token.colorError }} />
-                </Space>
-              </div>
-            )
-          }}
-        />
+        <div onKeyDownCapture={e => tabThroughOptions(e, searchRef.current, optionsRef.current, activeOptionRef.current)}>
+          <Select
+            ref={searchRef}
+            // Every row stays in the page, so that Tab can reach its buttons.
+            virtual={false}
+            popupRender={menu => <div ref={optionsRef}>{menu}</div>}
+            onActive={id => { activeOptionRef.current = id }}
+            showSearch={{ searchIcon: <SearchIcon /> }}
+            style={{ width: '100%' }}
+            aria-label={t('sidebar.require_items')}
+            placeholder={t('sidebar.require_items')}
+            value={null}
+            searchValue={modSearch}
+            onSearch={onModSearchChange}
+            onSelect={(v) => { if (v) { onIncludedModIdsChange([...includedModIds, v]); onModSearchChange('') } }}
+            filterOption={false}
+            notFoundContent={null}
+            loading={loadingMods}
+            options={searchedMods.map(m => ({ value: m.id, label: m.name, icon: m.icon, disabled: blockedIds.has(m.id) }))}
+            optionRender={(option) => {
+              const mod = searchedMods.find(m => m.id === option.value)
+              if (!mod) return option.label
+              return <PartOption mod={mod} cannotRequire={blockedIds.has(mod.id)} copies={copiesOf(ownedModIds, mod.id)} unsold={unsoldIds.has(mod.id)} onOwn={onToggleModOwned} onRequire={requireFromSearch} onBan={banFromSearch} />
+            }}
+          />
+        </div>
         <Space wrap>
           {includedModIds.map(id => {
             const modName = availableMods.find(m => m.id === id)?.name ?? id
@@ -252,19 +275,20 @@ export function ModFilter({
             return <ToggleTag key={id} banned label={modName} name={modName} canToggle={!blockedIds.has(id)} onToggle={() => onToggleModInclude(id)} onClose={() => onExcludedModIdsChange(excludedModIds.filter(i => i !== id))} />
           })}
         </Space>
+        <UnsoldRequiredParts parts={availableMods.filter(m => includedModIds.includes(m.id))} unsoldIds={unsoldIds} ownedModIds={ownedModIds} onToggleOwned={onToggleModOwned} />
+        <OwnedPartList parts={availableMods} ownedModIds={ownedModIds} onOwnedModIdsChange={onOwnedModIdsChange} hint={t('sidebar.owned_parts_hint')} lock={{ includedModIds, blockedIds, onToggleInclude: onToggleModInclude }} />
       </Space>
     </CollapsibleSection>
     <ModGallery
       open={galleryOpen}
       onClose={() => setGalleryOpen(false)}
       mods={availableMods}
-      blockedIds={blockedIds}
       loading={loadingMods}
-      includedIds={includedModIds}
-      excludedIds={excludedModIds}
-      onToggleInclude={onToggleModInclude}
-      onToggleExclude={onToggleModExclude}
-      onClearAll={() => { onIncludedModIdsChange([]); onExcludedModIdsChange([]) }}
+      picks={{ blockedIds, includedIds: includedModIds, excludedIds: excludedModIds, onToggleInclude: onToggleModInclude, onToggleExclude: onToggleModExclude }}
+      ownedIds={ownedModIds}
+      unsoldIds={unsoldIds}
+      onToggleOwned={onToggleModOwned}
+      onClearAll={() => { onIncludedModIdsChange([]); onExcludedModIdsChange([]); onOwnedModIdsChange([]) }}
     />
     </>
   )

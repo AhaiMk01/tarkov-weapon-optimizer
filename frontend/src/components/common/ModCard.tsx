@@ -1,10 +1,12 @@
 import { memo, type CSSProperties } from 'react'
-import { CheckIcon, CloseIcon, MinusIcon } from '../icons'
+import { BagIcon, CheckIcon, CloseIcon, MinusIcon } from '../icons'
 import { PartIcon } from './PartIcon'
 
-export type ModCardState = 'none' | 'included' | 'banned'
+export type ModCardState = 'none' | 'included' | 'banned' | 'owned'
 
-export const ModCard = memo(function ModCard({ id, name, shortName, shortNameStyle, icon, iconSize, meta, state, cannotRequireReason, banLabel, onPick, onBan }: {
+const MARKS = { included: <CheckIcon />, banned: <CloseIcon />, owned: <BagIcon /> }
+
+export const ModCard = memo(function ModCard({ id, name, shortName, shortNameStyle, icon, iconSize, meta, state, cannotRequireReason, banLabel, onPick, onBan, ownedNote, unsoldNote, unsoldReason, ownLabel, onOwn }: {
   id: string
   name: string
   shortName?: string
@@ -14,16 +16,21 @@ export const ModCard = memo(function ModCard({ id, name, shortName, shortNameSty
   meta: string
   state: ModCardState
   cannotRequireReason?: string
-  banLabel: string
+  banLabel?: string
   onPick: (id: string) => void
-  onBan: (id: string) => void
+  onBan?: (id: string) => void
+  ownedNote?: string
+  unsoldNote?: string
+  unsoldReason?: string
+  ownLabel?: string
+  onOwn?: (id: string) => void
 }) {
   return (
-    <div className="mod-card" data-state={state} data-blocked={cannotRequireReason ? true : undefined} title={cannotRequireReason ? `${name}\n${cannotRequireReason}` : name}>
+    <div className="mod-card" data-state={state} data-blocked={cannotRequireReason ? true : undefined} data-owned={ownedNote ? true : undefined} data-unsold={unsoldNote ? true : undefined} title={[name, cannotRequireReason, unsoldReason].filter(Boolean).join('\n')}>
       <button
         type="button"
         className="mod-card-pick"
-        aria-pressed={state === 'included'}
+        aria-pressed={state === 'included' || state === 'owned'}
         aria-disabled={cannotRequireReason ? true : undefined}
         onClick={cannotRequireReason ? undefined : () => onPick(id)}
       >
@@ -32,11 +39,24 @@ export const ModCard = memo(function ModCard({ id, name, shortName, shortNameSty
         </PartIcon>
         <span className="mod-card-name">{name}</span>
         {meta && <span className="mod-card-meta">{meta}</span>}
+        {(ownedNote || unsoldNote) && (
+          <span className="mod-card-supply">
+            {ownedNote && <span className="mod-card-owned">{ownedNote}</span>}
+            {unsoldNote && <span className="mod-card-unsold">{unsoldNote}</span>}
+          </span>
+        )}
       </button>
-      <button type="button" className="mod-card-ban" title={banLabel} aria-label={`${name} — ${banLabel}`} aria-pressed={state === 'banned'} onClick={() => onBan(id)}>
-        <MinusIcon />
-      </button>
-      {state !== 'none' && <span className="mod-card-mark">{state === 'included' ? <CheckIcon /> : <CloseIcon />}</span>}
+      {onBan && (
+        <button type="button" className="mod-card-ban" title={banLabel} aria-label={`${name} — ${banLabel}`} aria-pressed={state === 'banned'} onClick={() => onBan(id)}>
+          <MinusIcon />
+        </button>
+      )}
+      {onOwn && (
+        <button type="button" className="mod-card-own" title={ownLabel} aria-label={`${name} — ${ownLabel}`} aria-pressed={ownedNote !== undefined} onClick={() => onOwn(id)}>
+          <BagIcon />
+        </button>
+      )}
+      {state !== 'none' && <span className="mod-card-mark">{MARKS[state]}</span>}
     </div>
   )
 })

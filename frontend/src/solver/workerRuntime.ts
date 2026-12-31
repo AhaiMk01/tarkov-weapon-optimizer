@@ -435,6 +435,8 @@ export function createWorkerRuntime(deps: WorkerDeps): WorkerRuntime {
               zoom_max: st.zoom_max,
               accuracy_modifier: st.accuracy_modifier ?? 0,
               base_moa: (st.center_of_impact ?? 0) * MOA_K,
+              offers: st.offers,
+              min_level_flea: st.min_level_flea,
             };
           })
           .filter(Boolean)

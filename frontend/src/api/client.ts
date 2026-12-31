@@ -1,5 +1,5 @@
 import type {
-  Certification, DiagnosisLimits, FloorTransfer, FrontierFallback, GunsmithTaskRecord, IdealPoint, InfeasibleDiagnosis, MOAFloorRequest, ModelQualification, MoaQualification, OptimizeRequest, Placement, PrecisionRequest, PrecisionResolved,
+  Certification, DiagnosisLimits, FloorTransfer, FrontierFallback, GunsmithTaskRecord, IdealPoint, InfeasibleDiagnosis, MOAFloorRequest, ModelQualification, MoaQualification, OfferInfo, OptimizeRequest, Placement, PrecisionRequest, PrecisionResolved,
   PresetComponent, SolverEngine, SolveStatus, WitnessScope,
 } from '../solver/types';
 import {
@@ -218,6 +218,9 @@ export interface ModInfo {
   accuracy_modifier?: number;
   /** Barrel-only: centerOfImpact × MOA_K (MOA units). Replaces weapon base_moa when installed. */
   base_moa?: number;
+  /** Every trader, barter and flea offer, whether or not the player's settings reach it. */
+  offers: OfferInfo[];
+  min_level_flea: number;
 }
 
 export interface ModCategoryOption {

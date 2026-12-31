@@ -10,7 +10,7 @@ import { gunsmithRequestOf, optimizeRequestOf } from '../../src/api/requestDomai
 import type { RequestDomainState } from '../../src/api/requestDomain';
 import { hasNoBuildUnderLimits } from '../../src/components/common/resultView';
 import { relaxationActionOf } from '../../src/components/optimize/relaxation';
-import type { ControlPatch } from '../../src/components/optimize/relaxation';
+import type { ControlPatch, RelaxationContext } from '../../src/components/optimize/relaxation';
 import { epochNow } from '../../src/solver/requestGuard';
 import { DEFAULT_TRADER_LEVELS } from '../../src/solver/types';
 import type { ItemLookup } from '../../src/solver/types';
@@ -26,7 +26,9 @@ const t = (key: string, params: Record<string, string | number>): string => {
   return EN[section][name].replace(/\{\{(\w+)\}\}/g, (_, param: string) => String(params[param]));
 };
 
+const contextOf = (state: Pick<RequestDomainState, 'traderLevels' | 'ownedModIds'>): RelaxationContext => ({ ...state, ownedModIds: state.ownedModIds ?? [], partName: id => `name of ${id}` });
 const LEVELS = { ...DEFAULT_TRADER_LEVELS, prapor: 2, mechanic: 2 };
+const CONTEXT = contextOf({ traderLevels: LEVELS, ownedModIds: ['grip', 'grip'] });
 
 test('each fix says the exact new setting and moves only its own controls', () => {
   const cases: [Relaxation, string, ControlPatch][] = [
@@ -46,13 +48,14 @@ test('each fix says the exact new setting and moves only its own controls', () =
     [{ kind: 'barter_exclude_dogtags' }, 'Allow dogtag barters', { barterExcludeDogtags: false }],
     [{ kind: 'player_level', value: 25 }, 'Raise player level to 25', { playerLevel: 25 }],
     [{ kind: 'trader_levels', levels: { mechanic: 3, prapor: 4 } }, 'Raise traders: Mechanic LL 3, Prapor LL 4', { traderLevels: { ...LEVELS, mechanic: 3, prapor: 4 } }],
+    [{ kind: 'owned_items', ids: ['vudu', 'mount'] }, 'I already have: name of vudu, name of mount', { ownedModIds: ['grip', 'grip', 'vudu', 'mount'] }],
   ];
-  for (const [relaxation, label, patch] of cases) assert.deepEqual(relaxationActionOf(relaxation, LEVELS, t), { label, patch });
+  for (const [relaxation, label, patch] of cases) assert.deepEqual(relaxationActionOf(relaxation, CONTEXT, t), { label, patch });
 });
 
 test('a limit the Optimize tab has no control for gets no button', () => {
-  assert.equal(relaxationActionOf({ kind: 'max_weight', value: 3 }, LEVELS, t), null);
-  assert.equal(relaxationActionOf({ kind: 'min_sighting_range', value: 800 }, LEVELS, t), null);
+  assert.equal(relaxationActionOf({ kind: 'max_weight', value: 3 }, CONTEXT, t), null);
+  assert.equal(relaxationActionOf({ kind: 'min_sighting_range', value: 800 }, CONTEXT, t), null);
 });
 
 /** The runtime's final answer to one request built from the controls. */
@@ -72,7 +75,7 @@ async function send<T>(type: 'optimize' | 'diagnose', lookup: ItemLookup, reques
 
 const CLOSED: RequestDomainState = {
   weaponId: WEAPON, useBudget: false, maxPrice: 200_000, minErgo: 0, useMinMag: false, minMagCapacity: 0, useTrueErgo: false, preventOverswing: false,
-  equipErgoPenalty: 0, includedModIds: [], excludedModIds: [], includedCategories: [], excludedCategories: [],
+  equipErgoPenalty: 0, includedModIds: [], excludedModIds: [], includedCategories: [], excludedCategories: [], ownedModIds: [],
   traderLevels: { ...DEFAULT_TRADER_LEVELS, prapor: 1 }, playerLevel: 20, fleaAvailable: false, barterAvailable: false, barterExcludeDogtags: true,
 };
 
@@ -88,7 +91,7 @@ test('a Gunsmith task blocked by buying limits offers those only, and each one p
   const { relaxations, complete } = await send<InfeasibleDiagnosis>('diagnose', lookup, requestOf(CLOSED), 'acquisition');
   assert.deepEqual([relaxations.map(r => r.kind), complete], [['flea_available', 'trader_levels', 'barter_available'], true]);
   for (const relaxation of relaxations) {
-    const { label, patch } = relaxationActionOf(relaxation, CLOSED.traderLevels, t)!;
+    const { label, patch } = relaxationActionOf(relaxation, contextOf(CLOSED), t)!;
     assert.equal((await send<OptimizeResponse>('optimize', lookup, requestOf({ ...CLOSED, ...patch }))).status, 'optimal', label);
   }
 });
@@ -105,6 +108,7 @@ test('every button offered for a request with no build gives a build when its va
     { state: { ...CLOSED, useBudget: true, maxPrice: 3_000 }, maxMoa: null, kinds: ['max_price'] },
     { state: { ...CLOSED, minErgo: 80 }, maxMoa: null, kinds: ['min_ergonomics'] },
     { state: { ...CLOSED, useMinMag: true, minMagCapacity: 60 }, maxMoa: null, kinds: ['min_mag_capacity'] },
+    { state: { ...CLOSED, includedModIds: ['good'] }, maxMoa: null, kinds: ['owned_items', 'include_items', 'flea_available', 'trader_levels', 'barter_available'] },
     { state: { ...CLOSED, excludedModIds: ['wide', 'good'] }, maxMoa: null, kinds: ['exclude_items'] },
   ];
   for (const { state, maxMoa, kinds } of cases) {
@@ -112,9 +116,25 @@ test('every button offered for a request with no build gives a build when its va
     const { relaxations, complete } = await ask<InfeasibleDiagnosis>('diagnose', lookup, state, maxMoa);
     assert.deepEqual([relaxations.map(r => r.kind), complete], [kinds, true]);
     for (const relaxation of relaxations) {
-      const { label, patch: { maxMoa: raised = maxMoa, ...domain } } = relaxationActionOf(relaxation, state.traderLevels, t)!;
+      const { label, patch: { maxMoa: raised = maxMoa, ...domain } } = relaxationActionOf(relaxation, contextOf(state), t)!;
       const answer = await ask<OptimizeResponse>('optimize', lookup, { ...state, ...domain }, raised);
       assert.equal(answer.status, 'optimal', label);
     }
   }
+});
+
+test('a part found in raid: locked it has no build, marked as owned it is on the gun for free, outside the budget', async () => {
+  const lookup = lookupOf(
+    gunWith(WEAPON, { slots: [slot('optic', ['vudu', 'dot'], true)] }),
+    ['vudu', modWith('vudu', { offers: [barter('skier', 4, 64_000)] })],
+    ['dot', modWith('dot', { ergo: 50 })],
+  );
+  const wanted = { ...CLOSED, includedModIds: ['vudu'], useBudget: true, maxPrice: 5_000 };
+  assert.equal(hasNoBuildUnderLimits(await ask<OptimizeResponse>('optimize', lookup, wanted, null)), true);
+  const build = await ask<OptimizeResponse>('optimize', lookup, { ...wanted, ownedModIds: ['vudu'] }, null);
+  assert.deepEqual(build.selected_items.map(item => [item.id, item.price, item.acquisition?.source]), [['vudu', 0, 'owned']]);
+  assert.equal(build.final_stats?.total_price, build.selected_preset?.price);
+
+  const notForced = await ask<OptimizeResponse>('optimize', lookup, { ...CLOSED, ownedModIds: ['vudu'] }, null);
+  assert.deepEqual(notForced.selected_item_ids, ['dot'], 'owning a part does not put it on the gun');
 });

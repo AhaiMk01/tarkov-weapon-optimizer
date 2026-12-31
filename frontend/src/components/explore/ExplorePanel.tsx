@@ -75,6 +75,10 @@ interface ExplorePanelProps {
   onExcludedModIdsChange: (v: string[]) => void
   onToggleModInclude: (id: string) => void
   onToggleModExclude: (id: string) => void
+  ownedModIds: string[]
+  onOwnedModIdsChange: (v: string[]) => void
+  onToggleModOwned: (id: string) => void
+  unsoldIds: ReadonlySet<string>
   categorySearch: string
   onCategorySearchChange: (v: string) => void
   modSearch: string
@@ -208,6 +212,10 @@ export function ExplorePanel(props: ExplorePanelProps) {
         onExcludedModIdsChange={props.onExcludedModIdsChange}
         onToggleModInclude={props.onToggleModInclude}
         onToggleModExclude={props.onToggleModExclude}
+        ownedModIds={props.ownedModIds}
+        onOwnedModIdsChange={props.onOwnedModIdsChange}
+        onToggleModOwned={props.onToggleModOwned}
+        unsoldIds={props.unsoldIds}
         categorySearch={props.categorySearch}
         onCategorySearchChange={props.onCategorySearchChange}
         modSearch={props.modSearch}

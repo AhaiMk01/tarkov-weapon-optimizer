@@ -31,7 +31,7 @@ export function modSections<M extends { id: string }>({ tree, keyOf }: ModCatego
 export const sectionKeys = <M>(sections: readonly ModSection<M>[]): string[] =>
   sections.flatMap(({ key, children }) => [key, ...sectionKeys(children)])
 
-export const countIn = <M extends { id: string }>({ ownMods, children }: ModSection<M>, ids: ReadonlySet<string>): number =>
+export const countIn = <M extends { id: string }>({ ownMods, children }: ModSection<M>, ids: Pick<ReadonlySet<string>, 'has'>): number =>
   children.reduce((sum, child) => sum + countIn(child, ids), ownMods.filter(mod => ids.has(mod.id)).length)
 
 export interface CollapseState {

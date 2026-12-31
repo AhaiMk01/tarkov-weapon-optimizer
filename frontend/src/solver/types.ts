@@ -448,17 +448,22 @@ export interface OptimizeRequest {
 /**
  * One change to a request that had no build which gives it one, the other settings kept (`diagnoseInfeasible.ts`). `kind` is the request field.
  * `value` is the setting closest to the player's own that has a build; 0 for a minimum means "no minimum". `levels` holds only the traders to raise.
+ * `ids` holds the required parts that nobody sells the player: with one copy of each marked as owned there is a build.
  */
 export type Relaxation =
   | { kind: 'max_moa' | 'max_price' | 'max_weight' | 'min_ergonomics' | 'min_mag_capacity' | 'min_sighting_range' | 'player_level'; value: number }
   | { kind: 'trader_levels'; levels: Record<string, number> }
+  | { kind: 'owned_items'; ids: string[] }
   | {
     kind: 'prevent_overswing' | 'include_items' | 'include_categories' | 'exclude_items' | 'exclude_categories'
       | 'flea_available' | 'barter_available' | 'barter_exclude_dogtags';
   };
 
-/** Which limits a diagnosis may loosen: every one the request sets, or only how parts may be bought (market, barters, player and trader levels). */
-export type DiagnosisLimits = 'all' | 'acquisition';
+/**
+ * Which changes a diagnosis may try: every limit the request sets, only how parts may be had (market, barters, player and trader levels, owned parts),
+ * or only marking required parts as owned.
+ */
+export type DiagnosisLimits = 'all' | 'acquisition' | 'ownership';
 
 export interface InfeasibleDiagnosis {
   relaxations: Relaxation[];

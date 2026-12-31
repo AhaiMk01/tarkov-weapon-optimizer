@@ -138,6 +138,8 @@ export function reduceFloor(state: FloorState, event: FloorEvent): FloorState {
 
 export type SingleKind = 'optimize' | 'gunsmith';
 
+export type DiagnosedKind = SingleKind | 'explore';
+
 export interface DiagnosisState extends InfeasibleDiagnosis {
   running: boolean;
 }
@@ -147,10 +149,10 @@ export interface RunsState {
   /** The last Optimize answer with a build, for the weapon now selected: shown while a newer answer has none. */
   lastBuild: OptimizeResponse | null;
   /** What would give the current answer a build. `null` unless that answer has none and the settings are still the ones it was asked with. */
-  diagnosis: Record<SingleKind, DiagnosisState | null>;
+  diagnosis: Record<DiagnosedKind, DiagnosisState | null>;
   gunsmith: SingleRun;
   explore: ExploreState;
   floor: FloorState;
 }
 
-export const idleRuns: RunsState = { optimize: idleRun(), lastBuild: null, diagnosis: { optimize: null, gunsmith: null }, gunsmith: idleRun(), explore: idleExplore, floor: idleFloor };
+export const idleRuns: RunsState = { optimize: idleRun(), lastBuild: null, diagnosis: { optimize: null, gunsmith: null, explore: null }, gunsmith: idleRun(), explore: idleExplore, floor: idleFloor };

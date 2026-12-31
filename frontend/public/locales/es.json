@@ -23,7 +23,11 @@
     "fast": "Rápido",
     "auto": "Auto",
     "precise": "Preciso",
-    "solver_precision_tooltip": "Auto: Preciso, pero Rápido para las armas más grandes con TrueErgo o Evitar sobregiro activados (Explorar sigue en Preciso).\nRápido: veloz pero aproximado.\nPreciso: demuestra el mejor build, o que no existe ninguno, si termina a tiempo."
+    "solver_precision_tooltip": "Auto: Preciso, pero Rápido para las armas más grandes con TrueErgo o Evitar sobregiro activados (Explorar sigue en Preciso).\nRápido: veloz pero aproximado.\nPreciso: demuestra el mejor build, o que no existe ninguno, si termina a tiempo.",
+    "required_unsold": "Con tus ajustes no puedes comprar: {{name}}",
+    "owned_parts": "Piezas que tienes",
+    "owned_parts_hint": "No cuestan nada, aunque no puedas comprarlas. Bloquea una para montarla en el arma.",
+    "owned_copies": "Cuántas tienes"
   },
   "advanced": {
     "title": "Avanzado",
@@ -49,7 +53,8 @@
     "required_categories": "Categorías Requeridas",
     "ready_description": "Selecciona una tarea de armero para generar una configuración",
     "cannot_buy": "Todavía no puedes comprar las piezas para esta tarea.",
-    "no_build": "Ningún build cumple esta tarea con tus ajustes actuales de mercado y comerciantes."
+    "no_build": "Ningún build cumple esta tarea con tus ajustes actuales de mercado y comerciantes.",
+    "owned_hint": "Estas piezas no cuestan nada, aunque no puedas comprarlas."
   },
   "explore": {
     "tradeoff_strategy": "Estrategia de Compensación",
@@ -439,7 +444,7 @@
     "explore_frontier": "Un build está en la <pareto>frontera de Pareto</pareto> cuando ningún otro es mejor en una estadística y al menos igual de bueno en las demás. {{optimize}} encuentra el build que mejor se ajusta a tus pesos. {{explore}} dibuja la frontera de dos estadísticas, para un arma o para varias en el mismo gráfico.",
     "explore_limits": "Los límites que pones en {{optimize}} también se aplican en {{explore}}, donde aparecen como etiquetas que puedes quitar. Haz clic en un punto para ver su build, o usa «{{openIn}}» para seguir desde ahí.",
     "recovery_title": "Cuando ningún build encaja",
-    "recovery_desc": "Si ningún build encaja, {{optimize}} relaja cada límite por separado y enumera todos los cambios que por sí solos te dan un build, como subir el presupuesto o el nivel de un comerciante. Un clic aplica el cambio y busca de nuevo. {{gunsmith}} nunca toca los requisitos de la tarea. Solo prueba lo que limita tus compras: Mercadillo, niveles de comerciantes, intercambios y nivel de jugador.",
+    "recovery_desc": "Si ningún build encaja, {{optimize}} relaja cada límite por separado y enumera todos los cambios que por sí solos te dan un build, como subir el presupuesto o el nivel de un comerciante. Un clic aplica el cambio y busca de nuevo. {{gunsmith}} nunca toca los requisitos de la tarea. Solo prueba lo que limita tus compras: Mercadillo, niveles de comerciantes, intercambios y nivel de jugador. Si no puedes comprar una pieza obligatoria, ambas pestañas pueden ofrecerte marcarla como una que ya tienes.",
     "gunsmith_desc": "El build más barato que cumple los requisitos de la tarea, porque la tarea no da nada extra por mejores estadísticas. Respeta tus ajustes de comerciantes, Mercadillo, intercambios y nivel de jugador, pero no tu presupuesto ni tus filtros de piezas. Los requisitos sin datos en el optimizador, como el tamaño en el inventario, se muestran para que los compruebes en el juego.",
     "glossary_engine_desc": "Los dos solucionadores exactos. DP compara builds parciales y demuestra una brecha de 0. MILP se ocupa de las peticiones que DP no puede y demuestra su respuesta dentro de una pequeña tolerancia. El modo Rápido siempre usa MILP y da un resultado aproximado.",
     "diagram": {
@@ -498,7 +503,7 @@
     "mods_title": "Elegir piezas",
     "mods_search_placeholder": "Buscar piezas por nombre",
     "mod_category": "Categoría de pieza",
-    "mods_hint": "Clic para exigir · − para prohibir",
+    "mods_hint": "Clic para exigir · − para prohibir · bolsa si la tienes",
     "mods_selected": "{{included}} exigidas, {{excluded}} prohibidas",
     "mod_ban": "Prohibir esta pieza",
     "mod_unban": "Dejar de prohibir",
@@ -510,7 +515,13 @@
     "mod_blocked": "Incompatible con una pieza exigida",
     "mods_blocked_count": "{{count}} descartadas",
     "mod_group_other": "Otros",
-    "change_weapon": "Cambiar"
+    "change_weapon": "Cambiar",
+    "mod_own": "La tengo",
+    "mod_disown": "No la tengo",
+    "mod_unsold": "No la puedes comprar",
+    "mod_unsold_tooltip": "Con tus ajustes actuales no hay oferta de comerciantes, intercambios ni mercadillo. Aun así puedes usarla si la tienes o si viene con un preset del arma.",
+    "owned_count": "En tu alijo ×{{count}}",
+    "owned_hint": "Haz clic en las piezas que tienes"
   },
   "reasons": {
     "approximateModelInfeasible": "El modo Rápido no encontró ningún build. Prueba el modo Preciso.",
@@ -571,7 +582,8 @@
     "trader_levels": "Subir comerciantes: {{traders}}",
     "barter_available": "Permitir intercambios",
     "barter_exclude_dogtags": "Permitir trueques con chapas",
-    "player_level": "Subir el nivel de jugador a {{value}}"
+    "player_level": "Subir el nivel de jugador a {{value}}",
+    "owned_items": "Ya tengo: {{parts}}"
   },
   "summary": {
     "flea_on": "Mercadillo: sí",
@@ -580,6 +592,7 @@
     "traders_off": "Comerciantes desactivados: {{count}}",
     "locked": "Exigidas: {{count}}",
     "banned": "Prohibidas: {{count}}",
-    "seconds": "{{count}} s"
+    "seconds": "{{count}} s",
+    "owned": "En tu alijo: {{count}}"
   }
 }

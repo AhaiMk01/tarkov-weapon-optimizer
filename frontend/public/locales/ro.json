@@ -23,7 +23,11 @@
     "fast": "Rapid",
     "auto": "Auto",
     "precise": "Precis",
-    "solver_precision_tooltip": "Auto: Precis, dar Rapid pentru cele mai mari arme cu TrueErgo sau Prevenire balans țintire activate (Analiză rămâne pe Precis).\nRapid: iute, dar aproximativ.\nPrecis: dovedește cel mai bun build, sau că nu există niciunul, dacă termină la timp."
+    "solver_precision_tooltip": "Auto: Precis, dar Rapid pentru cele mai mari arme cu TrueErgo sau Prevenire balans țintire activate (Analiză rămâne pe Precis).\nRapid: iute, dar aproximativ.\nPrecis: dovedește cel mai bun build, sau că nu există niciunul, dacă termină la timp.",
+    "required_unsold": "Nu se poate cumpăra cu setările tale: {{name}}",
+    "owned_parts": "Piese pe care le ai",
+    "owned_parts_hint": "Gratuite, chiar dacă nu le poți cumpăra. Blochează una ca să fie montată pe armă.",
+    "owned_copies": "Câte ai"
   },
   "advanced": {
     "title": "Avansat",
@@ -49,7 +53,8 @@
     "required_categories": "Categorii Necesare",
     "ready_description": "Selectează o sarcină de armurier pentru a genera o configurație",
     "cannot_buy": "Încă nu poți cumpăra piesele pentru această sarcină.",
-    "no_build": "Niciun build nu îndeplinește această sarcină cu setările tale actuale de piață și comercianți."
+    "no_build": "Niciun build nu îndeplinește această sarcină cu setările tale actuale de piață și comercianți.",
+    "owned_hint": "Aceste piese sunt gratuite, chiar dacă nu le poți cumpăra."
   },
   "explore": {
     "tradeoff_strategy": "Strategie de Compromis",
@@ -439,7 +444,7 @@
     "explore_frontier": "Un build este pe <pareto>frontiera Pareto</pareto> când niciun alt build nu este mai bun la o statistică și cel puțin la fel de bun la celelalte. {{optimize}} găsește buildul care se potrivește cel mai bine ponderilor tale. {{explore}} desenează frontiera a două statistici, pentru o armă sau pentru mai multe pe același grafic.",
     "explore_limits": "Limitele setate în {{optimize}} se aplică și în {{explore}}, unde apar ca etichete pe care le poți elimina. Apasă pe un punct ca să-i vezi buildul sau folosește „{{openIn}}” ca să continui de acolo.",
     "recovery_title": "Când nu se potrivește niciun build",
-    "recovery_desc": "Dacă nu se potrivește niciun build, {{optimize}} relaxează fiecare limită separat și enumeră toate schimbările care, singure, îți dau un build, de exemplu un buget sau un nivel de comerciant mai mare. Un clic aplică schimbarea și caută din nou. {{gunsmith}} nu modifică niciodată cerințele sarcinii. Încearcă doar ce îți limitează cumpărăturile: Flea Market, nivelurile comercianților, schimburile și nivelul jucătorului.",
+    "recovery_desc": "Dacă nu se potrivește niciun build, {{optimize}} relaxează fiecare limită separat și enumeră toate schimbările care, singure, îți dau un build, de exemplu un buget sau un nivel de comerciant mai mare. Un clic aplică schimbarea și caută din nou. {{gunsmith}} nu modifică niciodată cerințele sarcinii. Încearcă doar ce îți limitează cumpărăturile: Flea Market, nivelurile comercianților, schimburile și nivelul jucătorului. Dacă o piesă cerută nu poate fi cumpărată, ambele file îți pot propune și să o marchezi ca deținută.",
     "gunsmith_desc": "Cel mai ieftin build care îndeplinește cerințele sarcinii, fiindcă sarcina nu oferă nimic în plus pentru statistici mai bune. Respectă setările tale pentru comercianți, Flea Market, schimburi și nivelul jucătorului, dar nu bugetul și nici filtrele de piese. Cerințele pentru care optimizatorul nu are date, cum ar fi dimensiunea în inventar, sunt listate ca să le verifici în joc.",
     "glossary_engine_desc": "Cele două solvere exacte. DP compară builduri parțiale și dovedește o diferență de 0. MILP preia cererile pe care DP nu le poate rezolva și își dovedește răspunsul într-o toleranță mică. Modul Rapid rulează mereu pe MILP și dă un rezultat aproximativ.",
     "diagram": {
@@ -498,7 +503,7 @@
     "mods_title": "Alege piese",
     "mods_search_placeholder": "Caută piese după nume",
     "mod_category": "Categorie piesă",
-    "mods_hint": "Clic pentru a cere · − pentru a interzice",
+    "mods_hint": "Clic pentru a cere · − pentru a interzice · geantă dacă o ai",
     "mods_selected": "{{included}} cerute, {{excluded}} interzise",
     "mod_ban": "Interzice această piesă",
     "mod_unban": "Nu mai interzice",
@@ -510,7 +515,13 @@
     "mod_blocked": "Incompatibilă cu o piesă cerută",
     "mods_blocked_count": "{{count}} excluse",
     "mod_group_other": "Altele",
-    "change_weapon": "Schimbă"
+    "change_weapon": "Schimbă",
+    "mod_own": "O am",
+    "mod_disown": "Nu o am",
+    "mod_unsold": "Nu se poate cumpăra",
+    "mod_unsold_tooltip": "Cu setările tale actuale nu există ofertă la comercianți, prin schimb sau pe Flea Market. O poți folosi totuși dacă o ai sau dacă vine cu un preset de armă.",
+    "owned_count": "Deținută ×{{count}}",
+    "owned_hint": "Fă clic pe piesele pe care le ai"
   },
   "reasons": {
     "approximateModelInfeasible": "Modul Rapid nu a găsit niciun build. Încearcă Precis.",
@@ -571,7 +582,8 @@
     "trader_levels": "Crește nivelul comercianților: {{traders}}",
     "barter_available": "Permite schimburile",
     "barter_exclude_dogtags": "Permite schimburile cu plăcuțe",
-    "player_level": "Crește nivelul jucătorului la {{value}}"
+    "player_level": "Crește nivelul jucătorului la {{value}}",
+    "owned_items": "Am deja: {{parts}}"
   },
   "summary": {
     "flea_on": "Flea pornit",
@@ -580,6 +592,7 @@
     "traders_off": "Comercianți opriți: {{count}}",
     "locked": "Cerute: {{count}}",
     "banned": "Interzise: {{count}}",
-    "seconds": "{{count}} s"
+    "seconds": "{{count}} s",
+    "owned": "Deținute: {{count}}"
   }
 }

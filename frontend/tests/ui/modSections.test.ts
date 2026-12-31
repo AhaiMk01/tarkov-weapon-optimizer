@@ -31,14 +31,14 @@ const outline = (sections: readonly ModSection<Mod>[]): unknown[] =>
   sections.map(({ name, count, ownMods, children }) => [name, count, ownMods.map(m => m.id), ...(children.length ? [outline(children)] : [])]);
 
 let server: ViteDevServer;
-let html: (collapsed: ReadonlySet<string>, picks?: { included?: string[]; excluded?: string[]; shown?: Mod[] }) => string;
+let html: (collapsed: ReadonlySet<string>, picks?: { included?: string[]; excluded?: string[]; owned?: string[]; shown?: Mod[] }) => string;
 before(async () => {
   const translation = JSON.parse(readFileSync(new URL('../../public/locales/en.json', import.meta.url), 'utf8')) as Record<string, unknown>;
   await i18n.use(initReactI18next).init({ lng: 'en', resources: { en: { translation } } });
   server = await createServer({ server: { middlewareMode: true, ws: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true } });
   const { ModSectionList } = await server.ssrLoadModule('/src/components/common/ModSectionList.tsx') as { ModSectionList: ComponentType<Record<string, unknown>> };
-  html = (collapsed, { included = [], excluded = [], shown = MODS } = {}) => renderToStaticMarkup(createElement(ModSectionList, {
-    sections: sectionsOf(MODS, shown), collapsed, includedIds: new Set(included), excludedIds: new Set(excluded), onToggle: () => {},
+  html = (collapsed, { included = [], excluded = [], owned = [], shown = MODS } = {}) => renderToStaticMarkup(createElement(ModSectionList, {
+    sections: sectionsOf(MODS, shown), collapsed, includedIds: new Set(included), excludedIds: new Set(excluded), ownedIds: new Set(owned), onToggle: () => {},
     renderCard: ({ id }: Mod) => createElement('i', { key: id }, id),
   }));
 });
@@ -103,13 +103,15 @@ test('after "collapse all", opening a category shows its children still collapse
   assert.deepEqual(onScreen(html(toggleCollapsed(functional, key('Functional', 'Sights')))), ['+ Functional', '- Foregrips', '+ Sights', 'rail', '- Collimators', '- Iron sights', '- Gear']);
 });
 
-test('headers count the required and banned parts below them, collapsed or open', () => {
+test('headers count the required, banned and owned parts below them, collapsed or open', () => {
   const picks = { included: ['dot', 'rail'], excluded: ['irons', 'stock'] };
   assert.deepEqual(picksOn(html(new Set(sectionKeys(sectionsOf(MODS))), picks)), { Functional: '2 required, 1 banned', Gear: '0 required, 1 banned' });
   assert.deepEqual(picksOn(html(new Set(), picks)), {
     Functional: '2 required, 1 banned', Sights: '2 required, 1 banned', Collimators: '1 required, 0 banned',
     'Iron sights': '0 required, 1 banned', Gear: '0 required, 1 banned', Stocks: '0 required, 1 banned',
   });
+  assert.deepEqual(picksOn(html(new Set(), { owned: ['stock'] })), { Gear: '1 owned', Stocks: '1 owned' });
+  assert.deepEqual(picksOn(html(new Set(), { included: ['stock'], owned: ['stock'] })), { Gear: '1 required, 0 banned, 1 owned', Stocks: '1 required, 0 banned, 1 owned' });
   assert.deepEqual(picksOn(html(new Set())), {});
 });
 

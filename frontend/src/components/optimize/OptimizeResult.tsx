@@ -8,9 +8,8 @@ import { FailureCard, ResultStatusCard } from '../common/ResultStatus'
 import type { RunAction } from '../common/RunButton'
 import type { OptimizeResponse } from '../../api/client'
 import type { DiagnosisState, SingleRun } from '../../runs/runState'
-import type { TraderLevels } from '../../solver/types'
 import { InfeasibleHelp } from './InfeasibleHelp'
-import type { ControlPatch } from './relaxation'
+import type { ControlPatch, RelaxationContext } from './relaxation'
 import { authorityOf } from '../common/resultView'
 import type { ManifestView } from '../common/manifestView'
 
@@ -21,7 +20,7 @@ interface OptimizeResultProps {
   /** The last build of this weapon, shown while the newest answer has none. */
   lastBuild: OptimizeResponse | null
   diagnosis: DiagnosisState | null
-  traderLevels: TraderLevels
+  relaxationContext: RelaxationContext
   onRelax: (patch: ControlPatch) => void
   viewMode: ManifestView
   onViewModeChange: (v: ManifestView) => void
@@ -35,7 +34,7 @@ interface OptimizeResultProps {
   showTed?: boolean
 }
 
-export function OptimizeResult({ run, stale, lastBuild, diagnosis, traderLevels, onRelax, viewMode, onViewModeChange, action, onCopy, weaponId, lockedIds, excludedIds, onToggleLock, onToggleExclude, showTed }: OptimizeResultProps) {
+export function OptimizeResult({ run, stale, lastBuild, diagnosis, relaxationContext, onRelax, viewMode, onViewModeChange, action, onCopy, weaponId, lockedIds, excludedIds, onToggleLock, onToggleExclude, showTed }: OptimizeResultProps) {
   const { t } = useTranslation()
   const { failure } = run
   const result = run.result?.response
@@ -58,7 +57,7 @@ export function OptimizeResult({ run, stale, lastBuild, diagnosis, traderLevels,
         stale={stale}
         action={action}
       />
-      {diagnosis && <InfeasibleHelp diagnosis={diagnosis} traderLevels={traderLevels} onRelax={onRelax} />}
+      {diagnosis && <InfeasibleHelp diagnosis={diagnosis} context={relaxationContext} onRelax={onRelax} />}
       {build && stats && (
         <section className="canvas-fill" aria-label={isPrevious ? t('results.previous_build') : undefined}>
           {isPrevious && (

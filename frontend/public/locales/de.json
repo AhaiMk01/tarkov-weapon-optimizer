@@ -23,7 +23,11 @@
     "fast": "Schnell",
     "auto": "Auto",
     "precise": "Präzise",
-    "solver_precision_tooltip": "Auto: Präzise, aber Schnell für die größten Waffen, wenn TrueErgo oder „Überschwingen verhindern“ an ist („Erkunden“ bleibt bei Präzise).\nSchnell: rasch, aber nur eine Näherung.\nPräzise: beweist den besten Build oder dass es keinen gibt, wenn die Suche rechtzeitig fertig wird."
+    "solver_precision_tooltip": "Auto: Präzise, aber Schnell für die größten Waffen, wenn TrueErgo oder „Überschwingen verhindern“ an ist („Erkunden“ bleibt bei Präzise).\nSchnell: rasch, aber nur eine Näherung.\nPräzise: beweist den besten Build oder dass es keinen gibt, wenn die Suche rechtzeitig fertig wird.",
+    "required_unsold": "Mit deinen Einstellungen nicht kaufbar: {{name}}",
+    "owned_parts": "Teile, die du hast",
+    "owned_parts_hint": "Kostenlos, auch wenn du sie nicht kaufen kannst. Sperre ein Teil, damit es an die Waffe kommt.",
+    "owned_copies": "Wie viele du hast"
   },
   "advanced": {
     "title": "Erweitert",
@@ -49,7 +53,8 @@
     "required_categories": "Benötigte Kategorien",
     "ready_description": "Wählen Sie eine Gunsmith-Aufgabe, um eine Build zu generieren",
     "cannot_buy": "Du kannst die Teile für diese Aufgabe noch nicht kaufen.",
-    "no_build": "Mit deinen aktuellen Markt- und Händlereinstellungen erfüllt kein Build diese Aufgabe."
+    "no_build": "Mit deinen aktuellen Markt- und Händlereinstellungen erfüllt kein Build diese Aufgabe.",
+    "owned_hint": "Diese Teile sind kostenlos, auch wenn du sie nicht kaufen kannst."
   },
   "explore": {
     "tradeoff_strategy": "Kompromiss-Strategie",
@@ -439,7 +444,7 @@
     "explore_frontier": "Ein Build liegt auf der <pareto>Pareto-Front</pareto>, wenn kein anderer bei einem Wert besser und bei den übrigen mindestens gleich gut ist. „{{optimize}}“ findet den Build, der am besten zu deinen Gewichtungen passt. „{{explore}}“ zeichnet die Front aus zwei Werten, für eine Waffe oder für mehrere im selben Diagramm.",
     "explore_limits": "Limits aus „{{optimize}}“ gelten auch in „{{explore}}“ und erscheinen dort als Tags, die du entfernen kannst. Klicke auf einen Punkt, um seinen Build zu sehen, oder nutze „{{openIn}}“, um damit weiterzuarbeiten.",
     "recovery_title": "Wenn kein Build passt",
-    "recovery_desc": "Passt kein Build, lockert „{{optimize}}“ jedes Limit einzeln und listet alle Einzeländerungen auf, mit denen du einen Build bekommst, zum Beispiel mehr Budget oder eine höhere Händlerstufe. Ein Klick übernimmt die Änderung und sucht neu. „{{gunsmith}}“ ändert nie die Anforderungen der Aufgabe. Dort wird nur probiert, was deinen Einkauf begrenzt: Flohmarkt, Händlerstufen, Tauschhandel und Spielerstufe.",
+    "recovery_desc": "Passt kein Build, lockert „{{optimize}}“ jedes Limit einzeln und listet alle Einzeländerungen auf, mit denen du einen Build bekommst, zum Beispiel mehr Budget oder eine höhere Händlerstufe. Ein Klick übernimmt die Änderung und sucht neu. „{{gunsmith}}“ ändert nie die Anforderungen der Aufgabe. Dort wird nur probiert, was deinen Einkauf begrenzt: Flohmarkt, Händlerstufen, Tauschhandel und Spielerstufe. Kannst du ein erforderliches Teil nicht kaufen, bieten beide Tabs auch an, es als vorhanden zu markieren.",
     "gunsmith_desc": "Der günstigste Build, der die Anforderungen der Aufgabe erfüllt, denn für bessere Werte gibt die Aufgabe nichts extra. Es gelten deine Einstellungen für Händler, Flohmarkt, Tauschhandel und Spielerstufe, aber nicht dein Budget und deine Teilefilter. Anforderungen, zu denen der Optimierer keine Daten hat, etwa die Größe im Inventar, werden aufgelistet, damit du sie im Spiel prüfst.",
     "glossary_engine_desc": "Die beiden exakten Solver. DP vergleicht Teil-Builds und beweist eine Lücke von 0. MILP übernimmt die Anfragen, die DP nicht kann, und beweist seine Antwort innerhalb einer kleinen Toleranz. Der Modus Schnell läuft immer auf MILP und liefert ein ungefähres Ergebnis.",
     "diagram": {
@@ -498,7 +503,7 @@
     "mods_title": "Teile auswählen",
     "mods_search_placeholder": "Teile nach Name suchen",
     "mod_category": "Teilekategorie",
-    "mods_hint": "Klicken zum Erzwingen · − zum Verbieten",
+    "mods_hint": "Klicken zum Erzwingen · − zum Verbieten · Tasche: habe ich",
     "mods_selected": "{{included}} erzwungen, {{excluded}} verboten",
     "mod_ban": "Dieses Teil verbieten",
     "mod_unban": "Nicht mehr verbieten",
@@ -510,7 +515,13 @@
     "mod_blocked": "Nicht kompatibel mit einem erzwungenen Teil",
     "mods_blocked_count": "{{count}} ausgeschlossen",
     "mod_group_other": "Sonstiges",
-    "change_weapon": "Ändern"
+    "change_weapon": "Ändern",
+    "mod_own": "Habe ich",
+    "mod_disown": "Habe ich nicht",
+    "mod_unsold": "Nicht kaufbar",
+    "mod_unsold_tooltip": "Mit deinen Einstellungen gibt es kein Angebot bei Händlern, im Tauschhandel oder auf dem Flohmarkt. Du kannst das Teil trotzdem nutzen, wenn du es hast oder ein Waffen-Preset es mitbringt.",
+    "owned_count": "Vorhanden ×{{count}}",
+    "owned_hint": "Klicke auf die Teile, die du hast"
   },
   "reasons": {
     "approximateModelInfeasible": "Der Modus Schnell hat keinen Build gefunden. Versuche den Modus Präzise.",
@@ -571,7 +582,8 @@
     "trader_levels": "Händlerstufen erhöhen: {{traders}}",
     "barter_available": "Tauschhandel erlauben",
     "barter_exclude_dogtags": "Hundemarken-Tausch erlauben",
-    "player_level": "Spielerstufe auf {{value}} erhöhen"
+    "player_level": "Spielerstufe auf {{value}} erhöhen",
+    "owned_items": "Habe ich schon: {{parts}}"
   },
   "summary": {
     "flea_on": "Flohmarkt an",
@@ -580,6 +592,7 @@
     "traders_off": "Händler aus: {{count}}",
     "locked": "{{count}} erzwungen",
     "banned": "{{count}} verboten",
-    "seconds": "{{count}} s"
+    "seconds": "{{count}} s",
+    "owned": "{{count}} vorhanden"
   }
 }

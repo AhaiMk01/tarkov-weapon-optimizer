@@ -23,7 +23,11 @@
     "fast": "Gyors",
     "auto": "Auto",
     "precise": "Pontos",
-    "solver_precision_tooltip": "Auto: Pontos, de a legnagyobb fegyvereknél Gyors, ha a TrueErgo vagy a Túllengés megakadályozása be van kapcsolva (az Elemzés Pontos marad).\nGyors: gyors, de közelítő.\nPontos: bizonyítja a legjobb buildet, vagy hogy nincs ilyen, ha időben végez."
+    "solver_precision_tooltip": "Auto: Pontos, de a legnagyobb fegyvereknél Gyors, ha a TrueErgo vagy a Túllengés megakadályozása be van kapcsolva (az Elemzés Pontos marad).\nGyors: gyors, de közelítő.\nPontos: bizonyítja a legjobb buildet, vagy hogy nincs ilyen, ha időben végez.",
+    "required_unsold": "A beállításaiddal nem vehető meg: {{name}}",
+    "owned_parts": "Meglévő alkatrészeid",
+    "owned_parts_hint": "Ingyenesek, akkor is, ha nem tudod megvenni őket. Ha fel akarod tenni a fegyverre, zárold.",
+    "owned_copies": "Hány darabod van"
   },
   "advanced": {
     "title": "Speciális",
@@ -49,7 +53,8 @@
     "required_categories": "Szükséges kategóriák",
     "ready_description": "Válasszon fegyverkovács feladatot egy build létrehozásához",
     "cannot_buy": "Ehhez a feladathoz még nem tudod megvenni az alkatrészeket.",
-    "no_build": "A jelenlegi piaci és kereskedői beállításaiddal egy build sem teljesíti ezt a feladatot."
+    "no_build": "A jelenlegi piaci és kereskedői beállításaiddal egy build sem teljesíti ezt a feladatot.",
+    "owned_hint": "Ezek az alkatrészek ingyenesek, akkor is, ha nem tudod megvenni őket."
   },
   "explore": {
     "tradeoff_strategy": "Kompromisszum stratégia",
@@ -439,7 +444,7 @@
     "explore_frontier": "Egy build akkor van a <pareto>Pareto-fronton</pareto>, ha nincs másik, amely egy értékben jobb, a többiben pedig legalább olyan jó. Az {{optimize}} lap megkeresi a súlyaidhoz legjobban illő buildet. Az {{explore}} lap két érték frontját rajzolja meg, egy fegyverhez vagy többhöz ugyanazon a diagramon.",
     "explore_limits": "Az {{optimize}} lapon beállított korlátok az {{explore}} lapon is érvényesek, ahol eltávolítható címkékként látszanak. Kattints egy pontra a build megtekintéséhez, vagy használd a „{{openIn}}” gombot a folytatáshoz.",
     "recovery_title": "Ha egyetlen build sem felel meg",
-    "recovery_desc": "Ha nincs megfelelő build, az {{optimize}} lap minden korlátot külön-külön lazít, és felsorolja az összes olyan változtatást, amely önmagában buildet ad, például magasabb költségvetést vagy kereskedőszintet. Egy kattintás alkalmazza a változtatást, és újra keres. A(z) {{gunsmith}} lap soha nem nyúl a feladat követelményeihez. Csak azt próbálja, ami a vásárlást korlátozza: bolhapiac, kereskedőszintek, cserék és játékosszint.",
+    "recovery_desc": "Ha nincs megfelelő build, az {{optimize}} lap minden korlátot külön-külön lazít, és felsorolja az összes olyan változtatást, amely önmagában buildet ad, például magasabb költségvetést vagy kereskedőszintet. Egy kattintás alkalmazza a változtatást, és újra keres. A(z) {{gunsmith}} lap soha nem nyúl a feladat követelményeihez. Csak azt próbálja, ami a vásárlást korlátozza: bolhapiac, kereskedőszintek, cserék és játékosszint. Ha egy kötelező alkatrész nem vehető meg, mindkét lap felajánlhatja, hogy jelöld meglévőként.",
     "gunsmith_desc": "A legolcsóbb build, amely teljesíti a feladat követelményeit, mert a jobb értékekért a feladat nem ad többet. Követi a kereskedő-, bolhapiac-, csere- és játékosszint-beállításaidat, de a költségvetésedet és az alkatrészszűrőidet nem. Azokat a követelményeket, amelyekhez az optimalizálónak nincs adata, például a raktárbeli méretet, felsorolja, hogy a játékban ellenőrizd.",
     "glossary_engine_desc": "A két pontos megoldó. A DP részleges buildeket hasonlít össze, és 0 rést bizonyít. A MILP veszi át a kéréseket, amelyeket a DP nem tud kezelni, és kis tűrésen belül bizonyítja a választ. A Gyors mód mindig MILP-pel fut, és közelítő eredményt ad.",
     "diagram": {
@@ -498,7 +503,7 @@
     "mods_title": "Alkatrészek kiválasztása",
     "mods_search_placeholder": "Alkatrész keresése név szerint",
     "mod_category": "Alkatrész-kategória",
-    "mods_hint": "Kattints: kötelező · −: tiltás",
+    "mods_hint": "Kattints: kötelező · −: tiltás · táska: van ilyenem",
     "mods_selected": "{{included}} kötelező, {{excluded}} tiltott",
     "mod_ban": "Alkatrész tiltása",
     "mod_unban": "Tiltás feloldása",
@@ -510,7 +515,13 @@
     "mod_blocked": "Nem kompatibilis egy kötelező alkatrésszel",
     "mods_blocked_count": "{{count}} kizárva",
     "mod_group_other": "Egyéb",
-    "change_weapon": "Csere"
+    "change_weapon": "Csere",
+    "mod_own": "Van ilyenem",
+    "mod_disown": "Nincs ilyenem",
+    "mod_unsold": "Most nem vehető",
+    "mod_unsold_tooltip": "A jelenlegi beállításokkal sem kereskedőnél, sem cserével, sem a bolhapiacon nem kapható. Ettől még használhatod, ha van ilyened, vagy ha egy fegyver-preset tartalmazza.",
+    "owned_count": "Saját ×{{count}}",
+    "owned_hint": "Kattints a meglévő alkatrészeidre"
   },
   "reasons": {
     "approximateModelInfeasible": "A Gyors mód nem talált buildet. Próbáld a Pontos módot.",
@@ -571,7 +582,8 @@
     "trader_levels": "Kereskedők szintjének emelése: {{traders}}",
     "barter_available": "Cserekereskedés engedélyezése",
     "barter_exclude_dogtags": "Dögcédulás cserék engedélyezése",
-    "player_level": "Játékos szint emelése erre: {{value}}"
+    "player_level": "Játékos szint emelése erre: {{value}}",
+    "owned_items": "Már van: {{parts}}"
   },
   "summary": {
     "flea_on": "Bolhapiac be",
@@ -580,6 +592,7 @@
     "traders_off": "Kikapcsolt kereskedők: {{count}}",
     "locked": "{{count}} kötelező",
     "banned": "{{count}} tiltott",
-    "seconds": "{{count}} mp"
+    "seconds": "{{count}} mp",
+    "owned": "{{count}} saját"
   }
 }

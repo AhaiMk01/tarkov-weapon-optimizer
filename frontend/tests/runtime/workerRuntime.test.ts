@@ -445,6 +445,21 @@ test('getWeaponMods gives the short name of a part, and none when the source has
   assert.deepEqual(mods.map(m => [m.id, m.short_name]), [['a', 'A-short'], ['b', undefined]]);
 });
 
+test('getWeaponMods lists a part nobody sells, and gives every offer of a part with the level its flea offers ask for', async () => {
+  const offers = [{ price: 900, source: 'peacekeeper', vendor_name: 'Peacekeeper', vendor_normalized: 'peacekeeper', trader_level: 4 }];
+  const h = harness();
+  const sold = mod('a');
+  Object.assign(sold.stats, { offers, min_level_flea: 25 });
+  const unsold = mod('b');
+  Object.assign(unsold.stats, { offers: [], purchasable: false });
+  h.setState({ ...makeState(1), itemLookup: lookupOf(gun(WEAPON, { slots: [slot('s', ['a', 'b'])] }), ['a', sold], ['b', unsold]) });
+  h.receive(simple('getWeaponMods', 1, { weaponId: WEAPON }));
+  await h.idle();
+  const { mods } = h.resultOf(1) as { mods: { id: string; offers: unknown; min_level_flea: number }[] };
+  assert.deepEqual(mods.map(m => [m.id, m.offers]), [['a', offers], ['b', []]]);
+  assert.equal(mods[0].min_level_flea, 25);
+});
+
 test('getInfo lists the fire modes of each weapon, fastest first, for every fireModes list tarkov.dev has', async () => {
   const live: [name: string, fireModes: unknown, expected: string[]][] = [
     ['M4A1', ['single', 'fullauto'], ['fullauto', 'single']],

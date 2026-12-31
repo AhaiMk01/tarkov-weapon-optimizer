@@ -23,7 +23,11 @@
     "fast": "Fast",
     "auto": "Auto",
     "precise": "Precise",
-    "solver_precision_tooltip": "Auto: Precise, but Fast for the largest weapons when TrueErgo or Prevent Overswing is on (Explore stays on Precise).\nFast: quick but approximate.\nPrecise: proves the best build, or that none exists, if it finishes in time."
+    "solver_precision_tooltip": "Auto: Precise, but Fast for the largest weapons when TrueErgo or Prevent Overswing is on (Explore stays on Precise).\nFast: quick but approximate.\nPrecise: proves the best build, or that none exists, if it finishes in time.",
+    "required_unsold": "You can't buy this with your settings: {{name}}",
+    "owned_parts": "Parts you have",
+    "owned_parts_hint": "Free to use, even if you can't buy them. Lock one to put it on the gun.",
+    "owned_copies": "How many you have"
   },
   "advanced": {
     "title": "Advanced",
@@ -49,7 +53,8 @@
     "required_categories": "Required Categories",
     "ready_description": "Select a gunsmith task to generate a build that meets constraints",
     "cannot_buy": "You can't buy the parts for this task yet.",
-    "no_build": "No build passes this task with your current market and trader settings."
+    "no_build": "No build passes this task with your current market and trader settings.",
+    "owned_hint": "These parts are free to use, even if you can't buy them."
   },
   "explore": {
     "tradeoff_strategy": "Trade-off Strategy",
@@ -439,7 +444,7 @@
     "explore_frontier": "A build is on the <pareto>Pareto frontier</pareto> when no other build is better on one stat and at least as good on the rest. {{optimize}} finds the build that fits your weights best. {{explore}} draws the frontier of two stats, for one weapon or for several on the same chart.",
     "explore_limits": "Limits you set in {{optimize}} also apply in {{explore}}, where they appear as tags you can remove. Click a point to see its build, or use \"{{openIn}}\" to continue from there.",
     "recovery_title": "When no build fits",
-    "recovery_desc": "If no build fits, {{optimize}} loosens each limit on its own and lists every single change that gives you a build, such as a higher budget or trader level. One click applies the change and searches again. {{gunsmith}} never touches the task's requirements. It only tries what limits your buying: Flea Market, trader levels, barters and player level.",
+    "recovery_desc": "If no build fits, {{optimize}} loosens each limit on its own and lists every single change that gives you a build, such as a higher budget or trader level. One click applies the change and searches again. {{gunsmith}} never touches the task's requirements. It only tries what limits your buying: Flea Market, trader levels, barters and player level. If you can't buy a part that must be on the gun, both tabs can also offer to mark it as one you already have.",
     "gunsmith_desc": "The cheapest build that meets the task's requirements, because the task gives nothing extra for better stats. It follows your trader, Flea Market, barter and player level settings, but not your budget or part filters. Requirements the optimizer has no data for, such as inventory size, are listed for you to check in the game.",
     "glossary_engine_desc": "The two exact solvers. DP compares partial builds and proves a gap of 0. MILP takes the requests DP can't, and proves its answer within a small tolerance. Fast mode always runs on MILP and gives an approximate answer.",
     "diagram": {
@@ -498,7 +503,7 @@
     "mods_title": "Choose parts",
     "mods_search_placeholder": "Search parts by name",
     "mod_category": "Part category",
-    "mods_hint": "Click to require · − to ban",
+    "mods_hint": "Click to require · − to ban · bag if you have it",
     "mods_selected": "{{included}} required, {{excluded}} banned",
     "mod_ban": "Ban this part",
     "mod_unban": "Stop banning",
@@ -510,7 +515,13 @@
     "mod_blocked": "Incompatible with a part you require",
     "mods_blocked_count": "{{count}} ruled out",
     "mod_group_other": "Other",
-    "change_weapon": "Change"
+    "change_weapon": "Change",
+    "mod_own": "I have this",
+    "mod_disown": "I don't have this",
+    "mod_unsold": "Can't buy now",
+    "mod_unsold_tooltip": "No trader, barter or flea offer is open to you with your current settings. You can still use it if you have one, or if a gun preset comes with it.",
+    "owned_count": "Owned ×{{count}}",
+    "owned_hint": "Click the parts you have"
   },
   "reasons": {
     "approximateModelInfeasible": "Fast mode found no build. Try Precise.",
@@ -571,7 +582,8 @@
     "trader_levels": "Raise traders: {{traders}}",
     "barter_available": "Allow barter trades",
     "barter_exclude_dogtags": "Allow dogtag barters",
-    "player_level": "Raise player level to {{value}}"
+    "player_level": "Raise player level to {{value}}",
+    "owned_items": "I already have: {{parts}}"
   },
   "summary": {
     "flea_on": "Flea on",
@@ -580,6 +592,7 @@
     "traders_off": "Traders off: {{count}}",
     "locked": "{{count}} locked",
     "banned": "{{count}} banned",
-    "seconds": "{{count}}s"
+    "seconds": "{{count}}s",
+    "owned": "{{count}} owned"
   }
 }

@@ -23,10 +23,11 @@ export function marketSummary(state: MarketState, t: TFunction): string[] {
   ]
 }
 
-export function modFilterSummary(locked: number, banned: number, t: TFunction): string[] {
+export function modFilterSummary(locked: number, banned: number, owned: number, t: TFunction): string[] {
   return [
     ...(locked > 0 ? [t('summary.locked', { count: locked })] : []),
     ...(banned > 0 ? [t('summary.banned', { count: banned })] : []),
+    ...(owned > 0 ? [t('summary.owned', { count: owned })] : []),
   ]
 }
 
