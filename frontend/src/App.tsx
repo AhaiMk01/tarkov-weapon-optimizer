@@ -25,10 +25,11 @@ import type { RunAction } from './components/common/RunButton'
 import { keepKnownPicks } from './components/common/weaponPick'
 import { readSetup, SETUP_STORAGE_KEY } from './components/common/storedSetup'
 import type { StoredSetup } from './components/common/storedSetup'
-import { editRules, hasRules, NO_RULES, rulesThatApply } from './components/common/partRules'
+import { editRules, hasRules, NO_RULES, rulesThatApply, withCopies } from './components/common/partRules'
 import type { KnownParts, PartRules } from './components/common/partRules'
 import type { ExploreTradeoff } from './runs/runState'
 import { createRunLifecycle } from './runs/runLifecycle'
+import { unsoldPartIds } from './components/common/unsoldParts'
 import { OptimizePanel } from './components/optimize/OptimizePanel'
 import { OptimizeResult } from './components/optimize/OptimizeResult'
 import type { ControlPatch } from './components/optimize/relaxation'
@@ -186,6 +187,8 @@ const knownPartsOf = (mods: ModInfo[]): KnownParts => ({
   categoryIds: new Set(modCategoryOptionsFrom(mods).map(c => c.id)),
 })
 
+const NO_MODS: ModInfo[] = []
+
 function AppContent({
   themeId,
   onThemeChange,
@@ -233,8 +236,8 @@ function AppContent({
   /** Raised by the Retry button: asks the floor again for an unchanged domain after a cancel or a failure. */
   const [floorRetry, setFloorRetry] = useState(0)
   const [rules, setRules] = useState<PartRules>(() => {
-    const { includedModIds, excludedModIds, includedCategories, excludedCategories } = stored
-    return { includedModIds, excludedModIds, includedCategories, excludedCategories }
+    const { includedModIds, excludedModIds, includedCategories, excludedCategories, ownedModIds } = stored
+    return { includedModIds, excludedModIds, includedCategories, excludedCategories, ownedModIds }
   })
   const [modSearch, setModSearch] = useState('')
   const [categorySearch, setCategorySearch] = useState('')
@@ -268,7 +271,7 @@ function AppContent({
   const [gunsmithTasks, setGunsmithTasks] = useState<GunsmithTask[]>([])
   const [gunsmithTasksSaved, setGunsmithTasksSaved] = useState(false)
   const [selectedTaskId, setSelectedTaskId] = useState(stored.gunsmithTaskId)
-  const [taskPartIcons, setTaskPartIcons] = useState<ReadonlyMap<string, string>>(new Map())
+  const [taskParts, setTaskParts] = useState<{ key: string; mods: ModInfo[] }>({ key: '', mods: [] })
   const modsRequestSeq = useRef(0)
   const optimizeResultRef = useRef<HTMLDivElement>(null)
   const [changelogOpen, setChangelogOpen] = useState<boolean | null>(viewLoader.reopened === 'changelog' ? true : null)
@@ -422,6 +425,12 @@ function AppContent({
     return exploreWeaponIds.every(id => exploreModsByGun.has(id)) ? knownPartsOf(exploreFilterMods) : null
   }, [exploreComparing, optimizeKnown, exploreWeaponIds, exploreModsByGun, exploreFilterMods])
   const exploreRules = useMemo(() => rulesThatApply(rules, exploreKnown), [rules, exploreKnown])
+  const market = useMemo(
+    () => ({ traderLevels, playerLevel, fleaAvailable, barterAvailable, barterExcludeDogtags }),
+    [traderLevels, playerLevel, fleaAvailable, barterAvailable, barterExcludeDogtags],
+  )
+  const optimizeUnsold = useMemo(() => unsoldPartIds(availableMods, market), [availableMods, market])
+  const exploreUnsold = useMemo(() => unsoldPartIds(exploreFilterMods, market), [exploreFilterMods, market])
 
   // The request domain of the current controls, shared by Optimize, Explore and the MOA floor. The floor is asked about the SAME hard constraints and
   // acquisition settings as Optimize (everything except the MOA cap it searches), not just the weapon id.
@@ -436,13 +445,8 @@ function AppContent({
     preventOverswing,
     equipErgoPenalty,
     ...optimizeRules,
-    traderLevels,
-    playerLevel,
-    fleaAvailable,
-    barterAvailable,
-    barterExcludeDogtags,
-  }), [selectedGunId, useBudget, maxPrice, minErgo, useMinMag, minMagCapacity, useTrueErgo, preventOverswing, equipErgoPenalty, optimizeRules,
-    traderLevels, playerLevel, fleaAvailable, barterAvailable, barterExcludeDogtags])
+    ...market,
+  }), [selectedGunId, useBudget, maxPrice, minErgo, useMinMag, minMagCapacity, useTrueErgo, preventOverswing, equipErgoPenalty, optimizeRules, market])
   const exploreDomainState = useMemo<RequestDomainState>(() => ({ ...domainState, ...exploreRules }), [domainState, exploreRules])
   const floorRequest = useMemo(() => floorRequestOf(domainState), [domainState])
   const floorKey = floorRequestKey(floorRequest, gameMode, lang)
@@ -560,15 +564,19 @@ function AppContent({
   const effectiveMaxMOA = Math.max(maxMOA, moaRange.min)
   const selectedTask = gunsmithTasks.find(task => task.id === selectedTaskId)
   const taskWeaponId = selectedTask?.weapon_id
+  const taskPartsKey = `${taskWeaponId}|${dataKey}`
+  const taskMods = taskParts.key === taskPartsKey ? taskParts.mods : null
+  const gunsmithRules = useMemo(() => rulesThatApply(rules, taskMods && knownPartsOf(taskMods)), [rules, taskMods])
+  const gunsmithUnsold = useMemo(() => unsoldPartIds(taskMods ?? NO_MODS, market), [taskMods, market])
 
   useEffect(() => {
     if (!taskWeaponId || !dataReady) return
     let current = true
     getWeaponMods(taskWeaponId, gameMode, lang)
-      .then(({ mods }) => { if (current) setTaskPartIcons(new Map(mods.flatMap(({ id, icon }) => icon ? [[id, icon]] : []))) })
-      .catch(err => console.error('Failed to fetch the task part icons', err))
+      .then(({ mods }) => { if (current) setTaskParts({ key: taskPartsKey, mods }) })
+      .catch(err => console.error('Failed to fetch the parts of the task weapon', err))
     return () => { current = false }
-  }, [taskWeaponId, dataReady, gameMode, lang])
+  }, [taskWeaponId, taskPartsKey, dataReady, gameMode, lang])
 
   const askedMaxMOA = useMOA ? effectiveMaxMOA : null
   useEffect(() => runs.settingsAre('optimize', { ...floorRequest, max_moa: askedMaxMOA ?? undefined }), [runs, floorRequest, askedMaxMOA])
@@ -595,32 +603,35 @@ function AppContent({
 
   const editOptimizeRules = (patch: Partial<PartRules>) => setRules(prev => editRules(prev, optimizeRules, patch))
   const editExploreRules = (patch: Partial<PartRules>) => setRules(prev => editRules(prev, exploreRules, patch))
+  const editGunsmithRules = (patch: Partial<PartRules>) => setRules(prev => editRules(prev, gunsmithRules, patch))
 
-  const controlSetters: { [K in keyof ControlPatch]-?: (value: NonNullable<ControlPatch[K]>) => void } = {
+  const controlSettersFor = (edit: (patch: Partial<PartRules>) => void): { [K in keyof ControlPatch]-?: (value: NonNullable<ControlPatch[K]>) => void } => ({
     maxPrice: setMaxPrice,
     minErgo: setMinErgo,
     useMinMag: setUseMinMag,
     minMagCapacity: setMinMagCapacity,
     preventOverswing: setPreventOverswing,
-    includedModIds: ids => editOptimizeRules({ includedModIds: [...ids] }),
-    excludedModIds: ids => editOptimizeRules({ excludedModIds: [...ids] }),
-    includedCategories: ids => editOptimizeRules({ includedCategories: [...ids] }),
-    excludedCategories: ids => editOptimizeRules({ excludedCategories: [...ids] }),
+    includedModIds: ids => edit({ includedModIds: [...ids] }),
+    excludedModIds: ids => edit({ excludedModIds: [...ids] }),
+    includedCategories: ids => edit({ includedCategories: [...ids] }),
+    excludedCategories: ids => edit({ excludedCategories: [...ids] }),
+    ownedModIds: ids => edit({ ownedModIds: [...ids] }),
     traderLevels: setTraderLevels,
     playerLevel: setPlayerLevel,
     fleaAvailable: setFleaAvailable,
     barterAvailable: setBarterAvailable,
     barterExcludeDogtags: setBarterExcludeDogtags,
     maxMoa: setMaxMOA,
-  }
+  })
 
   // The new values reach the state on the next render, so the request is built from the patch itself.
-  const applyPatch = (patch: ControlPatch) => {
+  const applyPatch = (patch: ControlPatch, edit: (patch: Partial<PartRules>) => void) => {
+    const controlSetters = controlSettersFor(edit)
     for (const key of Object.keys(patch) as (keyof ControlPatch)[]) (controlSetters[key] as (value: unknown) => void)(patch[key])
   }
 
   const handleRelax = (patch: ControlPatch) => {
-    applyPatch(patch)
+    applyPatch(patch, editOptimizeRules)
     const { maxMoa = askedMaxMOA, ...domain } = patch
     optimizeWith({ ...domainState, ...domain }, maxMoa)
   }
@@ -704,9 +715,10 @@ function AppContent({
     optimizeResultRef.current?.scrollIntoView({ block: 'start' })
   }
 
+  const gunsmithDomainState = useMemo<RequestDomainState>(() => ({ ...domainState, ...gunsmithRules }), [domainState, gunsmithRules])
   const gunsmithRequest = useMemo(
-    () => (selectedTask ? gunsmithRequestOf(domainState, selectedTask, allowRepeatedParts, timeLimitSec) : null),
-    [domainState, selectedTask, allowRepeatedParts, timeLimitSec],
+    () => (selectedTask ? gunsmithRequestOf(gunsmithDomainState, selectedTask, allowRepeatedParts, timeLimitSec) : null),
+    [gunsmithDomainState, selectedTask, allowRepeatedParts, timeLimitSec],
   )
   useEffect(() => { if (gunsmithRequest) runs.settingsAre('gunsmith', gunsmithRequest) }, [runs, gunsmithRequest])
   const gunsmithStale = gunsmithRun.result !== null && gunsmithRequest !== null && gunsmithRun.result.askedKey !== askedKeyOf(gunsmithRequest, gameMode, lang)
@@ -716,11 +728,11 @@ function AppContent({
     void runs.run('gunsmith', () => gunsmithRequestOf(state, selectedTask, allowRepeatedParts, timeLimitSec), gameMode, () => languageOf(i18n.language).code, selectedTask)
   }
 
-  const handleGunsmithOptimize = () => gunsmithWith(domainState)
+  const handleGunsmithOptimize = () => gunsmithWith(gunsmithDomainState)
 
   const handleGunsmithRelax = (patch: ControlPatch) => {
-    applyPatch(patch)
-    gunsmithWith({ ...domainState, ...patch })
+    applyPatch(patch, editGunsmithRules)
+    gunsmithWith({ ...gunsmithDomainState, ...patch })
   }
 
   const handleTaskChange = (id: string) => {
@@ -738,6 +750,12 @@ function AppContent({
   const toggleExclude = useCallback((id: string) => {
     setRules(prev => ({ ...prev, excludedModIds: toggled(prev.excludedModIds, id), includedModIds: prev.includedModIds.filter(x => x !== id) }))
   }, [])
+
+  const toggleOwned = useCallback((id: string) => {
+    setRules(prev => ({ ...prev, ownedModIds: withCopies(prev.ownedModIds, id, prev.ownedModIds.includes(id) ? 0 : 1) }))
+  }, [])
+
+  const relaxationContextOf = (ownedModIds: string[], mods: ModInfo[]) => ({ traderLevels, ownedModIds, partName: (id: string) => mods.find(mod => mod.id === id)?.name ?? id })
 
   const copyToClipboard = (content: string) => {
     const successMsg = t('toast.copied')
@@ -849,6 +867,8 @@ function AppContent({
     modCategoryOptions,
     onToggleModInclude: toggleLock,
     onToggleModExclude: toggleExclude,
+    onToggleModOwned: toggleOwned,
+    unsoldIds: optimizeUnsold,
     categorySearch,
     onCategorySearchChange: setCategorySearch,
     modSearch,
@@ -877,6 +897,7 @@ function AppContent({
     onExcludedCategoriesChange: (excludedCategories: string[]) => edit({ excludedCategories }),
     onIncludedModIdsChange: (includedModIds: string[]) => edit({ includedModIds }),
     onExcludedModIdsChange: (excludedModIds: string[]) => edit({ excludedModIds }),
+    onOwnedModIdsChange: (ownedModIds: string[]) => edit({ ownedModIds }),
   })
 
   const optimizeAction: RunAction = {
@@ -963,7 +984,7 @@ function AppContent({
               lastBuild={lastBuild}
               stale={optimizeStale}
               diagnosis={diagnosis.optimize}
-              traderLevels={traderLevels}
+              relaxationContext={relaxationContextOf(optimizeRules.ownedModIds, availableMods)}
               onRelax={handleRelax}
               viewMode={viewMode}
               onViewModeChange={setViewMode}
@@ -994,6 +1015,7 @@ function AppContent({
               {...commonPanelProps}
               {...rulePropsOf(exploreRules, editExploreRules)}
               availableMods={exploreFilterMods}
+              unsoldIds={exploreUnsold}
               // One weapon's slot graph says nothing about the others, so blocking
               // is only offered when the list is a single weapon's.
               modCompat={exploreComparing ? undefined : modCompat}
@@ -1024,6 +1046,9 @@ function AppContent({
                 sharedRequest={sharedRequest}
                 axisLimit={useExploreBudget ? { tradeoff: exploreTradeoff, value: exploreBudgetValue } : null}
                 onRecover={id => recoverSetters[id]()}
+                diagnosis={exploreStale ? null : diagnosis.explore}
+                relaxationContext={relaxationContextOf(exploreRules.ownedModIds, exploreFilterMods)}
+                onRelax={patch => applyPatch(patch, editExploreRules)}
                 onCopyBuild={copyWeaponBuild}
                 onOpenInOptimize={handleOpenInOptimize}
                 viewMode={viewMode}
@@ -1049,7 +1074,11 @@ function AppContent({
               onTaskChange={handleTaskChange}
               selectedTask={selectedTask}
               caliber={guns.find(g => g.id === taskWeaponId)?.caliber ?? ''}
-              partIcons={taskPartIcons}
+              parts={taskMods ?? NO_MODS}
+              ownedModIds={gunsmithRules.ownedModIds}
+              onOwnedModIdsChange={ownedModIds => editGunsmithRules({ ownedModIds })}
+              onToggleModOwned={toggleOwned}
+              unsoldIds={gunsmithUnsold}
               fleaAvailable={fleaAvailable}
               onFleaChange={setFleaAvailable}
               barterAvailable={barterAvailable}
@@ -1067,7 +1096,7 @@ function AppContent({
               run={gunsmithRun}
               stale={gunsmithStale}
               diagnosis={diagnosis.gunsmith}
-              traderLevels={traderLevels}
+              relaxationContext={relaxationContextOf(gunsmithRules.ownedModIds, taskMods ?? NO_MODS)}
               onRelax={handleGunsmithRelax}
               viewMode={viewMode}
               onViewModeChange={setViewMode}

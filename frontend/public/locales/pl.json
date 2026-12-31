@@ -23,7 +23,11 @@
     "fast": "Szybki",
     "auto": "Auto",
     "precise": "Precyzyjny",
-    "solver_precision_tooltip": "Auto: Precyzyjny, ale Szybki dla największych broni z włączonym TrueErgo lub „Zapobiegaj bezwładności celowania” (Analiza pozostaje przy Precyzyjnym).\nSzybki: szybki, ale przybliżony.\nPrecyzyjny: dowodzi najlepszego buildu albo że żaden nie istnieje, jeśli skończy na czas."
+    "solver_precision_tooltip": "Auto: Precyzyjny, ale Szybki dla największych broni z włączonym TrueErgo lub „Zapobiegaj bezwładności celowania” (Analiza pozostaje przy Precyzyjnym).\nSzybki: szybki, ale przybliżony.\nPrecyzyjny: dowodzi najlepszego buildu albo że żaden nie istnieje, jeśli skończy na czas.",
+    "required_unsold": "Przy twoich ustawieniach nie kupisz: {{name}}",
+    "owned_parts": "Części, które masz",
+    "owned_parts_hint": "Za darmo, nawet jeśli nie możesz ich kupić. Ustaw część jako wymaganą, aby trafiła na broń.",
+    "owned_copies": "Ile masz"
   },
   "advanced": {
     "title": "Zaawansowane",
@@ -49,7 +53,8 @@
     "required_categories": "Wymagane Kategorie",
     "ready_description": "Wybierz zadanie rusznikarza, aby wygenerować build",
     "cannot_buy": "Nie możesz jeszcze kupić części do tego zadania.",
-    "no_build": "Przy obecnych ustawieniach rynku i handlarzy żaden build nie spełnia tego zadania."
+    "no_build": "Przy obecnych ustawieniach rynku i handlarzy żaden build nie spełnia tego zadania.",
+    "owned_hint": "Te części są za darmo, nawet jeśli nie możesz ich kupić."
   },
   "explore": {
     "tradeoff_strategy": "Strategia Kompromisu",
@@ -439,7 +444,7 @@
     "explore_frontier": "Build leży na <pareto>froncie Pareto</pareto>, gdy żaden inny nie jest lepszy w jednej statystyce i co najmniej tak samo dobry w pozostałych. Karta {{optimize}} znajduje build najlepiej pasujący do twoich wag. Karta {{explore}} rysuje front dwóch statystyk, dla jednej broni lub kilku na tym samym wykresie.",
     "explore_limits": "Limity z karty {{optimize}} obowiązują też na karcie {{explore}}, gdzie widać je jako etykiety, które możesz usunąć. Kliknij punkt, aby zobaczyć jego build, lub użyj „{{openIn}}”, aby pracować dalej od tego miejsca.",
     "recovery_title": "Gdy żaden build nie pasuje",
-    "recovery_desc": "Gdy żaden build nie pasuje, karta {{optimize}} luzuje każdy limit osobno i wymienia wszystkie pojedyncze zmiany, które dają build, na przykład większy budżet lub wyższy poziom handlarza. Jedno kliknięcie wprowadza zmianę i szuka ponownie. Karta {{gunsmith}} nigdy nie zmienia wymagań zadania. Sprawdza tylko to, co ogranicza zakupy: pchli targ, poziomy handlarzy, barter i poziom gracza.",
+    "recovery_desc": "Gdy żaden build nie pasuje, karta {{optimize}} luzuje każdy limit osobno i wymienia wszystkie pojedyncze zmiany, które dają build, na przykład większy budżet lub wyższy poziom handlarza. Jedno kliknięcie wprowadza zmianę i szuka ponownie. Karta {{gunsmith}} nigdy nie zmienia wymagań zadania. Sprawdza tylko to, co ogranicza zakupy: pchli targ, poziomy handlarzy, barter i poziom gracza. Jeśli wymaganej części nie da się kupić, obie karty mogą też zaproponować oznaczenie jej jako posiadanej.",
     "gunsmith_desc": "Najtańszy build, który spełnia wymagania zadania, bo za lepsze statystyki zadanie nie daje nic więcej. Uwzględnia ustawienia handlarzy, pchlego targu, barteru i poziomu gracza, ale nie budżet ani filtry części. Wymagania, do których optymalizator nie ma danych, na przykład rozmiar w ekwipunku, są wypisane do sprawdzenia w grze.",
     "glossary_engine_desc": "Dwa dokładne solwery. DP porównuje częściowe buildy i dowodzi luki 0. MILP przejmuje zapytania, których DP nie obsłuży, i dowodzi odpowiedzi z małą tolerancją. Tryb Szybki zawsze działa na MILP i daje przybliżony wynik.",
     "diagram": {
@@ -498,7 +503,7 @@
     "mods_title": "Wybierz części",
     "mods_search_placeholder": "Szukaj części po nazwie",
     "mod_category": "Kategoria części",
-    "mods_hint": "Kliknij, aby wymagać · −, aby zablokować",
+    "mods_hint": "Kliknij, aby wymagać · −, aby zablokować · torba, jeśli masz",
     "mods_selected": "Wymagane: {{included}}, zablokowane: {{excluded}}",
     "mod_ban": "Zablokuj tę część",
     "mod_unban": "Odblokuj",
@@ -510,7 +515,13 @@
     "mod_blocked": "Niezgodna z wymaganą częścią",
     "mods_blocked_count": "Wykluczone: {{count}}",
     "mod_group_other": "Inne",
-    "change_weapon": "Zmień"
+    "change_weapon": "Zmień",
+    "mod_own": "Mam to",
+    "mod_disown": "Nie mam tego",
+    "mod_unsold": "Nie do kupienia",
+    "mod_unsold_tooltip": "Przy obecnych ustawieniach nie ma oferty u handlarzy, w barterze ani na pchlim targu. Nadal możesz jej użyć, jeśli ją masz lub jest w presecie broni.",
+    "owned_count": "Posiadane ×{{count}}",
+    "owned_hint": "Kliknij części, które masz"
   },
   "reasons": {
     "approximateModelInfeasible": "Tryb Szybki nie znalazł buildu. Spróbuj trybu Precyzyjnego.",
@@ -571,7 +582,8 @@
     "trader_levels": "Podnieś poziomy handlarzy: {{traders}}",
     "barter_available": "Zezwól na wymianę barterową",
     "barter_exclude_dogtags": "Zezwól na wymiany za nieśmiertelniki",
-    "player_level": "Podnieś poziom gracza do {{value}}"
+    "player_level": "Podnieś poziom gracza do {{value}}",
+    "owned_items": "Mam już: {{parts}}"
   },
   "summary": {
     "flea_on": "Pchli targ wł.",
@@ -580,6 +592,7 @@
     "traders_off": "Wyłączeni handlarze: {{count}}",
     "locked": "Wymagane: {{count}}",
     "banned": "Zablokowane: {{count}}",
-    "seconds": "{{count}} s"
+    "seconds": "{{count}} s",
+    "owned": "Posiadane: {{count}}"
   }
 }

@@ -1,6 +1,6 @@
 // The run lifecycle (src/runs/): what the UI holds and is told while an Optimize, Gunsmith, Explore or MOA floor request runs. Driven through its
-// public interface with the API client, request controllers, toast, log and clock replaced by fakes, so a whole run (the floor settling first, the
-// controller, the request, the answer or the failure, the toast) is observed without React or a worker.
+// public interface with the API client, request controllers, toast, log and clock replaced by fakes, so a whole run (the controller, the floor
+// settling first, the request, the answer or the failure, the toast) is observed without React or a worker.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type {
@@ -255,7 +255,7 @@ test('a request waits for the MOA floor in flight: the floor is cancelled first 
   assert.equal(h.controllers.floor.cancels, 1, 'the floor is cancelled');
   assert.equal(h.floorApi.calls[0].options.signal?.aborted, true);
   assert.equal(h.optimizeApi.calls.length, 0, 'the request is not sent while the floor is still settling');
-  assert.equal(h.controllers.optimize.begun.length, 0);
+  assert.equal(h.controllers.optimize.begun.length, 1, 'and can already be cancelled');
 
   h.floorApi.calls[0].resolve(floorAnswer({ status: 'unresolved', floor: null, display_floor: null, proved_lower_bound: null, reason: PUBLIC_REASONS.cancelledByUser }));
   await flush();
@@ -526,7 +526,7 @@ test('an Explore waits for the floor like any request, and a newer Explore super
   h.exploreApi.calls[0].resolve(sweepOf('complete', 1));
   await Promise.all([stale, fresh]);
   assert.equal(h.toasts.length, 1, 'the superseded request announces nothing');
-  assert.equal(h.controllers.explore.begun.length, 1);
+  assert.deepEqual(h.controllers.explore.begun.map(c => c.signal.aborted), [true, false]);
 });
 
 test('an Explore with no weapon does nothing', async () => {
@@ -873,6 +873,15 @@ test('changing a setting drops the diagnosis and keeps the previous build; the s
   assert.equal(h.runs.getState().lastBuild, build);
 });
 
+test('marking a part as owned drops the diagnosis: it may be what was missing', async () => {
+  const h = harness();
+  await answered(h, cappedRequest(0.89), noBuild());
+  h.runs.settingsAre('optimize', { ...cappedRequest(0.89), owned_items: [] });
+  assert.notEqual(h.runs.getState().diagnosis.optimize, null, 'no part marked is the same as no list');
+  h.runs.settingsAre('optimize', { ...cappedRequest(0.89), owned_items: ['vudu'] });
+  assert.equal(h.runs.getState().diagnosis.optimize, null);
+});
+
 test('an answer about settings that changed while it was computed is not diagnosed', async () => {
   const h = harness();
   h.runs.settingsAre('optimize', cappedRequest(0.89));
@@ -1043,12 +1052,135 @@ test('a Gunsmith task with no build is diagnosed about the acquisition limits on
   const flea: InfeasibleDiagnosis = { relaxations: [{ kind: 'flea_available' }], complete: true };
   h.diagnoseApi.calls[1].resolve(flea);
   await flush();
-  assert.deepEqual(h.runs.getState().diagnosis, { optimize: { ...MOA_ANSWER, running: false }, gunsmith: { ...flea, running: false } });
+  assert.deepEqual(h.runs.getState().diagnosis, { optimize: { ...MOA_ANSWER, running: false }, gunsmith: { ...flea, running: false }, explore: null });
 
   h.runs.settingsAre('gunsmith', { weapon_id: 'gun-1', flea_available: true });
   assert.equal(h.runs.getState().diagnosis.gunsmith, null);
   assert.notEqual(h.runs.getState().diagnosis.optimize, null);
 });
+
+const noCurve = (): ExploreResponse => sweepOf('infeasible', 0);
+const HAVE_IT: InfeasibleDiagnosis = { relaxations: [{ kind: 'owned_items', ids: ['vudu'] }], complete: true };
+
+async function explored(h: Harness, answers: ExploreResponse[]): Promise<void> {
+  const from = h.exploreApi.calls.length;
+  const done = h.runs.explore(plan(answers.map((_, i) => `gun-${i}`)));
+  for (const [i, answer] of answers.entries()) {
+    await flush();
+    h.exploreApi.calls[from + i].resolve(answer);
+  }
+  await done;
+}
+
+test('an Explore with no build is diagnosed about parts the player may own, weapon by weapon until one helps', async () => {
+  const h = harness();
+  await explored(h, [noCurve(), noCurve(), noCurve()]);
+  assert.equal(h.runs.getState().diagnosis.explore?.running, true);
+  h.diagnoseApi.calls[0].resolve({ relaxations: [], complete: true });
+  await flush();
+  h.diagnoseApi.calls[1].resolve(HAVE_IT);
+  await flush();
+  assert.deepEqual(h.diagnoseApi.calls.map(c => c.request.weapon_id), ['gun-0', 'gun-1']);
+  assert.deepEqual(h.diagnosedLimits, ['ownership', 'ownership']);
+  assert.deepEqual(h.runs.getState().diagnosis.explore, { ...HAVE_IT, running: false });
+
+  const next = h.runs.explore(plan(['gun-0']));
+  assert.equal(h.runs.getState().diagnosis.explore, null, 'a new Explore drops the suggestion');
+  await flush();
+  h.exploreApi.calls[3].resolve(sweepOf('complete', 1));
+  await next;
+  assert.equal(h.diagnoseApi.calls.length, 2, 'a curve is not diagnosed');
+});
+
+test('an Explore with a build for one weapon, or one the player cancelled, is not diagnosed', async () => {
+  const h = harness();
+  await explored(h, [noCurve(), sweepOf('complete', 1)]);
+  const done = h.runs.explore(plan(['gun-0']));
+  await flush();
+  h.controllers.explore.cancel();
+  h.exploreApi.calls[2].resolve(noCurve());
+  await done;
+  assert.equal(h.diagnoseApi.calls.length, 0);
+});
+
+test('the next request stops the Explore diagnosis and waits until it has settled', async () => {
+  const h = harness();
+  await explored(h, [noCurve(), noCurve()]);
+  const next = h.runs.run('optimize', () => optimizeRequest('ak'), 'regular', () => 'en');
+  await flush();
+  assert.equal(h.diagnoseApi.calls[0].options.signal!.aborted, true);
+  assert.equal(h.optimizeApi.calls.length, 0);
+  h.diagnoseApi.calls[0].resolve({ relaxations: [], complete: false });
+  await flush();
+  assert.equal(h.diagnoseApi.calls.length, 1, 'the second weapon is not diagnosed any more');
+  h.optimizeApi.calls[0].resolve(optimum());
+  await next;
+});
+
+test('cancelling an Explore that waits for the diagnosis to settle: nothing is sent, the panel is empty again, and the next Explore runs', async () => {
+  const h = harness();
+  await explored(h, [noCurve()]);
+  const waiting = h.runs.explore(plan(['gun-0']));
+  await flush();
+  h.controllers.explore.cancel();
+  h.diagnoseApi.calls[0].resolve({ relaxations: [], complete: false });
+  await waiting;
+  assert.equal(h.exploreApi.calls.length, 1);
+  assert.equal(h.diagnoseApi.calls.length, 1);
+  assert.deepEqual([h.runs.getState().explore.phase, h.runs.getState().explore.runs, showsExploreResults(h.runs.getState().explore)], ['settled', [], false]);
+  assert.deepEqual(h.toasts.at(-1), { type: 'info', key: 'toast.cancelled' });
+  assert.deepEqual(h.controllers.explore.ended, h.controllers.explore.begun);
+
+  await explored(h, [sweepOf('complete', 1)]);
+  assert.equal(h.exploreApi.calls.length, 2);
+  assert.equal(h.runs.getState().explore.runs[0].phase, 'done');
+});
+
+test('an Explore cancelled while it waits, then run again before the wait is over: only the second one is sent', async () => {
+  const h = harness();
+  await explored(h, [noCurve()]);
+  const cancelled = h.runs.explore(plan(['gun-0']));
+  h.controllers.explore.cancel();
+  const again = h.runs.explore(plan(['gun-1']));
+  h.diagnoseApi.calls[0].resolve({ relaxations: [], complete: false });
+  await flush();
+  assert.deepEqual(h.exploreApi.calls.map(c => c.request.weapon_id), ['gun-0', 'gun-1']);
+  h.exploreApi.calls[1].resolve(sweepOf('complete', 1));
+  await Promise.all([cancelled, again]);
+  assert.deepEqual(h.runs.getState().explore.runs.map(r => [r.weaponId, r.phase]), [['gun-1', 'done']]);
+  assert.equal(h.toasts.some(toast => toast.key === 'toast.cancelled'), false);
+});
+
+for (const kind of ['optimize', 'gunsmith'] as const) {
+  test(`cancelling ${kind} while it waits for the floor to settle: nothing is sent, the previous answer stays, and it can run again`, async () => {
+    const h = harness();
+    const ask = (): Promise<void> => h.runs.run(kind, () => optimizeRequest('ak'), 'regular', () => 'en');
+    const first = ask();
+    await flush();
+    const answer = optimum();
+    h.optimizeApi.calls[0].resolve(answer);
+    await first;
+
+    h.runs.watchFloor(floorRequest('ak'), 'regular', 'en');
+    h.clock.fire();
+    const waiting = ask();
+    await flush();
+    h.controllers[kind].cancel();
+    h.floorApi.calls[0].reject(new CancellationError());
+    await waiting;
+    assert.equal(h.optimizeApi.calls.length, 1);
+    assert.equal(h.runs.getState()[kind].phase, 'cancelled');
+    assert.equal(h.runs.getState()[kind].result?.response, answer);
+    assert.deepEqual(h.toasts.at(-1), { type: 'info', key: 'toast.cancelled' });
+    assert.deepEqual(h.controllers[kind].ended, h.controllers[kind].begun);
+
+    const again = ask();
+    await flush();
+    h.optimizeApi.calls[1].resolve(optimum());
+    await again;
+    assert.equal(h.runs.getState()[kind].phase, 'done');
+  });
+}
 
 // ---------------------------------------------------------------------------------------------------------------------------
 // Clearing and subscribing

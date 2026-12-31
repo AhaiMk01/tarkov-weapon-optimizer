@@ -1080,6 +1080,52 @@ html, body {
   border-radius: calc(var(--icon-radius-small) + 2px);
 }
 
+.part-rule-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.part-rule-list > li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.part-rule-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.part-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.part-option-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.part-option-notes {
+  display: flex;
+  gap: 8px;
+}
+
+.part-option-notes > .ant-typography {
+  font-size: 12px;
+  line-height: 1.35;
+}
+
 .trader-tile {
   position: relative;
   box-sizing: border-box;

@@ -26,13 +26,9 @@ const { useToken } = theme
  * who do know the name.
  */
 
-interface ModGalleryProps {
-  open: boolean
-  onClose: () => void
-  mods: ModInfo[]
+interface GalleryPicks {
   /** Parts ruled out by the current picks; see computeBlockedModIds. */
   blockedIds: ReadonlySet<string>
-  loading?: boolean
   includedIds: string[]
   excludedIds: string[]
   /** Toggles the mod in/out of the required set. Must be referentially stable:
@@ -40,8 +36,23 @@ interface ModGalleryProps {
   onToggleInclude: (id: string) => void
   /** Toggles the mod in/out of the banned set. Same stability requirement. */
   onToggleExclude: (id: string) => void
+}
+
+interface ModGalleryProps {
+  open: boolean
+  onClose: () => void
+  mods: ModInfo[]
+  loading?: boolean
+  /** Omitted: parts can only be marked as owned here, with a click on the card. */
+  picks?: GalleryPicks
+  ownedIds: string[]
+  unsoldIds: ReadonlySet<string>
+  /** Same stability requirement as `picks.onToggleInclude`. */
+  onToggleOwned: (id: string) => void
   onClearAll: () => void
 }
+
+const NO_PARTS: string[] = []
 
 const fmtPower = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1))
 
@@ -77,16 +88,16 @@ export function ModGallery({
   open,
   onClose,
   mods,
-  blockedIds,
   loading,
-  includedIds,
-  excludedIds,
-  onToggleInclude,
-  onToggleExclude,
+  picks,
+  ownedIds,
+  unsoldIds,
+  onToggleOwned,
   onClearAll,
 }: ModGalleryProps) {
   const { t } = useTranslation()
   const { token } = useToken()
+  const { includedIds, excludedIds } = picks ?? { includedIds: NO_PARTS, excludedIds: NO_PARTS }
   const phone = Grid.useBreakpoint().sm === false
   const shortNameStyle = useMemo(() => shortNameOverlayStyle(token, phone), [token, phone])
   const [search, setSearch] = useState('')
@@ -99,6 +110,11 @@ export function ModGallery({
 
   const includedSet = useMemo(() => new Set(includedIds), [includedIds])
   const excludedSet = useMemo(() => new Set(excludedIds), [excludedIds])
+  const ownedCopies = useMemo(() => {
+    const copies = new Map<string, number>()
+    for (const id of ownedIds) copies.set(id, (copies.get(id) ?? 0) + 1)
+    return copies
+  }, [ownedIds])
 
   const categories = useMemo(() => categorizeMods(mods, t('gallery.mod_group_other')), [mods, t])
   const categoryOptions = useMemo(() => categories.tree.map(categoryOption), [categories])
@@ -176,11 +192,15 @@ export function ModGallery({
     scrollEl?.scrollTo({ top: 0 })
   }, [scrollEl, filter])
 
-  const iconSize = phone ? 48 : 64
+  const iconSize = phone ? 44 : 64
   const vars = { ...galleryVars(token), '--mod-icon': `${iconSize}px` }
   const banLabel = t('gallery.mod_ban')
   const unbanLabel = t('gallery.mod_unban')
   const blockedTitle = t('gallery.mod_blocked')
+  const ownLabel = t('gallery.mod_own')
+  const disownLabel = t('gallery.mod_disown')
+  const unsoldLabel = t('gallery.mod_unsold')
+  const unsoldTitle = t('gallery.mod_unsold_tooltip')
 
   return (
     <Modal
@@ -192,7 +212,7 @@ export function ModGallery({
       destroyOnHidden
       title={
         <Space>
-          <span>{t('gallery.mods_title')}</span>
+          <span>{t(picks ? 'gallery.mods_title' : 'sidebar.owned_parts')}</span>
           <Typography.Text type="secondary" style={{ fontWeight: 400, fontSize: 13 }}>
             {t('gallery.mods_count', { count: total })}
           </Typography.Text>
@@ -202,19 +222,22 @@ export function ModGallery({
         <div className="mod-gallery-footer">
           <Button
             danger
-            disabled={includedIds.length === 0 && excludedIds.length === 0}
+            disabled={includedIds.length === 0 && excludedIds.length === 0 && ownedIds.length === 0}
             onClick={onClearAll}
           >
             {t('gallery.clear_all')}
           </Button>
           <Typography.Text type="secondary" className="mod-gallery-counts">
-            {blockedIds.size > 0 && <span>{t('gallery.mods_blocked_count', { count: blockedIds.size })}</span>}
-            <span>
-              {t('gallery.mods_selected', {
-                included: includedIds.length,
-                excluded: excludedIds.length,
-              })}
-            </span>
+            {picks && picks.blockedIds.size > 0 && <span>{t('gallery.mods_blocked_count', { count: picks.blockedIds.size })}</span>}
+            {picks && (
+              <span>
+                {t('gallery.mods_selected', {
+                  included: includedIds.length,
+                  excluded: excludedIds.length,
+                })}
+              </span>
+            )}
+            {ownedCopies.size > 0 && <span>{t('summary.owned', { count: ownedCopies.size })}</span>}
           </Typography.Text>
           <Button type="primary" onClick={onClose}>
             {t('gallery.done')}
@@ -272,7 +295,7 @@ export function ModGallery({
             )}
           </div>
           <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            {t('gallery.mods_hint')}
+            {t(picks ? 'gallery.mods_hint' : 'gallery.owned_hint')}
           </Typography.Text>
           <span className="tree-all">
             <Button size="small" type="link" disabled={total === 0} onClick={() => setCollapse(withCollapsed(collapse, new Set()))}>{t('ui.expand_all')}</Button>
@@ -304,9 +327,12 @@ export function ModGallery({
               collapsed={collapsed}
               includedIds={includedSet}
               excludedIds={excludedSet}
+              ownedIds={ownedCopies}
               onToggle={toggleKeepingHeaderInPlace}
               renderCard={mod => {
-                const state = includedSet.has(mod.id) ? 'included' : excludedSet.has(mod.id) ? 'banned' : 'none'
+                const copies = ownedCopies.get(mod.id) ?? 0
+                const unsold = unsoldIds.has(mod.id)
+                const state = includedSet.has(mod.id) ? 'included' : excludedSet.has(mod.id) ? 'banned' : !picks && copies > 0 ? 'owned' : 'none'
                 return (
                   <ModCard
                     key={mod.id}
@@ -318,10 +344,15 @@ export function ModGallery({
                     iconSize={iconSize}
                     meta={zoomLabel(mod)}
                     state={state}
-                    cannotRequireReason={blockedIds.has(mod.id) ? blockedTitle : undefined}
+                    cannotRequireReason={picks?.blockedIds.has(mod.id) ? blockedTitle : undefined}
                     banLabel={state === 'banned' ? unbanLabel : banLabel}
-                    onPick={onToggleInclude}
-                    onBan={onToggleExclude}
+                    onPick={picks?.onToggleInclude ?? onToggleOwned}
+                    onBan={picks?.onToggleExclude}
+                    ownedNote={copies > 0 ? t('gallery.owned_count', { count: copies }) : undefined}
+                    unsoldNote={unsold ? unsoldLabel : undefined}
+                    unsoldReason={unsold ? unsoldTitle : undefined}
+                    ownLabel={copies > 0 ? disownLabel : ownLabel}
+                    onOwn={picks && onToggleOwned}
                   />
                 )
               }}

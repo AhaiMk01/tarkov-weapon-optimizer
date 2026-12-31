@@ -18,17 +18,17 @@ import { gunWith, lookupOf, modWith, slot, trader, WEAPON } from '../physical/lp
 
 const DEFAULT: RequestDomainState = {
   weaponId: 'gun-1', useBudget: false, maxPrice: 200000, minErgo: 0, useMinMag: false, minMagCapacity: 0, useTrueErgo: false, preventOverswing: false,
-  equipErgoPenalty: 0, includedModIds: [], excludedModIds: [], includedCategories: [], excludedCategories: [],
+  equipErgoPenalty: 0, includedModIds: [], excludedModIds: [], includedCategories: [], excludedCategories: [], ownedModIds: [],
   traderLevels: { ...DEFAULT_TRADER_LEVELS }, playerLevel: 60, fleaAvailable: true, barterAvailable: false, barterExcludeDogtags: true,
 };
 
 const FULL: RequestDomainState = {
   weaponId: 'gun-1', useBudget: true, maxPrice: 250000, minErgo: 45, useMinMag: true, minMagCapacity: 30, useTrueErgo: true, preventOverswing: true,
-  equipErgoPenalty: -15, includedModIds: ['m1', 'm2'], excludedModIds: ['m3'], includedCategories: ['cat-a', 'cat-b'], excludedCategories: ['cat-c'],
+  equipErgoPenalty: -15, includedModIds: ['m1', 'm2'], excludedModIds: ['m3'], includedCategories: ['cat-a', 'cat-b'], excludedCategories: ['cat-c'], ownedModIds: ['m4', 'm4'],
   traderLevels: { ...DEFAULT_TRADER_LEVELS, prapor: 2, ref: 0 }, playerLevel: 42, fleaAvailable: false, barterAvailable: true, barterExcludeDogtags: false,
 };
 
-const NOT_IN_A_FLOOR_REQUEST = ['max_moa', 'ergo_weight', 'recoil_weight', 'price_weight', 'use_tchebycheff', 'precise_mode', 'owned_items'];
+const NOT_IN_A_FLOOR_REQUEST = ['max_moa', 'ergo_weight', 'recoil_weight', 'price_weight', 'use_tchebycheff', 'precise_mode'];
 
 test('the floor request carries every domain field with its value, and nothing about the cap, the objective or the precision', () => {
   const request = floorRequestOf(FULL);
@@ -49,6 +49,7 @@ test('the floor request carries every domain field with its value, and nothing a
     flea_available: false,
     barter_available: true,
     barter_exclude_dogtags: false,
+    owned_items: ['m4', 'm4'],
   });
   for (const key of NOT_IN_A_FLOOR_REQUEST) assert.equal(key in request, false, `${key} is not part of a floor request`);
 });
@@ -63,6 +64,18 @@ test('unset constraints are undefined, never 0: the floor asks the same question
   assert.equal(request.barter_available, false);
   assert.equal(request.player_level, 60);
   assert.deepEqual(request.trader_levels, DEFAULT_TRADER_LEVELS);
+});
+
+test('owned parts go with every request, Gunsmith included, and are not sent while none is marked', () => {
+  const requestsOf = (state: RequestDomainState) => [
+    optimizeRequestOf(state, { ergoWeight: 1, recoilWeight: 1, priceWeight: 1, useTchebycheff: false, maxMoa: null, precision: 'auto' }),
+    exploreRequestOf(state, { ignore: 'price', steps: 10, maxMoa: null, precision: 'auto', axisLimit: null }),
+    gunsmithRequestOf(state, { weapon_id: 'gun-1', constraints: {}, required_item_ids: [], excluded_item_ids: [], required_category_group_ids: [] } as unknown as GunsmithTask, false),
+    floorRequestOf(state),
+  ];
+  for (const request of requestsOf({ ...DEFAULT, ownedModIds: ['vudu', 'rail', 'rail'] })) assert.deepEqual(request.owned_items, ['vudu', 'rail', 'rail']);
+  const { ownedModIds: _none, ...unstated } = DEFAULT;
+  for (const request of [...requestsOf(DEFAULT), ...requestsOf(unstated)]) assert.equal('owned_items' in request, false);
 });
 
 test('the equipment ergonomics modifier applies only with TrueErgo or Prevent Overswing, as a fraction', () => {
@@ -189,6 +202,7 @@ test('the Gunsmith request is the task asked under the player acquisition settin
     flea_available: false,
     barter_available: true,
     barter_exclude_dogtags: false,
+    owned_items: ['m4', 'm4'],
     precise_mode: true,
     allow_repeated_parts: true,
   });
@@ -196,15 +210,15 @@ test('the Gunsmith request is the task asked under the player acquisition settin
 
 test('the Gunsmith request asks under the same acquisition settings as Optimize, Explore and the floor, and carries none of the Optimize controls', () => {
   const gunsmith = gunsmithRequestOf(FULL, TASK, false) as unknown as Record<string, unknown>;
-  const acquisition = ['trader_levels', 'player_level', 'flea_available', 'barter_available', 'barter_exclude_dogtags'] as const;
+  const acquisition = ['trader_levels', 'player_level', 'flea_available', 'barter_available', 'barter_exclude_dogtags', 'owned_items'] as const;
   const floor = floorRequestOf(FULL) as unknown as Record<string, unknown>;
   for (const key of acquisition) assert.deepEqual(gunsmith[key], floor[key], key);
   // A change to any acquisition control reaches the Gunsmith call.
-  for (const change of [{ traderLevels: { ...DEFAULT_TRADER_LEVELS, skier: 1 } }, { playerLevel: 15 }, { fleaAvailable: true }, { barterAvailable: false }, { barterExcludeDogtags: true }]) {
+  for (const change of [{ traderLevels: { ...DEFAULT_TRADER_LEVELS, skier: 1 } }, { playerLevel: 15 }, { fleaAvailable: true }, { barterAvailable: false }, { barterExcludeDogtags: true }, { ownedModIds: ['m4'] }]) {
     assert.notDeepEqual(gunsmithRequestOf({ ...FULL, ...change }, TASK, false), gunsmithRequestOf(FULL, TASK, false), JSON.stringify(change));
   }
   // The budget, the minimums, the filters and the TrueErgo / Prevent Overswing controls are not the task's.
-  for (const key of ['max_price', 'use_true_ergo', 'prevent_overswing', 'equip_ergo_modifier', 'exclude_categories', 'max_moa', 'use_tchebycheff', 'owned_items']) {
+  for (const key of ['max_price', 'use_true_ergo', 'prevent_overswing', 'equip_ergo_modifier', 'exclude_categories', 'max_moa', 'use_tchebycheff']) {
     assert.equal(gunsmith[key], undefined, key);
   }
   assert.deepEqual(gunsmith.exclude_items, ['big-mag'], 'the parts the task rules out, not the player filter');

@@ -23,7 +23,11 @@
     "fast": "Rychlé",
     "auto": "Auto",
     "precise": "Přesné",
-    "solver_precision_tooltip": "Auto: Přesné, ale Rychlé u největších zbraní se zapnutým TrueErgo nebo Zabránit překmitu (Analýza zůstává na Přesné).\nRychlé: rychlé, ale přibližné.\nPřesné: dokáže nejlepší sestavu, nebo že žádná neexistuje, pokud skončí včas."
+    "solver_precision_tooltip": "Auto: Přesné, ale Rychlé u největších zbraní se zapnutým TrueErgo nebo Zabránit překmitu (Analýza zůstává na Přesné).\nRychlé: rychlé, ale přibližné.\nPřesné: dokáže nejlepší sestavu, nebo že žádná neexistuje, pokud skončí včas.",
+    "required_unsold": "S vaším nastavením nelze koupit: {{name}}",
+    "owned_parts": "Díly, které máte",
+    "owned_parts_hint": "Zdarma, i když je nemůžete koupit. Chcete-li díl na zbraň, zamkněte ho.",
+    "owned_copies": "Kolik jich máte"
   },
   "advanced": {
     "title": "Pokročilé",
@@ -49,7 +53,8 @@
     "required_categories": "Vyžadované kategorie",
     "ready_description": "Vyberte úkol gunsmithe pro vygenerování sestavy",
     "cannot_buy": "Díly pro tento úkol zatím nemůžete koupit.",
-    "no_build": "S aktuálním nastavením trhu a obchodníků tento úkol nesplní žádná sestava."
+    "no_build": "S aktuálním nastavením trhu a obchodníků tento úkol nesplní žádná sestava.",
+    "owned_hint": "Tyto díly jsou zdarma, i když je nemůžete koupit."
   },
   "explore": {
     "tradeoff_strategy": "Strategie kompromisů",
@@ -439,7 +444,7 @@
     "explore_frontier": "Sestava leží na <pareto>Paretově frontě</pareto>, když žádná jiná není v jedné vlastnosti lepší a v ostatních aspoň stejně dobrá. Karta {{optimize}} najde sestavu, která nejlépe odpovídá vašim vahám. Karta {{explore}} vykreslí frontu dvou vlastností, pro jednu zbraň nebo pro více zbraní v jednom grafu.",
     "explore_limits": "Limity z karty {{optimize}} platí i na kartě {{explore}}, kde se zobrazují jako štítky, které můžete odebrat. Kliknutím na bod zobrazíte jeho sestavu, tlačítkem „{{openIn}}“ s ní budete pokračovat.",
     "recovery_title": "Když žádná sestava nevyhovuje",
-    "recovery_desc": "Když žádná sestava nevyhovuje, karta {{optimize}} uvolní každý limit zvlášť a vypíše všechny jednotlivé změny, které vám sestavu dají, například vyšší rozpočet nebo úroveň obchodníka. Jedním kliknutím se změna použije a hledání se spustí znovu. Karta {{gunsmith}} nikdy nemění požadavky úkolu. Zkouší jen to, co omezuje nákup: bleší trh, úrovně obchodníků, bartry a úroveň hráče.",
+    "recovery_desc": "Když žádná sestava nevyhovuje, karta {{optimize}} uvolní každý limit zvlášť a vypíše všechny jednotlivé změny, které vám sestavu dají, například vyšší rozpočet nebo úroveň obchodníka. Jedním kliknutím se změna použije a hledání se spustí znovu. Karta {{gunsmith}} nikdy nemění požadavky úkolu. Zkouší jen to, co omezuje nákup: bleší trh, úrovně obchodníků, bartry a úroveň hráče. Pokud vyžadovaný díl nelze koupit, obě karty mohou také nabídnout jeho označení jako dílu, který už máte.",
     "gunsmith_desc": "Nejlevnější sestava, která splní požadavky úkolu, protože za lepší vlastnosti úkol nic navíc nedává. Řídí se vaším nastavením obchodníků, blešího trhu, bartrů a úrovně hráče, ale ne rozpočtem ani filtry dílů. Požadavky, pro které optimalizátor nemá data, například velikost v inventáři, se vypíšou, abyste je ověřili ve hře.",
     "glossary_engine_desc": "Dva přesné řešiče. DP porovnává částečné sestavy a dokazuje mezeru 0. MILP přebírá požadavky, které DP nezvládne, a dokazuje odpověď v malé toleranci. Režim Rychlé vždy běží na MILP a dává přibližný výsledek.",
     "diagram": {
@@ -498,7 +503,7 @@
     "mods_title": "Vybrat díly",
     "mods_search_placeholder": "Hledat díly podle názvu",
     "mod_category": "Kategorie dílu",
-    "mods_hint": "Kliknutím vyžadovat · − zakázat",
+    "mods_hint": "Kliknutím vyžadovat · − zakázat · taška, pokud ho máte",
     "mods_selected": "Vyžadováno {{included}}, zakázáno {{excluded}}",
     "mod_ban": "Zakázat tento díl",
     "mod_unban": "Zrušit zákaz",
@@ -510,7 +515,13 @@
     "mod_blocked": "Nekompatibilní s dílem, který vyžadujete",
     "mods_blocked_count": "Vyloučeno {{count}}",
     "mod_group_other": "Ostatní",
-    "change_weapon": "Změnit"
+    "change_weapon": "Změnit",
+    "mod_own": "Mám ho",
+    "mod_disown": "Nemám ho",
+    "mod_unsold": "Teď nelze koupit",
+    "mod_unsold_tooltip": "S aktuálním nastavením ho nenabízí žádný obchodník, bartr ani bleší trh. Použít ho můžete, pokud ho máte nebo je součástí presetu zbraně.",
+    "owned_count": "Vlastní ×{{count}}",
+    "owned_hint": "Klikněte na díly, které máte"
   },
   "reasons": {
     "approximateModelInfeasible": "Režim Rychlé nenašel žádnou sestavu. Zkuste Přesné.",
@@ -571,7 +582,8 @@
     "trader_levels": "Zvýšit úrovně obchodníků: {{traders}}",
     "barter_available": "Povolit bartry",
     "barter_exclude_dogtags": "Povolit výměny za psí známky",
-    "player_level": "Zvýšit úroveň hráče na {{value}}"
+    "player_level": "Zvýšit úroveň hráče na {{value}}",
+    "owned_items": "Už mám: {{parts}}"
   },
   "summary": {
     "flea_on": "Bleší trh zap.",
@@ -580,6 +592,7 @@
     "traders_off": "Vypnutí obchodníci: {{count}}",
     "locked": "Vyžadováno: {{count}}",
     "banned": "Zakázáno: {{count}}",
-    "seconds": "{{count}} s"
+    "seconds": "{{count}} s",
+    "owned": "Vlastní: {{count}}"
   }
 }

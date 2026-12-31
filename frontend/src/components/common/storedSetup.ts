@@ -4,6 +4,7 @@
  */
 
 import type { ExploreTradeoff } from '../../runs/runState';
+import { inspectOwnedItems } from '../../solver/physical/ownedItems';
 import { MIN_PRICE_WEIGHT } from '../ternaryKeys';
 
 export interface StoredSetup {
@@ -25,6 +26,7 @@ export interface StoredSetup {
   excludedModIds: string[];
   includedCategories: string[];
   excludedCategories: string[];
+  ownedModIds: string[];
   exploreTradeoff: ExploreTradeoff;
   exploreSteps: number;
   useExploreBudget: boolean;
@@ -36,7 +38,7 @@ export const SETUP_STORAGE_KEY = 'setup';
 
 export const DEFAULT_SETUP: Readonly<StoredSetup> = {
   weaponId: '', exploreIds: [], ergoWeight: 33, recoilWeight: 34, priceWeight: 33, useBudget: false, maxPrice: 200_000, minErgo: 0, useMinMag: false,
-  minMagCapacity: 0, useMOA: false, maxMOA: 0, filterScope: '', includedModIds: [], excludedModIds: [], includedCategories: [], excludedCategories: [],
+  minMagCapacity: 0, useMOA: false, maxMOA: 0, filterScope: '', includedModIds: [], excludedModIds: [], includedCategories: [], excludedCategories: [], ownedModIds: [],
   exploreTradeoff: 'price', exploreSteps: 10, useExploreBudget: false, exploreBudgetValue: 0, gunsmithTaskId: '',
 };
 
@@ -51,7 +53,7 @@ const upTo100 = within(0, 100);
 const VALID: Record<keyof StoredSetup, Check> = {
   weaponId: id, exploreIds: ids, ergoWeight: upTo100, recoilWeight: upTo100, priceWeight: upTo100, useBudget: flag, maxPrice: amount, minErgo: upTo100,
   useMinMag: flag, minMagCapacity: amount, useMOA: flag, maxMOA: amount, filterScope: id, includedModIds: ids, excludedModIds: ids,
-  includedCategories: ids, excludedCategories: ids, exploreTradeoff: v => v === 'price' || v === 'recoil' || v === 'ergo', exploreSteps: within(10, 81),
+  includedCategories: ids, excludedCategories: ids, ownedModIds: v => Array.isArray(v) && inspectOwnedItems(v).ok, exploreTradeoff: v => v === 'price' || v === 'recoil' || v === 'ergo', exploreSteps: within(10, 81),
   useExploreBudget: flag, exploreBudgetValue: amount, gunsmithTaskId: id,
 };
 

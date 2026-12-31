@@ -61,7 +61,7 @@ const LEVELS: AuthorityLevel[] = ['certified_optimal', 'approximate_optimal', 'f
 /** The buttons and lines under an answer with no build: the kinds the Optimize tab has a control for. */
 const RELAX_KEYS = [
   'intro', 'checking', 'none', 'max_moa', 'max_price', 'min_ergonomics', 'min_ergonomics_off', 'min_mag_capacity', 'min_mag_capacity_off', 'prevent_overswing',
-  'include_items', 'include_categories', 'exclude_items', 'exclude_categories', 'flea_available', 'trader_levels', 'barter_available', 'barter_exclude_dogtags', 'player_level',
+  'include_items', 'include_categories', 'exclude_items', 'exclude_categories', 'flea_available', 'trader_levels', 'barter_available', 'barter_exclude_dogtags', 'player_level', 'owned_items',
 ].map(k => `relax.${k}`);
 
 /** Every key the pure helpers can ask for. */

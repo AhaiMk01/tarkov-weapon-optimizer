@@ -23,7 +23,11 @@
     "fast": "빠름",
     "auto": "자동",
     "precise": "정밀",
-    "solver_precision_tooltip": "자동: 정밀을 사용하되, TrueErgo나 조준 초과 방지를 켜면 가장 큰 무기는 빠름을 사용합니다('분석'은 정밀 유지).\n빠름: 빠르지만 근사치입니다.\n정밀: 시간 안에 끝나면 최고의 빌드 또는 빌드가 없음을 증명합니다."
+    "solver_precision_tooltip": "자동: 정밀을 사용하되, TrueErgo나 조준 초과 방지를 켜면 가장 큰 무기는 빠름을 사용합니다('분석'은 정밀 유지).\n빠름: 빠르지만 근사치입니다.\n정밀: 시간 안에 끝나면 최고의 빌드 또는 빌드가 없음을 증명합니다.",
+    "required_unsold": "현재 설정으로 살 수 없음: {{name}}",
+    "owned_parts": "가지고 있는 부품",
+    "owned_parts_hint": "살 수 없는 부품도 비용 없이 쓸 수 있습니다. 총에 장착하려면 잠그세요.",
+    "owned_copies": "보유 수량"
   },
   "advanced": {
     "title": "고급",
@@ -49,7 +53,8 @@
     "required_categories": "필수 카테고리",
     "ready_description": "건스미스 과제를 선택하여 빌드 생성",
     "cannot_buy": "아직 이 임무에 필요한 부품을 살 수 없습니다.",
-    "no_build": "현재 마켓 및 상인 설정으로는 이 임무를 통과하는 빌드가 없습니다."
+    "no_build": "현재 마켓 및 상인 설정으로는 이 임무를 통과하는 빌드가 없습니다.",
+    "owned_hint": "이 부품은 살 수 없어도 비용 없이 쓸 수 있습니다."
   },
   "explore": {
     "tradeoff_strategy": "절충 전략",
@@ -439,7 +444,7 @@
     "explore_frontier": "한 능력치가 더 좋으면서 나머지도 같거나 더 좋은 다른 빌드가 없으면, 그 빌드는 <pareto>파레토 프런티어</pareto> 위에 있습니다. '{{optimize}}' 탭은 가중치에 가장 잘 맞는 빌드 하나를 찾습니다. '{{explore}}' 탭은 두 능력치의 프런티어를 한 무기에 대해, 또는 한 차트에 여러 무기를 겹쳐 그립니다.",
     "explore_limits": "'{{optimize}}' 탭에서 정한 제한은 '{{explore}}' 탭에도 적용되며, 지울 수 있는 태그로 표시됩니다. 점을 클릭하면 빌드를 볼 수 있고, '{{openIn}}'로 이어서 조정할 수 있습니다.",
     "recovery_title": "맞는 빌드가 없을 때",
-    "recovery_desc": "맞는 빌드가 없으면 '{{optimize}}' 탭은 제한을 하나씩 풀어 보고, 그 하나만으로 빌드가 나오는 변경을 모두 보여 줍니다. 예산이나 상인 레벨을 올리는 것 등입니다. 한 번 클릭하면 변경이 적용되고 다시 검색합니다. '{{gunsmith}}' 탭은 과제 요구 사항을 바꾸지 않습니다. 플리마켓, 상인 레벨, 물물교환, 플레이어 레벨처럼 구매를 제한하는 설정만 시도합니다.",
+    "recovery_desc": "맞는 빌드가 없으면 '{{optimize}}' 탭은 제한을 하나씩 풀어 보고, 그 하나만으로 빌드가 나오는 변경을 모두 보여 줍니다. 예산이나 상인 레벨을 올리는 것 등입니다. 한 번 클릭하면 변경이 적용되고 다시 검색합니다. '{{gunsmith}}' 탭은 과제 요구 사항을 바꾸지 않습니다. 플리마켓, 상인 레벨, 물물교환, 플레이어 레벨처럼 구매를 제한하는 설정만 시도합니다. 필수 부품을 살 수 없으면 두 탭 모두 이미 가지고 있는 부품으로 표시하는 방법도 제안합니다.",
     "gunsmith_desc": "과제 요구 사항을 충족하는 가장 저렴한 빌드를 찾습니다. 능력치가 더 좋아도 보상이 늘지 않기 때문입니다. 상인, 플리마켓, 물물교환, 플레이어 레벨 설정은 따르지만 예산과 부품 필터는 쓰지 않습니다. 인벤토리 크기처럼 데이터가 없는 요구 사항은 게임에서 직접 확인하도록 목록으로 표시합니다.",
     "glossary_engine_desc": "두 가지 정확한 솔버입니다. DP는 부분 빌드를 비교해 간격 0을 증명합니다. MILP는 DP가 처리할 수 없는 요청을 맡아 작은 허용 오차 안에서 답을 증명합니다. 빠른 모드는 항상 MILP로 실행되며 근사 결과를 냅니다.",
     "diagram": {
@@ -498,7 +503,7 @@
     "mods_title": "부품 선택",
     "mods_search_placeholder": "이름으로 부품 검색",
     "mod_category": "부품 카테고리",
-    "mods_hint": "클릭하면 필수 · −는 금지",
+    "mods_hint": "클릭하면 필수 · −는 금지 · 가방은 보유",
     "mods_selected": "필수 {{included}}, 금지 {{excluded}}",
     "mod_ban": "이 부품 금지",
     "mod_unban": "금지 해제",
@@ -510,7 +515,13 @@
     "mod_blocked": "필수로 지정한 부품과 호환되지 않습니다",
     "mods_blocked_count": "{{count}}개 제외됨",
     "mod_group_other": "기타",
-    "change_weapon": "변경"
+    "change_weapon": "변경",
+    "mod_own": "가지고 있음",
+    "mod_disown": "가지고 있지 않음",
+    "mod_unsold": "지금 구매 불가",
+    "mod_unsold_tooltip": "현재 설정으로는 상인, 물물교환, 플리마켓 어디에서도 살 수 없습니다. 이미 가지고 있거나 총기 프리셋에 포함된 경우에는 사용할 수 있습니다.",
+    "owned_count": "보유 ×{{count}}",
+    "owned_hint": "가지고 있는 부품을 클릭하세요"
   },
   "reasons": {
     "approximateModelInfeasible": "빠른 모드에서는 빌드를 찾지 못했습니다. 정밀 모드를 시도해 보세요.",
@@ -571,7 +582,8 @@
     "trader_levels": "상인 레벨 올리기: {{traders}}",
     "barter_available": "물물교환 허용",
     "barter_exclude_dogtags": "인식표 교환 허용",
-    "player_level": "플레이어 레벨을 {{value}}(으)로 올리기"
+    "player_level": "플레이어 레벨을 {{value}}(으)로 올리기",
+    "owned_items": "이미 가지고 있음: {{parts}}"
   },
   "summary": {
     "flea_on": "플리마켓 켜짐",
@@ -580,6 +592,7 @@
     "traders_off": "꺼진 상인: {{count}}",
     "locked": "필수 {{count}}",
     "banned": "금지 {{count}}",
-    "seconds": "{{count}}초"
+    "seconds": "{{count}}초",
+    "owned": "보유 {{count}}"
   }
 }

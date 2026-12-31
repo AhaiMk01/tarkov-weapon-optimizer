@@ -23,9 +23,11 @@ import { ergoAxisOf } from './exploreAxis'
 import { pointAsBuild, samePoint } from './exploreBuild'
 import { hasNoBuildsUnderLimits, recoveryActionsOf } from './exploreLimits'
 import type { AxisLimit, RecoveryId, SharedRequest } from './exploreLimits'
+import { relaxationActionOf } from '../optimize/relaxation'
+import type { ControlPatch, RelaxationContext } from '../optimize/relaxation'
 import { cancelReasonOf, pointsOfRuns, runLineOf, settledResponseOf } from './exploreView'
 import type { ExploreWeaponRun } from './exploreView'
-import { showsExploreResults, type ExploreState } from '../../runs/runState'
+import { showsExploreResults, type DiagnosisState, type ExploreState } from '../../runs/runState'
 
 const { Text } = Typography
 const { useToken } = theme
@@ -62,6 +64,9 @@ interface ExploreResultProps {
   sharedRequest: SharedRequest
   axisLimit: AxisLimit | null
   onRecover: (id: RecoveryId) => void
+  diagnosis: DiagnosisState | null
+  relaxationContext: RelaxationContext
+  onRelax: (patch: ControlPatch) => void
   onCopyBuild: (build: OptimizeResponse, weaponName: string) => void
   onOpenInOptimize: (build: OptimizeResponse, weaponId: string) => void
   viewMode: ManifestView
@@ -79,6 +84,9 @@ export function ExploreResult({
   sharedRequest,
   axisLimit,
   onRecover,
+  diagnosis,
+  relaxationContext,
+  onRelax,
   onCopyBuild,
   onOpenInOptimize,
   viewMode,
@@ -311,7 +319,10 @@ export function ExploreResult({
   const openButton = inspected && (
     <Button type="primary" icon={<OptimizeIcon />} onClick={() => openInOptimize(inspected)}>{t('explore.open_in_optimize')}</Button>
   )
-  const recoveryActions = hasNoBuildsUnderLimits(run) ? recoveryActionsOf(sharedRequest, axisLimit, t) : []
+  const recoveryActions = hasNoBuildsUnderLimits(run) ? [
+    ...(diagnosis?.relaxations.flatMap(r => relaxationActionOf(r, relaxationContext, t) ?? []) ?? []).map(({ label, patch }) => ({ label, onClick: () => onRelax(patch) })),
+    ...recoveryActionsOf(sharedRequest, axisLimit, t).map(({ id, label }) => ({ label, onClick: () => onRecover(id) })),
+  ] : []
 
   const inspect = (point: ExplorePoint) => {
     setDetailPoint(point)
@@ -375,7 +386,7 @@ export function ExploreResult({
           action={action}
         />
         {recoveryActions.length > 0 && (
-          <RecoveryCard hint={t('explore.recover_hint')} actions={recoveryActions.map(({ id, label }) => ({ label, onClick: () => onRecover(id) }))} />
+          <RecoveryCard hint={t('explore.recover_hint')} actions={recoveryActions} />
         )}
       </div>
       <div className="explore-panes" data-split={split}>

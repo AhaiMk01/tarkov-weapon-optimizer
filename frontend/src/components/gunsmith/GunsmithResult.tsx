@@ -6,9 +6,8 @@ import { BuildView } from '../common/BuildView'
 import { FailureCard, ResultStatusCard } from '../common/ResultStatus'
 import type { RunAction } from '../common/RunButton'
 import type { DiagnosisState, SingleRun } from '../../runs/runState'
-import type { TraderLevels } from '../../solver/types'
 import { InfeasibleHelp } from '../optimize/InfeasibleHelp'
-import type { ControlPatch } from '../optimize/relaxation'
+import type { ControlPatch, RelaxationContext } from '../optimize/relaxation'
 import { authorityOf } from '../common/resultView'
 import type { ManifestView } from '../common/manifestView'
 
@@ -18,7 +17,7 @@ interface GunsmithResultProps {
   stale: boolean
   /** The buying limits (market, barters, levels) that keep the task from having a build. */
   diagnosis: DiagnosisState | null
-  traderLevels: TraderLevels
+  relaxationContext: RelaxationContext
   onRelax: (patch: ControlPatch) => void
   viewMode: ManifestView
   onViewModeChange: (v: ManifestView) => void
@@ -26,7 +25,7 @@ interface GunsmithResultProps {
   onCopy: () => void
 }
 
-export function GunsmithResult({ run, stale, diagnosis, traderLevels, onRelax, viewMode, onViewModeChange, action, onCopy }: GunsmithResultProps) {
+export function GunsmithResult({ run, stale, diagnosis, relaxationContext, onRelax, viewMode, onViewModeChange, action, onCopy }: GunsmithResultProps) {
   const { t } = useTranslation()
   const { failure } = run
   const { response: result, task } = run.result ?? {}
@@ -48,7 +47,7 @@ export function GunsmithResult({ run, stale, diagnosis, traderLevels, onRelax, v
         stale={stale}
         noBuildText={diagnosis?.relaxations.length ? t('gunsmith.cannot_buy') : t('gunsmith.no_build')}
       />
-      {diagnosis && <InfeasibleHelp diagnosis={diagnosis} traderLevels={traderLevels} onRelax={onRelax} />}
+      {diagnosis && <InfeasibleHelp diagnosis={diagnosis} context={relaxationContext} onRelax={onRelax} />}
       {hasBuild && result.final_stats && (
         <>
           <BuildSummary

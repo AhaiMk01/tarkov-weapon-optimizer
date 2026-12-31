@@ -66,9 +66,9 @@ test('Market & Trader Access: the flea market, the traders that are off and what
 });
 
 test('Mod Filter: the counts, and nothing for an empty filter', () => {
-  assert.deepEqual(modFilterSummary(0, 0, t), []);
-  assert.deepEqual(modFilterSummary(0, 1, t), ['1 banned']);
-  assert.deepEqual(modFilterSummary(2, 1, t), ['2 locked', '1 banned']);
+  assert.deepEqual(modFilterSummary(0, 0, 0, t), []);
+  assert.deepEqual(modFilterSummary(0, 1, 0, t), ['1 banned']);
+  assert.deepEqual(modFilterSummary(2, 1, 3, t), ['2 locked', '1 banned', '3 owned']);
 });
 
 test('Advanced: the precision and the time limit, then the switches that act', () => {

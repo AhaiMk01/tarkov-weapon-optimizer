@@ -5,12 +5,11 @@
 
 import type { Relaxation } from '../../api/client'
 import type { RequestDomainState } from '../../api/requestDomain'
-import type { TraderLevels } from '../../solver/types'
 import { formatPrice } from '../common/statFormat'
 
 export type ControlPatch = Partial<Pick<RequestDomainState,
   'maxPrice' | 'minErgo' | 'useMinMag' | 'minMagCapacity' | 'preventOverswing' | 'includedModIds' | 'excludedModIds' | 'includedCategories'
-  | 'excludedCategories' | 'traderLevels' | 'playerLevel' | 'fleaAvailable' | 'barterAvailable' | 'barterExcludeDogtags'
+  | 'excludedCategories' | 'ownedModIds' | 'traderLevels' | 'playerLevel' | 'fleaAvailable' | 'barterAvailable' | 'barterExcludeDogtags'
 > & { maxMoa: number }>
 
 export interface RelaxationAction {
@@ -20,7 +19,12 @@ export interface RelaxationAction {
 
 type Translate = (key: string, params: Record<string, string | number>) => string
 
-export function relaxationActionOf(relaxation: Relaxation, traderLevels: TraderLevels, t: Translate): RelaxationAction | null {
+export interface RelaxationContext extends Pick<RequestDomainState, 'traderLevels'> {
+  ownedModIds: readonly string[]
+  partName: (id: string) => string
+}
+
+export function relaxationActionOf(relaxation: Relaxation, { traderLevels, ownedModIds, partName }: RelaxationContext, t: Translate): RelaxationAction | null {
   const action = (patch: ControlPatch, params: Record<string, string | number> = {}): RelaxationAction => ({ label: t(`relax.${relaxation.kind}`, params), patch })
   switch (relaxation.kind) {
     case 'max_moa': return action({ maxMoa: relaxation.value }, { value: relaxation.value.toFixed(2) })
@@ -32,6 +36,7 @@ export function relaxationActionOf(relaxation: Relaxation, traderLevels: TraderL
         ? action({ minMagCapacity: relaxation.value }, { value: relaxation.value })
         : { label: t('relax.min_mag_capacity_off', {}), patch: { useMinMag: false, minMagCapacity: 0 } }
     case 'prevent_overswing': return action({ preventOverswing: false })
+    case 'owned_items': return action({ ownedModIds: [...ownedModIds, ...relaxation.ids] }, { parts: relaxation.ids.map(partName).join(', ') })
     case 'include_items': return action({ includedModIds: [] })
     case 'include_categories': return action({ includedCategories: [] })
     case 'exclude_items': return action({ excludedModIds: [] })

@@ -23,7 +23,11 @@
     "fast": "快速",
     "auto": "自动",
     "precise": "精确",
-    "solver_precision_tooltip": "自动：使用「精确」；仅当开启 TrueErgo 或防止过摆时，最大的武器改用「快速」（“属性权衡”仍用「精确」）。\n快速：速度快，结果为近似。\n精确：在时限内完成时，证明最优配装或证明无解。"
+    "solver_precision_tooltip": "自动：使用「精确」；仅当开启 TrueErgo 或防止过摆时，最大的武器改用「快速」（“属性权衡”仍用「精确」）。\n快速：速度快，结果为近似。\n精确：在时限内完成时，证明最优配装或证明无解。",
+    "required_unsold": "按当前设置买不到：{{name}}",
+    "owned_parts": "已有配件",
+    "owned_parts_hint": "不花钱，买不到的也能装。想装上枪，再点锁定。",
+    "owned_copies": "数量"
   },
   "advanced": {
     "title": "高级",
@@ -49,7 +53,8 @@
     "required_categories": "指定类别",
     "ready_description": "选一个枪匠任务，自动生成满足条件的配装方案。",
     "cannot_buy": "你目前还买不到这个任务需要的配件。",
-    "no_build": "以你当前的市场和商人设置，没有配装能通过这个任务。"
+    "no_build": "以你当前的市场和商人设置，没有配装能通过这个任务。",
+    "owned_hint": "这些配件不花钱，买不到的也能装。"
   },
   "explore": {
     "tradeoff_strategy": "侧重方向",
@@ -319,7 +324,7 @@
     "acq_preset": "预设自带",
     "acq_preset_tooltip": "由基础预设自带，无额外费用。",
     "all_from_preset": "所有配件均来自基础预设",
-    "acq_owned": "已拥有",
+    "acq_owned": "已有",
     "acq_owned_tooltip": "取自你自己的库存，无需花费。",
     "owned_receiver": "使用你自己的{{name}}（无法购买）",
     "owned_receiver_short": "你自己的（无法购买）",
@@ -393,7 +398,7 @@
     "barter_label": "以物易物：",
     "barter_desc": "根据所需兑换物品的跳蚤市场总价值折算为等效卢布成本。",
     "presets_title": "枪械预设拆解与机匣计价",
-    "presets_desc": "优化器会同时评估裸枪机匣和商人成枪预设。预设按其列出的数量免费提供自带配件；每个已安装的副本都作为独立配件显示，并标明来源（预设、已拥有或购买）。购物清单的合计就是真实花费。",
+    "presets_desc": "优化器会同时评估裸枪机匣和商人成枪预设。预设按其列出的数量免费提供自带配件；每个已安装的副本都作为独立配件显示，并标明来源（预设、已有或购买）。购物清单的合计就是真实花费。",
     "cache_title": "缓存与刷新",
     "cache_desc": "游戏数据在浏览器中保存 1 小时。游戏更新后，点击页面顶部的“{{refresh}}”（手机上在菜单中）即可清空缓存并下载最新数据。",
     "glossary_ted_title": "TED（真实人机差值）",
@@ -439,7 +444,7 @@
     "explore_frontier": "如果没有其他配装能在某项属性上更好、同时其余属性都不差，这个配装就在<pareto>帕累托前沿</pareto>上。“{{optimize}}”找出最符合你权重的那一个配装。“{{explore}}”画出两项属性之间的前沿，可以只看一把武器，也可以在同一张图上对比多把。",
     "explore_limits": "在“{{optimize}}”中设置的限制同样适用于“{{explore}}”，并显示为可移除的标签。点击曲线上的点可查看配装，也可以点“{{openIn}}”继续调整。",
     "recovery_title": "没有可行配装时",
-    "recovery_desc": "如果没有配装满足条件，“{{optimize}}”会逐个放宽每项限制，并列出所有只改一项就能得到配装的办法，例如提高预算或商人等级。点击一下即可应用并重新搜索。“{{gunsmith}}”不会改动任务要求，只尝试放宽购买条件：跳蚤市场、商人等级、以物换物和玩家等级。",
+    "recovery_desc": "如果没有配装满足条件，“{{optimize}}”会逐个放宽每项限制，并列出所有只改一项就能得到配装的办法，例如提高预算或商人等级。点击一下即可应用并重新搜索。“{{gunsmith}}”不会改动任务要求，只尝试放宽购买条件：跳蚤市场、商人等级、以物换物和玩家等级。如果必选的配件买不到，两个标签页都会提供把它标记为已有的选项。",
     "gunsmith_desc": "找出满足任务要求的最便宜配装，因为属性更好也没有额外奖励。它遵循你的商人、跳蚤市场、以物换物和玩家等级设置，但不使用你的预算和配件筛选。优化器没有数据的要求（例如占用格子大小）会列出来，由你在游戏中自行确认。",
     "glossary_engine_desc": "两个精确求解器。DP 逐一比较局部配装，证明间隙为 0。MILP 处理 DP 无法处理的请求，并在很小的容差内证明结果。快速模式始终由 MILP 运行，给出近似结果。",
     "diagram": {
@@ -498,7 +503,7 @@
     "mods_title": "选择配件",
     "mods_search_placeholder": "按名称搜索配件",
     "mod_category": "配件类别",
-    "mods_hint": "点击必选 · − 禁用",
+    "mods_hint": "点击必选 · − 禁用 · 背包标为已有",
     "mods_selected": "必选 {{included}}，禁用 {{excluded}}",
     "mod_ban": "禁用此配件",
     "mod_unban": "取消禁用",
@@ -510,7 +515,13 @@
     "mod_blocked": "与已必选的配件冲突",
     "mods_blocked_count": "已排除 {{count}}",
     "mod_group_other": "其他",
-    "change_weapon": "更换"
+    "change_weapon": "更换",
+    "mod_own": "我有这个",
+    "mod_disown": "取消“已有”",
+    "mod_unsold": "现在买不到",
+    "mod_unsold_tooltip": "按当前设置，商人、以物换物和跳蚤市场都买不到。你已经有它，或枪械预设自带它时，仍然可以用。",
+    "owned_count": "已有 ×{{count}}",
+    "owned_hint": "点击选出你有的配件"
   },
   "reasons": {
     "approximateModelInfeasible": "快速模式没有找到配装，可以试试精确模式。",
@@ -571,7 +582,8 @@
     "trader_levels": "提高商人等级：{{traders}}",
     "barter_available": "允许以物换物",
     "barter_exclude_dogtags": "允许狗牌交易",
-    "player_level": "将玩家等级提高到 {{value}}"
+    "player_level": "将玩家等级提高到 {{value}}",
+    "owned_items": "我已有：{{parts}}"
   },
   "summary": {
     "flea_on": "跳蚤开",
@@ -580,6 +592,7 @@
     "traders_off": "已关闭商人：{{count}}",
     "locked": "必选 {{count}}",
     "banned": "禁用 {{count}}",
-    "seconds": "{{count}} 秒"
+    "seconds": "{{count}} 秒",
+    "owned": "已有 {{count}}"
   }
 }

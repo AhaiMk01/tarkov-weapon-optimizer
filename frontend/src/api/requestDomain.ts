@@ -2,11 +2,11 @@
  * The request domain of the UI (ADR 0013 section 5, Phase 2.8): the one place that turns the current control state into the normalized hard
  * constraints and acquisition settings of a request.
  *
- * Optimize, Explore and the MOA floor are all asked about the SAME domain, and the Gunsmith call about the same acquisition settings of it. The floor in
+ * Optimize, Explore and the MOA floor are all asked about the SAME domain, and the Gunsmith call about the same acquisition settings and owned parts of it. The floor in
  * particular is not "just the weapon id":
  * it carries every field of the Optimize domain (market, trader and flea settings, levels, every hard constraint, TrueErgo / Prevent Overswing,
  * the budget, the filters) except the MOA cap it searches, plus no objective (its objective is a constant zero) and no precision (it is always
- * Precise). `owned_items` is deliberately absent: there is no stash input in this phase, and an omitted list means zero stock (ADR 0008).
+ * Precise).
  *
  * `allow_repeated_parts` (the Advanced menu, Fast only) is NOT part of the domain: it is a model option of the Optimize and Explore requests
  * (`OptimizeExtras`, `ExploreExtras`), so toggling it never re-asks the floor, which is always Precise and ignores it. The time limit of the same menu
@@ -36,6 +36,8 @@ export interface RequestDomainState {
   excludedModIds: readonly string[];
   includedCategories: readonly string[];
   excludedCategories: readonly string[];
+  /** Parts the player already has, one entry per copy. Omitted: none (ADR 0008). */
+  ownedModIds?: readonly string[];
   traderLevels: TraderLevels;
   playerLevel: number;
   fleaAvailable: boolean;
@@ -43,13 +45,14 @@ export interface RequestDomainState {
   barterExcludeDogtags: boolean;
 }
 
-/** The acquisition settings, the part of the domain every operation asks under (the Gunsmith call included). */
+/** The acquisition settings and the owned parts, the part of the domain every operation asks under (the Gunsmith call included). */
 const acquisitionRequestOf = (s: RequestDomainState) => ({
   trader_levels: s.traderLevels,
   player_level: s.playerLevel,
   flea_available: s.fleaAvailable,
   barter_available: s.barterAvailable,
   barter_exclude_dogtags: s.barterExcludeDogtags,
+  ...(s.ownedModIds !== undefined && s.ownedModIds.length > 0 && { owned_items: [...s.ownedModIds] }),
 });
 
 /**

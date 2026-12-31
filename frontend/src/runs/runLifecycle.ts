@@ -1,8 +1,9 @@
 /**
- * How a request runs and what the UI is told about it: the sequence every solve shares (busy, let the MOA floor settle, take the controller, call
+ * How a request runs and what the UI is told about it: the sequence every solve shares (take the controller, busy, let the MOA floor settle, call
  * the API, announce, classify a failure, release the controller) for Optimize and Gunsmith, the per-weapon Explore loop, and the MOA floor's
  * debounce, sequence guard and retry. A request that has no build is then diagnosed in the background (`diagnosis` in the state): Optimize about every
- * limit it set, Gunsmith about the acquisition limits only (the task's own requirements are not the player's to change).
+ * limit it set, Gunsmith about the acquisition limits only (the task's own requirements are not the player's to change), Explore about parts the
+ * player may own (its other suggestions are plain switches).
  * State is `runState.ts`; this module only moves it between phases.
  *
  * Nothing here reaches for React, the worker or the DOM: the API client, the request controllers, the toast, the log and the clock are passed in
@@ -16,10 +17,13 @@ import { retainedFloorOf, floorViewOf } from '../components/common/floorView';
 import { authorityOf, hasNoBuildUnderLimits, reasonViewOf, resultViewOf, toastOf } from '../components/common/resultView';
 import { asExploreSnapshot, exploreToastOf, retainedExploreOf } from '../components/explore/exploreView';
 import type { ExploreWeaponRun } from '../components/explore/exploreView';
+import { hasNoBuildsUnderLimits } from '../components/explore/exploreLimits';
 import { keyEntries } from '../solver/domainFields';
+import { canonicalizeOwnedItems } from '../solver/reuseKey';
+import { CancellationError } from '../solver/runtimeErrors';
 import { askedKeyOf } from './askedKey';
 import { idleRuns, reduceExplore, reduceFloor, reduceRun } from './runState';
-import type { Answer, DiagnosisState, ExploreEvent, ExploreTradeoff, FloorEvent, RunEvent, RunsState, SingleKind } from './runState';
+import type { Answer, DiagnosedKind, DiagnosisState, ExploreEvent, ExploreTradeoff, FloorEvent, RunEvent, RunsState, SingleKind } from './runState';
 
 export interface Toast {
   type: 'success' | 'info' | 'warning' | 'error';
@@ -49,14 +53,17 @@ export interface RunLifecycleDeps {
 /** A change of the MOA floor's inputs waits this long before it is asked, so dragging a slider does not start a solve per tick. */
 export const FLOOR_DEBOUNCE_MS = 400;
 
-/** What differs between the two single-request runs: the failure toast, the log line, and the limits a request with no build is diagnosed about. */
+/** What differs between the two single-request runs: the failure toast and the log line. */
 const SINGLE = {
-  optimize: { failedKey: 'toast.optimize_failed', failedLog: 'Optimization failed', diagnosed: 'all' },
-  gunsmith: { failedKey: 'toast.gunsmith_failed', failedLog: 'Gunsmith optimization failed', diagnosed: 'acquisition' },
-} as const satisfies Record<SingleKind, { failedKey: string; failedLog: string; diagnosed: DiagnosisLimits }>;
+  optimize: { failedKey: 'toast.optimize_failed', failedLog: 'Optimization failed' },
+  gunsmith: { failedKey: 'toast.gunsmith_failed', failedLog: 'Gunsmith optimization failed' },
+} as const satisfies Record<SingleKind, { failedKey: string; failedLog: string }>;
+
+const DIAGNOSED: Record<DiagnosedKind, DiagnosisLimits> = { optimize: 'all', gunsmith: 'acquisition', explore: 'ownership' };
+const DIAGNOSED_KINDS = Object.keys(DIAGNOSED) as DiagnosedKind[];
 
 /** Equal keys: the same builds are allowed (the objective, the model and the clock are left out). */
-const settingsKeyOf = (request: OptimizeRequest): string => JSON.stringify([keyEntries(request, 'constraints'), keyEntries(request, 'acquisition')]);
+const settingsKeyOf = (request: OptimizeRequest): string => JSON.stringify([keyEntries(request, 'constraints'), keyEntries(request, 'acquisition'), canonicalizeOwnedItems(request.owned_items)]);
 
 export interface ExplorePlan {
   /** The weapons to sweep, in order (repeats are dropped). Nothing runs for an empty list. */
@@ -123,9 +130,9 @@ export function createRunLifecycle(deps: RunLifecycleDeps): RunLifecycle {
   let floorSeq = 0;
   let exploreSeq = 0;
 
-  const diagnosisSettled: Record<SingleKind, Promise<unknown>> = { optimize: Promise.resolve(), gunsmith: Promise.resolve() };
-  const diagnosisAbort: Record<SingleKind, AbortController | null> = { optimize: null, gunsmith: null };
-  const diagnosisSeq: Record<SingleKind, number> = { optimize: 0, gunsmith: 0 };
+  const diagnosisSettled: Record<DiagnosedKind, Promise<unknown>> = { optimize: Promise.resolve(), gunsmith: Promise.resolve(), explore: Promise.resolve() };
+  const diagnosisAbort: Record<DiagnosedKind, AbortController | null> = { optimize: null, gunsmith: null, explore: null };
+  const diagnosisSeq: Record<DiagnosedKind, number> = { optimize: 0, gunsmith: 0, explore: 0 };
   const settingsKey: Record<SingleKind, string | null> = { optimize: null, gunsmith: null };
   /** Raised when the weapon or the task changes: a run started before that belongs to the earlier one. */
   const subjectEpoch: Record<SingleKind, number> = { optimize: 0, gunsmith: 0 };
@@ -135,21 +142,20 @@ export function createRunLifecycle(deps: RunLifecycleDeps): RunLifecycle {
   /** The floor and the diagnoses must not hold up another request: cancel them (softly) and wait until they have settled before it is sent. */
   const settleBackground = async (): Promise<void> => {
     deps.controllers.floor.cancel();
-    diagnosisAbort.optimize?.abort();
-    diagnosisAbort.gunsmith?.abort();
-    await Promise.all([floorSettled, diagnosisSettled.optimize, diagnosisSettled.gunsmith]);
+    for (const kind of DIAGNOSED_KINDS) diagnosisAbort[kind]?.abort();
+    await Promise.all([floorSettled, ...Object.values(diagnosisSettled)]);
     if (optimizeInFlight?.controller.signal.aborted) await optimizeInFlight.settled;
   };
 
-  const showDiagnosis = (kind: SingleKind, diagnosis: DiagnosisState | null): void => commit({ ...state, diagnosis: { ...state.diagnosis, [kind]: diagnosis } });
+  const showDiagnosis = (kind: DiagnosedKind, diagnosis: DiagnosisState | null): void => commit({ ...state, diagnosis: { ...state.diagnosis, [kind]: diagnosis } });
 
-  const dropDiagnosis = (kind: SingleKind): void => {
+  const dropDiagnosis = (kind: DiagnosedKind): void => {
     diagnosisSeq[kind]++;
     diagnosisAbort[kind]?.abort();
     if (state.diagnosis[kind] !== null) showDiagnosis(kind, null);
   };
 
-  const startDiagnosis = (kind: SingleKind, request: OptimizeRequest, gameMode: GameMode, lang: string): void => {
+  const startDiagnosis = (kind: DiagnosedKind, requests: readonly OptimizeRequest[], gameMode: GameMode, lang: string): void => {
     const seq = ++diagnosisSeq[kind];
     const controller = new AbortController();
     diagnosisAbort[kind] = controller;
@@ -158,13 +164,20 @@ export function createRunLifecycle(deps: RunLifecycleDeps): RunLifecycle {
     };
     let found: InfeasibleDiagnosis = { relaxations: [], complete: false };
     show(found, true);
-    diagnosisSettled[kind] = deps.api.diagnose(request, gameMode, lang, {
-      signal: controller.signal,
-      onSnapshot: snapshot => {
-        found = snapshot as InfeasibleDiagnosis;
-        show(found, true);
-      },
-    }, SINGLE[kind].diagnosed).then(diagnosis => show(diagnosis, false)).catch(err => {
+    const diagnoseAll = async (): Promise<void> => {
+      for (const request of requests) {
+        found = await deps.api.diagnose(request, gameMode, lang, {
+          signal: controller.signal,
+          onSnapshot: snapshot => {
+            found = snapshot as InfeasibleDiagnosis;
+            show(found, true);
+          },
+        }, DIAGNOSED[kind]);
+        if (found.relaxations.length > 0 || controller.signal.aborted) break;
+      }
+      show(found, false);
+    };
+    diagnosisSettled[kind] = diagnoseAll().catch(err => {
       if (classifyFailure(err).kind !== 'cancelled') deps.logError('Failed to diagnose a request with no build', err);
       show(found, false);
     });
@@ -178,14 +191,15 @@ export function createRunLifecycle(deps: RunLifecycleDeps): RunLifecycle {
     const outdated = (): boolean => !current() || askedEpoch !== subjectEpoch[kind];
     const abandon = (): void => { if (current()) runEvent(kind, { type: 'cancelled' }); };
     dropDiagnosis(kind);
-    runEvent(kind, { type: 'started' });
-    await settleBackground();
-    if (outdated()) {
-      abandon();
-      return;
-    }
     const controller = deps.controllers[kind].begin();
+    runEvent(kind, { type: 'started' });
     try {
+      await settleBackground();
+      if (outdated()) {
+        abandon();
+        return;
+      }
+      if (controller.signal.aborted) throw new CancellationError();
       const asked = request();
       const askedLang = lang();
       const answer = deps.api.optimize(asked, gameMode, askedLang, { signal: controller.signal });
@@ -197,7 +211,7 @@ export function createRunLifecycle(deps: RunLifecycleDeps): RunLifecycle {
       }
       runEvent(kind, { type: 'done', result: { response: res, askedKey: askedKeyOf(asked, gameMode, askedLang), ...(task && { task }) } });
       deps.announce({ ...toastOf(resultViewOf(res), kind), shownIn: kind });
-      if (hasNoBuildUnderLimits(res) && settingsKeyOf(asked) === settingsKey[kind]) startDiagnosis(kind, asked, gameMode, askedLang);
+      if (hasNoBuildUnderLimits(res) && settingsKeyOf(asked) === settingsKey[kind]) startDiagnosis(kind, [asked], gameMode, askedLang);
     } catch (err) {
       const failure = classifyFailure(err);
       if (failure.kind !== 'cancelled') deps.logError(spec.failedLog, err);
@@ -218,7 +232,7 @@ export function createRunLifecycle(deps: RunLifecycleDeps): RunLifecycle {
   /**
    * Cancelling an Explore request goes through the request signal: the worker returns the points found so far (curve status partial or invalid,
    * with `Cancelled by user`), or, if it does not answer in time, the request is hard-terminated and rejects with the last published snapshot.
-   * Either way the points already found stay on screen, and the weapons not yet started are not run.
+   * Either way the points already found stay on screen, and the weapons not yet started are not run. Cancelled before the first weapon, nothing is sent.
    */
   const exploreWeapons: RunLifecycle['explore'] = async plan => {
     const weaponIds = [...new Set(plan.weaponIds)];
@@ -229,12 +243,12 @@ export function createRunLifecycle(deps: RunLifecycleDeps): RunLifecycle {
       if (current()) exploreEvent({ type: 'weaponPatched', index, patch: change });
     };
 
-    exploreEvent({ type: 'started', weaponIds, tradeoff: plan.tradeoff, askedKey: plan.askedKey });
-    await settleBackground();
-    if (!current()) return;
+    dropDiagnosis('explore');
     const controller = deps.controllers.explore.begin();
+    exploreEvent({ type: 'started', weaponIds, tradeoff: plan.tradeoff, askedKey: plan.askedKey });
 
     try {
+      await settleBackground();
       for (const id of weaponIds) {
         if (!current() || controller.signal.aborted) break;
         const index = state.explore.runs.length;
@@ -264,8 +278,11 @@ export function createRunLifecycle(deps: RunLifecycleDeps): RunLifecycle {
       if (current()) {
         deps.controllers.explore.end(controller);
         exploreEvent({ type: 'settled' });
-        const toast = exploreToastOf(state.explore.runs, weaponIds.length);
-        deps.announce(controller.signal.aborted ? toast : { ...toast, shownIn: 'explore' });
+        const { runs } = state.explore;
+        const cancelled = controller.signal.aborted;
+        const toast: Toast = cancelled && runs.length === 0 ? { type: 'info', key: 'toast.cancelled' } : exploreToastOf(runs, weaponIds.length);
+        deps.announce(cancelled ? toast : { ...toast, shownIn: 'explore' });
+        if (!cancelled && hasNoBuildsUnderLimits(state.explore)) startDiagnosis('explore', weaponIds.map(plan.requestOf), plan.gameMode, plan.lang);
       }
     }
   };

@@ -23,7 +23,11 @@
     "fast": "Veloce",
     "auto": "Auto",
     "precise": "Preciso",
-    "solver_precision_tooltip": "Auto: Preciso, ma Veloce per le armi più grandi con TrueErgo o Previeni sovraelongazione attivi (Esplora resta su Preciso).\nVeloce: rapido ma approssimato.\nPreciso: dimostra la build migliore, o che non ne esiste alcuna, se finisce in tempo."
+    "solver_precision_tooltip": "Auto: Preciso, ma Veloce per le armi più grandi con TrueErgo o Previeni sovraelongazione attivi (Esplora resta su Preciso).\nVeloce: rapido ma approssimato.\nPreciso: dimostra la build migliore, o che non ne esiste alcuna, se finisce in tempo.",
+    "required_unsold": "Non acquistabile con le tue impostazioni: {{name}}",
+    "owned_parts": "Parti che hai",
+    "owned_parts_hint": "Gratis, anche se non puoi comprarle. Bloccane una per montarla sull'arma.",
+    "owned_copies": "Quante ne hai"
   },
   "advanced": {
     "title": "Avanzate",
@@ -49,7 +53,8 @@
     "required_categories": "Categorie Richieste",
     "ready_description": "Seleziona un compito armaiolo per generare una build",
     "cannot_buy": "Non puoi ancora comprare i pezzi per questo compito.",
-    "no_build": "Nessuna build completa questo compito con le tue impostazioni attuali di mercato e commercianti."
+    "no_build": "Nessuna build completa questo compito con le tue impostazioni attuali di mercato e commercianti.",
+    "owned_hint": "Queste parti sono gratis, anche se non puoi comprarle."
   },
   "explore": {
     "tradeoff_strategy": "Strategia di Compromesso",
@@ -439,7 +444,7 @@
     "explore_frontier": "Una build è sulla <pareto>frontiera di Pareto</pareto> quando nessun'altra è migliore in una statistica e almeno altrettanto buona nelle altre. {{optimize}} trova la build più adatta ai tuoi pesi. {{explore}} disegna la frontiera di due statistiche, per un'arma o per più armi sullo stesso grafico.",
     "explore_limits": "I limiti impostati in {{optimize}} valgono anche in {{explore}}, dove appaiono come etichette che puoi rimuovere. Fai clic su un punto per vedere la sua build, oppure usa \"{{openIn}}\" per continuare da lì.",
     "recovery_title": "Quando nessuna build va bene",
-    "recovery_desc": "Se nessuna build va bene, {{optimize}} allenta ogni limite da solo ed elenca tutte le singole modifiche che ti danno una build, come un budget o un livello mercante più alto. Un clic applica la modifica e cerca di nuovo. {{gunsmith}} non tocca mai i requisiti dell'incarico. Prova solo ciò che limita i tuoi acquisti: Mercato Pulci, livelli dei mercanti, baratti e livello giocatore.",
+    "recovery_desc": "Se nessuna build va bene, {{optimize}} allenta ogni limite da solo ed elenca tutte le singole modifiche che ti danno una build, come un budget o un livello mercante più alto. Un clic applica la modifica e cerca di nuovo. {{gunsmith}} non tocca mai i requisiti dell'incarico. Prova solo ciò che limita i tuoi acquisti: Mercato Pulci, livelli dei mercanti, baratti e livello giocatore. Se non puoi comprare una parte richiesta, entrambe le schede possono proporti di segnarla come già posseduta.",
     "gunsmith_desc": "La build più economica che soddisfa i requisiti dell'incarico, perché l'incarico non dà nulla in più per statistiche migliori. Segue le tue impostazioni di mercanti, Mercato Pulci, baratti e livello giocatore, ma non il tuo budget né i filtri delle parti. I requisiti per cui l'ottimizzatore non ha dati, come la dimensione nell'inventario, sono elencati perché tu li verifichi nel gioco.",
     "glossary_engine_desc": "I due solver esatti. DP confronta build parziali e dimostra un gap di 0. MILP prende le richieste che DP non può gestire e dimostra la risposta entro una piccola tolleranza. La modalità Veloce usa sempre MILP e dà un risultato approssimato.",
     "diagram": {
@@ -498,7 +503,7 @@
     "mods_title": "Scegli parti",
     "mods_search_placeholder": "Cerca parti per nome",
     "mod_category": "Categoria parte",
-    "mods_hint": "Clicca per richiedere · − per vietare",
+    "mods_hint": "Clicca per richiedere · − per vietare · borsa se ce l'hai",
     "mods_selected": "{{included}} richieste, {{excluded}} vietate",
     "mod_ban": "Vieta questa parte",
     "mod_unban": "Non vietare più",
@@ -510,7 +515,13 @@
     "mod_blocked": "Incompatibile con una parte richiesta",
     "mods_blocked_count": "{{count}} escluse",
     "mod_group_other": "Altro",
-    "change_weapon": "Cambia"
+    "change_weapon": "Cambia",
+    "mod_own": "Ce l'ho",
+    "mod_disown": "Non ce l'ho",
+    "mod_unsold": "Non acquistabile",
+    "mod_unsold_tooltip": "Con le impostazioni attuali non c'è un'offerta di mercanti, baratti o Mercato Pulci. Puoi usarla comunque se ce l'hai o se è inclusa in un preset dell'arma.",
+    "owned_count": "Posseduta ×{{count}}",
+    "owned_hint": "Clicca sulle parti che hai"
   },
   "reasons": {
     "approximateModelInfeasible": "La modalità Veloce non ha trovato alcuna build. Prova la modalità Preciso.",
@@ -571,7 +582,8 @@
     "trader_levels": "Alza i commercianti: {{traders}}",
     "barter_available": "Consenti i baratti",
     "barter_exclude_dogtags": "Consenti i baratti con piastrine",
-    "player_level": "Alza il livello giocatore a {{value}}"
+    "player_level": "Alza il livello giocatore a {{value}}",
+    "owned_items": "Ho già: {{parts}}"
   },
   "summary": {
     "flea_on": "Mercato Pulci: sì",
@@ -580,6 +592,7 @@
     "traders_off": "Commercianti disattivati: {{count}}",
     "locked": "Richieste: {{count}}",
     "banned": "Vietate: {{count}}",
-    "seconds": "{{count}} s"
+    "seconds": "{{count}} s",
+    "owned": "Possedute: {{count}}"
   }
 }

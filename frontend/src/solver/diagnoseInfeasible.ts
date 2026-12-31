@@ -19,6 +19,7 @@ import { withDeadline } from './requestGuard.ts';
 import { guardStop } from './runtimeGuard.ts';
 import type { RuntimeGuard } from './runtimeGuard.ts';
 import { keyEntries } from './domainFields.ts';
+import { legalOfferIndexes, resolveMarket } from './physical/acquisition.ts';
 import type { DiagnosisLimits, InfeasibleDiagnosis, ModStats, Relaxation, SolveParams } from './types.ts';
 
 export const DIAGNOSIS_SOLVE_LIMIT_MS = 1_500;
@@ -119,8 +120,30 @@ const traderLevels: Probe = {
   },
 };
 
+function unsoldRequired(p: SolveParams): string[] {
+  const market = resolveMarket(p);
+  return (p.includeItems ?? []).filter(id => {
+    const item = p.itemLookup[id];
+    if (item?.type !== 'mod' || p.ownedItems?.includes(id)) return false;
+    return legalOfferIndexes(item.stats.offers, item.stats.min_level_flea, market).length === 0;
+  });
+}
+
+const ownedItems: Probe = {
+  binds: p => unsoldRequired(p).length > 0,
+  async relax(p, attempt) {
+    const missing = unsoldRequired(p);
+    const change: Change = { ownedItems: [...(p.ownedItems ?? []), ...missing] };
+    const found = await attempt(change);
+    if (found === null) return null;
+    const taken = new Set(itemDetails({ ...p, ...change }, found.build, found.stats).filter(item => item.acquisition?.source === 'owned').map(item => item.id));
+    const ids = missing.filter(id => taken.has(id));
+    return ids.length === 0 ? null : { kind: 'owned_items', ids };
+  },
+};
+
 type ValueKind = Extract<Relaxation, { value: number }>['kind'];
-type SwitchKind = Exclude<Relaxation['kind'], ValueKind | 'trader_levels'>;
+type SwitchKind = Exclude<Relaxation['kind'], ValueKind | 'trader_levels' | 'owned_items'>;
 
 const value = (kind: ValueKind, binds: Probe['binds'], measure: (p: SolveParams, attempt: Try, stopped: Stopped) => Promise<number | null>): Probe => ({
   binds,
@@ -154,6 +177,7 @@ const PROBES: { [K in Relaxation['kind']]: Probe } = {
   min_sighting_range: value('min_sighting_range', p => p.minSightingRange != null, async (p, attempt, stopped) =>
     (await closest(lowerMinimums(p, p.minSightingRange!, s => s.sighting_range), v => attempt({ minSightingRange: v }), stopped))?.candidate ?? null),
   prevent_overswing: whole('prevent_overswing', p => p.preventOverswing === true, { preventOverswing: false }),
+  owned_items: ownedItems,
   include_items: whole('include_items', p => (p.includeItems?.length ?? 0) > 0, { includeItems: null }),
   include_categories: whole('include_categories', p => (p.includeCategories?.length ?? 0) > 0, { includeCategories: null }),
   exclude_items: whole('exclude_items', p => (p.excludeItems?.length ?? 0) > 0, { excludeItems: null }),
@@ -166,10 +190,13 @@ const PROBES: { [K in Relaxation['kind']]: Probe } = {
     (await closest(above(p.playerLevel!, MAX_PLAYER_LEVEL), level => attempt({ playerLevel: level }), stopped))?.candidate ?? null),
 };
 
-const ACQUISITION: ReadonlySet<string> = new Set(Object.keys(keyEntries({ weapon_id: '' }, 'acquisition')));
+const KINDS_OF: Record<Exclude<DiagnosisLimits, 'all'>, ReadonlySet<string>> = {
+  acquisition: new Set([...Object.keys(keyEntries({ weapon_id: '' }, 'acquisition')), 'owned_items']),
+  ownership: new Set(['owned_items']),
+};
 
 const probesOf = (limits: DiagnosisLimits): Probe[] =>
-  Object.entries(PROBES).filter(([kind]) => limits === 'all' || ACQUISITION.has(kind)).map(([, probe]) => probe);
+  Object.entries(PROBES).filter(([kind]) => limits === 'all' || KINDS_OF[limits].has(kind)).map(([, probe]) => probe);
 
 export interface DiagnosisDeps {
   limits?: DiagnosisLimits;

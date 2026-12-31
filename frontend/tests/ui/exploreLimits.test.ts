@@ -18,12 +18,12 @@ const t = (key: string, params: Record<string, string | number>): string => {
 
 const OFF: RequestDomainState = {
   weaponId: 'gun-1', useBudget: false, maxPrice: 200000, minErgo: 0, useMinMag: false, minMagCapacity: 0, useTrueErgo: false, preventOverswing: false,
-  equipErgoPenalty: 0, includedModIds: [], excludedModIds: [], includedCategories: [], excludedCategories: [],
+  equipErgoPenalty: 0, includedModIds: [], excludedModIds: [], includedCategories: [], excludedCategories: [], ownedModIds: [],
   traderLevels: { ...DEFAULT_TRADER_LEVELS }, playerLevel: 60, fleaAvailable: true, barterAvailable: true, barterExcludeDogtags: true,
 };
 const ALL: RequestDomainState = {
   ...OFF, useBudget: true, minErgo: 60, useMinMag: true, minMagCapacity: 30, preventOverswing: true,
-  includedModIds: ['a', 'b'], excludedModIds: ['c'], includedCategories: ['x'], excludedCategories: ['y', 'z'],
+  includedModIds: ['a', 'b'], excludedModIds: ['c'], includedCategories: ['x'], excludedCategories: ['y', 'z'], ownedModIds: ['d'],
 };
 const shared = (state: RequestDomainState, maxMoa?: number): SharedRequest => ({ ...domainRequestOf(state), max_moa: maxMoa });
 
@@ -40,7 +40,7 @@ test('every Optimize limit is named with its value', () => {
 
 test('no constraint of the Explore request is left unnamed', () => {
   const request = exploreRequestOf(ALL, { ignore: 'price', steps: 10, maxMoa: 1.5, precision: 'auto', axisLimit: null });
-  const SHOWN_ELSEWHERE = ['weapon_id', 'use_true_ergo', 'equip_ergo_modifier', 'trader_levels', 'player_level', 'flea_available', 'barter_available', 'barter_exclude_dogtags', 'ignore', 'steps', 'precise_mode'];
+  const SHOWN_ELSEWHERE = ['weapon_id', 'use_true_ergo', 'equip_ergo_modifier', 'trader_levels', 'player_level', 'flea_available', 'barter_available', 'barter_exclude_dogtags', 'owned_items', 'ignore', 'steps', 'precise_mode'];
   const sent = Object.entries(request).filter(([key, value]) => value !== undefined && !SHOWN_ELSEWHERE.includes(key)).map(([key]) => key);
   assert.deepEqual(inheritedLimitsOf(shared(ALL, 1.5), t).map(l => l.id as string).sort(), sent.sort());
 });
