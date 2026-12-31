@@ -62,7 +62,7 @@ Options (`FixtureOptions`):
 | item `recoilModifier` | `properties.recoilModifier` | **Fraction** (-0.05 is -5%). The top-level `recoilModifier` is the same number in percent; the bridge proves `top / 100 ~ fraction` (relative 1e-12) and passes the raw fraction leaf through with no arithmetic. |
 | item `accuracyModifier` | top-level `accuracyModifier` | **Percent points**. Proven against `properties.accuracyModifier` (fraction) at relative 1e-9; the raw percent leaf is passed through. |
 | item `centerOfImpact` | `properties.centerOfImpact` | Barrels only. |
-| item `magazineCapacity` | `properties.capacity` | Rounds. |
+| item `magazineCapacity` | `properties.capacity` | Rounds. A cylinder given as 0 holds one per ammunition slot (`../INTERPRETATIONS.md` choice 19). |
 | item / receiver `sightingRange` | `properties.sightingRange` | Metres. |
 | receiver `recoilVertical/Horizontal`, `centerOfImpact` | `properties.*` | Game units. |
 | slot | `id`, `required`, `filters.allowedItems` | Verbatim. |

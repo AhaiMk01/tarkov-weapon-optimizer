@@ -193,8 +193,15 @@ function compareItem(L: Ledger, adapter: Loose, raw: RefItem, world: RawWorld, b
     return;
   }
   for (const [key, value] of Object.entries(raw.properties)) {
-    if (key === 'slots' || key === 'presets' || key === 'defaultPreset') continue;
+    if (key === 'slots' || key === 'presets' || key === 'defaultPreset' || key === 'allowedAmmo') continue;
     L.eq('scalars', props?.[key], value, `${ctx} properties.${key}`);
+  }
+  const ammunition = raw.properties.allowedAmmo;
+  if (Array.isArray(ammunition)) {
+    const rounds = ammunition.map(id => world.items.get(id)).filter(i => i?.properties?.propertiesType === 'ItemPropertiesAmmo') as RefItem[];
+    L.eq('ammunition', props?.allowedAmmo, rounds.map(r => ({
+      id: r.id, name: world.translateItemKey(r.nameKey), shortName: world.translateItemKey(r.shortNameKey), weight: r.weight?.value, properties: { caliber: r.properties?.caliber },
+    })), `${ctx} properties.allowedAmmo`);
   }
   const slots: Loose[] = props?.slots ?? [];
   L.eq('dereference', slots.length, raw.slots.length, `${ctx} slot count`);
@@ -272,6 +279,7 @@ const TRANSFORMATIONS: Array<[string, string]> = [
   ['trader offers', 'buyFromTrader mapped to buyFor (source/vendor/price/priceRUB/minTraderLevel/buyLimit)'],
   ['flea offer', 'synthesized flea offer (rule, price, vendor descriptor)'],
   ['barter offers', 'bartersFor index by offered item; level = minTraderLevel; requirement ids/counts/prices; rewardItems = offeredItem.count (lot size)'],
+  ['ammunition', 'allowedAmmo ids resolved to rounds (name, short name, weight, caliber) in source order; an id that is not a round is dropped'],
   ['scalars', 'weights, prices, modifiers and properties passed through exactly'],
 ];
 
@@ -325,15 +333,22 @@ test('adapter defaults: record which are ever exercised on the pinned capture', 
 // The comparison has power: deliberately corrupted adapter output is flagged
 // ----------------------------------------------------------------------------------------
 
+const isRoundList = (item: RefItem, least: number): boolean => {
+  const list = item.properties?.allowedAmmo;
+  return Array.isArray(list) && list.length >= least;
+};
+
 test('the comparison can fail: each transformation check flags a deliberately corrupted adapter output', () => {
   const bartersByItem = indexBartersByOfferedItem(enWorld.barters);
   const rawMod = [...enWorld.items.values()].find(i =>
     i.types.includes('mods') && i.buyFromTrader.length > 0 && referenceFleaOffer(i) && (bartersByItem.get(i.id)?.length ?? 0) > 0
       && i.slots.length > 0 && i.categoryIds.length > 0);
-  const rawGun = [...enWorld.items.values()].find(i => i.types.includes('gun') && i.presetIds.length > 0);
-  assert.ok(rawMod && rawGun, 'fixture items for the power test exist');
+  const rawGun = [...enWorld.items.values()].find(i => i.types.includes('gun') && i.presetIds.length > 0 && isRoundList(i, 2));
+  const rawMagazine = [...enWorld.items.values()].find(i => i.types.includes('mods') && isRoundList(i, 1));
+  assert.ok(rawMod && rawGun && rawMagazine, 'fixture items for the power test exist');
   const adapterMod = en.result.mods.find(m => m.id === rawMod.id) as Loose;
   const adapterGun = en.result.guns.find(g => g.id === rawGun.id) as Loose;
+  const adapterMagazine = en.result.mods.find(m => m.id === rawMagazine.id) as Loose;
 
   const corruptions: Array<[string, RefItem, Loose, (item: Loose) => void]> = [
     ['translation', rawMod, adapterMod, item => { item.name += '!'; }],
@@ -346,6 +361,12 @@ test('the comparison can fail: each transformation check flags a deliberately co
     ['item types', rawMod, adapterMod, item => { const slot = item.properties.slots.find((s: Loose) => s.filters.allowedItems.length > 0); if (!slot) throw new Error('the fixture mod has no allowed item'); slot.filters.allowedItems[0].types = [...slot.filters.allowedItems[0].types, 'noSuchType']; }],
     ['categories', rawMod, adapterMod, item => { item.bsgCategory.id = 'not-a-category'; }],
     ['dereference', rawMod, adapterMod, item => { item.properties.slots[0].required = !item.properties.slots[0].required; }],
+    ['ammunition', rawGun, adapterGun, item => { item.properties.allowedAmmo[0].weight += 0.001; }],
+    ['ammunition', rawGun, adapterGun, item => { item.properties.allowedAmmo[0].name += '!'; }],
+    ['ammunition', rawGun, adapterGun, item => { item.properties.allowedAmmo[0].properties.caliber = 'CaliberOther'; }],
+    ['ammunition', rawGun, adapterGun, item => { item.properties.allowedAmmo.pop(); }],
+    ['ammunition', rawGun, adapterGun, item => { item.properties.allowedAmmo.reverse(); }],
+    ['ammunition', rawMagazine, adapterMagazine, item => { item.properties.allowedAmmo[0].weight = 0; }],
     ['preset components', rawGun, adapterGun, item => { item.properties.presets[0].containsItems[0].count += 1; }],
   ];
   for (const [id, raw, adapter, corrupt] of corruptions) {

@@ -8,7 +8,7 @@ import type { RequestDomainState } from '../../api/requestDomain'
 import { formatPrice } from '../common/statFormat'
 
 export type ControlPatch = Partial<Pick<RequestDomainState,
-  'maxPrice' | 'minErgo' | 'useMinMag' | 'minMagCapacity' | 'preventOverswing' | 'includedModIds' | 'excludedModIds' | 'includedCategories'
+  'maxPrice' | 'minErgo' | 'useMinMag' | 'minMagCapacity' | 'preventOverswing' | 'loadedRound' | 'includedModIds' | 'excludedModIds' | 'includedCategories'
   | 'excludedCategories' | 'ownedModIds' | 'traderLevels' | 'playerLevel' | 'fleaAvailable' | 'barterAvailable' | 'barterExcludeDogtags'
 > & { maxMoa: number }>
 
@@ -36,6 +36,7 @@ export function relaxationActionOf(relaxation: Relaxation, { traderLevels, owned
         ? action({ minMagCapacity: relaxation.value }, { value: relaxation.value })
         : { label: t('relax.min_mag_capacity_off', {}), patch: { useMinMag: false, minMagCapacity: 0 } }
     case 'prevent_overswing': return action({ preventOverswing: false })
+    case 'loaded_round': return action({ loadedRound: null })
     case 'owned_items': return action({ ownedModIds: [...ownedModIds, ...relaxation.ids] }, { parts: relaxation.ids.map(partName).join(', ') })
     case 'include_items': return action({ includedModIds: [] })
     case 'include_categories': return action({ includedCategories: [] })

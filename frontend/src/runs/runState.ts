@@ -68,6 +68,8 @@ export type ExploreTradeoff = 'price' | 'recoil' | 'ergo';
 export interface ExploreState {
   phase: 'idle' | 'running' | 'settled';
   weaponIds: string[];
+  /** Chosen, but not swept because nothing can be loaded into them. */
+  leftOutNames?: readonly string[];
   tradeoff: ExploreTradeoff;
   askedKey: string;
   runs: ExploreWeaponRun[];
@@ -76,7 +78,7 @@ export interface ExploreState {
 }
 
 export type ExploreEvent =
-  | { type: 'started'; weaponIds: string[]; tradeoff: ExploreTradeoff; askedKey: string }
+  | { type: 'started'; weaponIds: string[]; leftOutNames?: readonly string[]; tradeoff: ExploreTradeoff; askedKey: string }
   | { type: 'weaponStarted'; run: ExploreWeaponRun }
   | { type: 'weaponPatched'; index: number; patch: Partial<ExploreWeaponRun> }
   | { type: 'settled' };
@@ -92,7 +94,7 @@ export function showsExploreResults({ phase, runs, fromResults }: ExploreState):
 
 export function reduceExplore(state: ExploreState, event: ExploreEvent): ExploreState {
   switch (event.type) {
-    case 'started': return { phase: 'running', weaponIds: event.weaponIds, tradeoff: event.tradeoff, askedKey: event.askedKey, runs: [], fromResults: showsExploreResults(state) };
+    case 'started': return { phase: 'running', weaponIds: event.weaponIds, ...(event.leftOutNames?.length ? { leftOutNames: event.leftOutNames } : {}), tradeoff: event.tradeoff, askedKey: event.askedKey, runs: [], fromResults: showsExploreResults(state) };
     case 'weaponStarted': return { ...state, runs: [...state.runs, event.run] };
     case 'weaponPatched': return { ...state, runs: state.runs.map((run, i) => (i === event.index ? { ...run, ...event.patch } : run)) };
     case 'settled': return { ...state, phase: 'settled' };

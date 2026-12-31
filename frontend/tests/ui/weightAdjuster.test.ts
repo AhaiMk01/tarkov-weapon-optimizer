@@ -21,7 +21,7 @@ before(async () => {
     useMinMag: false, onUseMinMagChange: noop, minMagCapacity: 0, onMinMagCapacityChange: noop, availableMagCapacities: [],
     useMOA: false, onUseMOAChange: noop, maxMOA: 0, onMaxMOAChange: noop, moaRange: { base: 0, min: 0, max: 0 },
     useExactMOAFloor: false, onUseExactMOAFloorChange: noop, floor: { computing: false, view: null, error: null }, onCancelMOAFloor: noop,
-    cancellingMOAFloor: false, onRetryMOAFloor: noop, preventOverswing: false, onPreventOverswingChange: noop, equipErgoPenalty: 0, onEquipErgoPenaltyChange: noop,
+    cancellingMOAFloor: false, onRetryMOAFloor: noop, preventOverswing: false, onPreventOverswingChange: noop, equipErgoPenalty: 0, onEquipErgoPenaltyChange: noop, ammo: { groups: [], onPick: noop, onClear: noop },
     ...props,
   }));
 });

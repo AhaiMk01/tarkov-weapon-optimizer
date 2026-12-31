@@ -5,6 +5,7 @@ import { domainRequestOf, exploreRequestOf } from '../../src/api/requestDomain';
 import type { RequestDomainState } from '../../src/api/requestDomain';
 import { hasNoBuildsUnderLimits, inheritedLimitsOf, overridingLimitOf, recoveryActionsOf } from '../../src/components/explore/exploreLimits';
 import type { SharedRequest } from '../../src/components/explore/exploreLimits';
+import { relaxationActionOf } from '../../src/components/optimize/relaxation';
 import type { ExploreWeaponRun } from '../../src/components/explore/exploreView';
 import type { ExploreResponse } from '../../src/api/client';
 import { PUBLIC_REASONS } from '../../src/solver/physical/reasons';
@@ -18,7 +19,7 @@ const t = (key: string, params: Record<string, string | number>): string => {
 
 const OFF: RequestDomainState = {
   weaponId: 'gun-1', useBudget: false, maxPrice: 200000, minErgo: 0, useMinMag: false, minMagCapacity: 0, useTrueErgo: false, preventOverswing: false,
-  equipErgoPenalty: 0, includedModIds: [], excludedModIds: [], includedCategories: [], excludedCategories: [], ownedModIds: [],
+  equipErgoPenalty: 0, loadedRound: null, includedModIds: [], excludedModIds: [], includedCategories: [], excludedCategories: [], ownedModIds: [],
   traderLevels: { ...DEFAULT_TRADER_LEVELS }, playerLevel: 60, fleaAvailable: true, barterAvailable: true, barterExcludeDogtags: true,
 };
 const ALL: RequestDomainState = {
@@ -38,9 +39,9 @@ test('every Optimize limit is named with its value', () => {
   ]);
 });
 
-test('no constraint of the Explore request is left unnamed', () => {
-  const request = exploreRequestOf(ALL, { ignore: 'price', steps: 10, maxMoa: 1.5, precision: 'auto', axisLimit: null });
-  const SHOWN_ELSEWHERE = ['weapon_id', 'use_true_ergo', 'equip_ergo_modifier', 'trader_levels', 'player_level', 'flea_available', 'barter_available', 'barter_exclude_dogtags', 'owned_items', 'ignore', 'steps', 'precise_mode'];
+test('no constraint of the Explore request is left unnamed; the round is named in the picker of the Explore tab', () => {
+  const request = exploreRequestOf({ ...ALL, loadedRound: 'm855' }, { ignore: 'price', steps: 10, maxMoa: 1.5, precision: 'auto', axisLimit: null });
+  const SHOWN_ELSEWHERE = ['weapon_id', 'use_true_ergo', 'equip_ergo_modifier', 'loaded_round', 'trader_levels', 'player_level', 'flea_available', 'barter_available', 'barter_exclude_dogtags', 'owned_items', 'ignore', 'steps', 'precise_mode'];
   const sent = Object.entries(request).filter(([key, value]) => value !== undefined && !SHOWN_ELSEWHERE.includes(key)).map(([key]) => key);
   assert.deepEqual(inheritedLimitsOf(shared(ALL, 1.5), t).map(l => l.id as string).sort(), sent.sort());
 });
@@ -64,6 +65,20 @@ test('after an empty run every limit in force can be removed and every closed ma
     { id: 'flea_available', label: 'Allow Flea Market' },
     { id: 'barter_available', label: 'Allow barter trades' },
   ]);
+});
+
+test('after an empty run rounds that count can be left out of the weight, as in Optimize', () => {
+  const ids = (loadedRound: string | null) => recoveryActionsOf(shared({ ...OFF, useTrueErgo: true, loadedRound }), null, t);
+  assert.deepEqual(ids('m855'), [{ id: 'loaded_round', label: relaxationActionOf({ kind: 'loaded_round' }, { traderLevels: OFF.traderLevels, ownedModIds: [], partName: id => id }, t)!.label }]);
+  assert.deepEqual(ids(null), []);
+});
+
+test('after an empty run no constraint of the request is without an action, except those the player finds beside the traders', () => {
+  const request = exploreRequestOf({ ...ALL, loadedRound: 'm855', fleaAvailable: false, barterAvailable: false }, { ignore: 'recoil', steps: 10, maxMoa: 1.5, precision: 'auto', axisLimit: null });
+  const NO_ACTION = ['weapon_id', 'use_true_ergo', 'equip_ergo_modifier', 'trader_levels', 'player_level', 'barter_exclude_dogtags', 'owned_items', 'ignore', 'steps', 'precise_mode'];
+  const sent = Object.entries(request).filter(([key, value]) => value !== undefined && !NO_ACTION.includes(key)).map(([key]) => key);
+  const offered = recoveryActionsOf(shared({ ...ALL, loadedRound: 'm855', fleaAvailable: false, barterAvailable: false }, 1.5), null, t).map(a => a.id as string);
+  assert.deepEqual(offered.sort(), sent.sort());
 });
 
 test('Explore\'s own limit is not offered while it has no effect', () => {

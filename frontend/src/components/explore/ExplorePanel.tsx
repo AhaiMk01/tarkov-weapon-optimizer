@@ -3,6 +3,7 @@ import { InputNumber, Select, Slider, Typography } from 'antd'
 import { CloseIcon } from '../icons'
 import { stepperIcons } from '../icons/antdIcons'
 import { WeaponSelector } from '../common/WeaponSelector'
+import { AmmoPicker, type AmmoPickerProps } from '../common/AmmoPicker'
 import { ModFilter } from '../common/ModFilter'
 import { LevelConfig } from '../common/LevelConfig'
 import { AdvancedOptions } from '../common/AdvancedOptions'
@@ -46,6 +47,7 @@ interface ExplorePanelProps {
   /** TrueErgo is on: the two ergonomics curves sweep TED. */
   useTrueErgo: boolean
   onUseTrueErgoChange: (v: boolean) => void
+  ammo: AmmoPickerProps
   sharedRequest: SharedRequest
   onClearLimit: (id: InheritedLimitId) => void
   exploreSteps: number
@@ -152,6 +154,7 @@ export function ExplorePanel(props: ExplorePanelProps) {
           {props.useTrueErgo && props.exploreTradeoff !== 'ergo' && (
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>{t('explore.ted_axis_hint')}</Typography.Text>
           )}
+          <AmmoPicker {...props.ammo} />
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>

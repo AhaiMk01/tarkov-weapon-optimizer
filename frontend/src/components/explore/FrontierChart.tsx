@@ -7,7 +7,7 @@ import { ApproximateTag } from '../common/ResultStatus'
 import { RichTip } from '../common/RichTip'
 import { Stat } from '../common/Stat'
 import type { AxisScale } from './exploreAxis'
-import { pointLabelOf, samePoint } from './exploreBuild'
+import { pointLabelOf, pointTedOf, samePoint, tedLabelKey } from './exploreBuild'
 
 const { Text } = Typography
 
@@ -78,10 +78,11 @@ function PointTooltip({ point, comparing }: { point: ExplorePoint; comparing: bo
   const { t } = useTranslation()
   const { pinnedPoint } = useContext(MarksContext)
   if (pinnedPoint !== null) return null
+  const ted = pointTedOf(point)
   return (
     <div className="chart-tip">
       <RichTip heading={comparing && point.weapon_name}>
-        {point.ted !== undefined && <Text>{t('ui.chart_ted')}: <Text strong><Stat kind="ted" value={point.ted} /></Text></Text>}
+        {ted !== undefined && <Text>{t(tedLabelKey(point.loaded))}: <Text strong><Stat kind="ted" value={ted} /></Text></Text>}
         <Text>{t('ui.chart_ergonomics')}: <Text strong><Stat kind="ergo" value={point.ergo} /></Text></Text>
         <Text>{t('sidebar.recoil_v')}: <Text strong><Stat kind="recoil" value={point.recoil_v} /></Text></Text>
         <Text>{t('ui.chart_price')}: <Stat kind="price" value={point.price} /></Text>

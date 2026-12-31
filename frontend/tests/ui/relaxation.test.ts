@@ -39,6 +39,7 @@ test('each fix says the exact new setting and moves only its own controls', () =
     [{ kind: 'min_mag_capacity', value: 30 }, 'Lower Min Magazine Capacity to 30', { minMagCapacity: 30 }],
     [{ kind: 'min_mag_capacity', value: 0 }, 'Turn off Min Magazine Capacity', { useMinMag: false, minMagCapacity: 0 }],
     [{ kind: 'prevent_overswing' }, 'Turn off Prevent Overswing', { preventOverswing: false }],
+    [{ kind: 'loaded_round' }, 'Do not count rounds in the weight', { loadedRound: null }],
     [{ kind: 'include_items' }, 'Clear locked parts', { includedModIds: [] }],
     [{ kind: 'include_categories' }, 'Clear required part types', { includedCategories: [] }],
     [{ kind: 'exclude_items' }, 'Clear banned parts', { excludedModIds: [] }],
@@ -75,7 +76,7 @@ async function send<T>(type: 'optimize' | 'diagnose', lookup: ItemLookup, reques
 
 const CLOSED: RequestDomainState = {
   weaponId: WEAPON, useBudget: false, maxPrice: 200_000, minErgo: 0, useMinMag: false, minMagCapacity: 0, useTrueErgo: false, preventOverswing: false,
-  equipErgoPenalty: 0, includedModIds: [], excludedModIds: [], includedCategories: [], excludedCategories: [], ownedModIds: [],
+  equipErgoPenalty: 0, loadedRound: null, includedModIds: [], excludedModIds: [], includedCategories: [], excludedCategories: [], ownedModIds: [],
   traderLevels: { ...DEFAULT_TRADER_LEVELS, prapor: 1 }, playerLevel: 20, fleaAvailable: false, barterAvailable: false, barterExcludeDogtags: true,
 };
 
@@ -137,4 +138,21 @@ test('a part found in raid: locked it has no build, marked as owned it is on the
 
   const notForced = await ask<OptimizeResponse>('optimize', lookup, { ...CLOSED, ownedModIds: ['vudu'] }, null);
   assert.deepEqual(notForced.selected_item_ids, ['dot'], 'owning a part does not put it on the gun');
+});
+
+test('no build keeps the loaded gun from overswinging: weighing it unloaded is offered, and gives one', async () => {
+  const rounds = [{ id: 'round', name: 'Round', short_name: 'Round', weight: 0.02, caliber: 'Test' }];
+  const magazine = modWith('m60', { weight: 0.3, capacity: 60 });
+  magazine.stats.rounds = rounds;
+  const gun = gunWith(WEAPON, { weight: 2.5, slots: [slot('mag', ['m60'])] });
+  gun.stats.rounds = rounds;
+  const lookup = lookupOf(gun, ['m60', magazine]);
+  const loaded = { ...CLOSED, preventOverswing: true, loadedRound: 'round' };
+  assert.equal(hasNoBuildUnderLimits(await ask<OptimizeResponse>('optimize', lookup, loaded, null)), true);
+  const { relaxations, complete } = await ask<InfeasibleDiagnosis>('diagnose', lookup, loaded, null);
+  assert.deepEqual([relaxations.map(r => r.kind), complete], [['loaded_round', 'prevent_overswing'], true]);
+  for (const relaxation of relaxations) {
+    const { label, patch } = relaxationActionOf(relaxation, contextOf(loaded), t)!;
+    assert.equal((await ask<OptimizeResponse>('optimize', lookup, { ...loaded, ...patch }, null)).status, 'optimal', label);
+  }
 });

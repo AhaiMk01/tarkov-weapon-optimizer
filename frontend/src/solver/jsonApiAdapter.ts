@@ -366,6 +366,9 @@ export async function fetchAllDataFromJsonApi(
         filters: { allowedItems: (slot.filters?.allowedItems ?? []).map((id: string) => ({ id, types: typesOf(id) })) },
       }));
     }
+    if (Array.isArray(props.allowedAmmo)) {
+      out.allowedAmmo = props.allowedAmmo.map(buildRound).filter((round: RawItem | null) => round !== null);
+    }
     if (Array.isArray(props.presets)) {
       out.presets = props.presets
         .map((presetId: unknown) => buildPreset(presetId))
@@ -375,6 +378,18 @@ export async function fetchAllDataFromJsonApi(
       out.defaultPreset = buildPreset(props.defaultPreset);
     }
     return out;
+  };
+
+  const roundCache = new Map<string, RawItem | null>();
+  const buildRound = (id: string): RawItem | null => {
+    const cached = roundCache.get(id);
+    if (cached !== undefined) return cached;
+    const raw = items[id];
+    const round = raw?.properties?.propertiesType === 'ItemPropertiesAmmo'
+      ? { id, name: tr(raw.name), shortName: tr(raw.shortName), weight: raw.weight, properties: { caliber: raw.properties.caliber } }
+      : null;
+    roundCache.set(id, round);
+    return round;
   };
 
   const convertItem = (raw: RawItem): RawItem => ({

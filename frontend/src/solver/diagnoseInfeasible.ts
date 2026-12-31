@@ -15,6 +15,7 @@ import { ratFromString, ratRoundDown, ratRoundUp } from './physical/rational.ts'
 import { solveFast } from './physical/solveFast.ts';
 import type { FastResult } from './physical/solveFast.ts';
 import type { PhysicalBuild, PhysicalBuildStats } from './physical/validate.ts';
+import { leastCapacity } from './loadedGun.ts';
 import { withDeadline } from './requestGuard.ts';
 import { guardStop } from './runtimeGuard.ts';
 import type { RuntimeGuard } from './runtimeGuard.ts';
@@ -83,9 +84,9 @@ async function lowestCap(
 
 const above = (from: number, to: number): number[] => Array.from({ length: Math.max(0, to - from) }, (_, i) => from + 1 + i);
 
-function lowerMinimums(p: SolveParams, asked: number, statOf: (stats: ModStats) => number): number[] {
+function lowerMinimums(p: SolveParams, asked: number, statOf: (stats: ModStats) => number, least = 0): number[] {
   const values = Object.keys(p.compatibilityMap.reachable_items).map(id => statOf(p.itemLookup[id].stats as ModStats));
-  return [...new Set([...values.filter(v => v > 0 && v < asked), 0])].sort((a, b) => b - a);
+  return [...new Set([...values.filter(v => v >= least && v < asked), least])].sort((a, b) => b - a);
 }
 
 function raisedLevels(p: SolveParams, change: Change, { build, stats }: Found): Record<string, number> {
@@ -170,12 +171,13 @@ const PROBES: { [K in Relaxation['kind']]: Probe } = {
     const found = await attempt({ ergoWeight: 1, minErgonomics: null });
     return found === null ? null : Math.floor(ratRoundDown(ratFromString(found.stats.exact.ergonomics)));
   }),
-  min_mag_capacity: value('min_mag_capacity', p => p.minMagCapacity != null, async (p, attempt, stopped) =>
-    (await closest(lowerMinimums(p, p.minMagCapacity!, s => s.capacity), v => attempt({ minMagCapacity: v }), stopped))?.candidate ?? null),
+  min_mag_capacity: value('min_mag_capacity', p => p.minMagCapacity != null && !(leastCapacity(p) > 0 && p.minMagCapacity <= leastCapacity(p)), async (p, attempt, stopped) =>
+    (await closest(lowerMinimums(p, p.minMagCapacity!, s => s.capacity, leastCapacity(p)), v => attempt({ minMagCapacity: v }), stopped))?.candidate ?? null),
   max_weight: value('max_weight', p => p.maxWeight != null, (p, attempt, stopped) =>
     lowestCap(p.maxWeight!, f => ratRoundUp(ratFromString(f.stats.exact.weight)), cap => attempt({ maxWeight: cap }), stopped)),
   min_sighting_range: value('min_sighting_range', p => p.minSightingRange != null, async (p, attempt, stopped) =>
     (await closest(lowerMinimums(p, p.minSightingRange!, s => s.sighting_range), v => attempt({ minSightingRange: v }), stopped))?.candidate ?? null),
+  loaded_round: whole('loaded_round', p => p.loadedRound != null, { loadedRound: null }),
   prevent_overswing: whole('prevent_overswing', p => p.preventOverswing === true, { preventOverswing: false }),
   owned_items: ownedItems,
   include_items: whole('include_items', p => (p.includeItems?.length ?? 0) > 0, { includeItems: null }),
@@ -200,6 +202,8 @@ const probesOf = (limits: DiagnosisLimits): Probe[] =>
 
 export interface DiagnosisDeps {
   limits?: DiagnosisLimits;
+  /** The unloaded data and the asked minimum capacity, for the probe that drops `loadedRound`. */
+  emptyGun?: Pick<SolveParams, 'itemLookup' | 'compatibilityMap' | 'minMagCapacity'>;
   solve?: (params: SolveParams, guard: RuntimeGuard) => Promise<Pick<FastResult, 'kind'> & { best?: Found }>;
   publishSnapshot?: (snapshot: InfeasibleDiagnosis) => void;
 }
@@ -222,7 +226,7 @@ export async function diagnoseInfeasible(request: SolveParams, guard: RuntimeGua
     // A macrotask, so that a cancel posted during the last solve is seen before the next one starts.
     await guard.yieldMacrotask();
     if (stopped()) return null;
-    const result = await solve({ ...base, ...change }, withDeadline(guard, guard.now() + DIAGNOSIS_SOLVE_LIMIT_MS));
+    const result = await solve({ ...base, ...change, ...(change.loadedRound === null ? deps.emptyGun : {}) }, withDeadline(guard, guard.now() + DIAGNOSIS_SOLVE_LIMIT_MS));
     if (result.kind === 'incomplete') complete = false;
     return result.best ?? null;
   };

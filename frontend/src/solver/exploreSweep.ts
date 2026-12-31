@@ -25,6 +25,7 @@
  */
 
 import type { ExplorePoint, ExploreResponse, ExploreSnapshot, ExploreStepOutcome, OptimizationMetadata, OptimizeResponse } from '../api/client';
+import { solvedTedOf } from './loadedGun';
 import { FrontierUnavailable } from './physical/frontier/attempt';
 import { PUBLIC_REASONS } from './physical/reasons';
 import { resolveTolerance } from './physical/solvePrecise';
@@ -220,10 +221,13 @@ const stopReasonOf = (cause: 'cancelled' | 'deadline'): string => (cause === 'ca
 export function explorePointOf(result: OptimizeResponse, nakedRecoilV: number, tedAxis = false): ExplorePoint {
   const stats = result.final_stats as NonNullable<OptimizeResponse['final_stats']>;
   const recoilMultiplier = nakedRecoilV > 0 ? stats.recoil_vertical / nakedRecoilV : 1;
+  const { total_weight, true_ergo_delta, overswing_pct, loaded_ted, loaded_round } = stats;
   // Display rounding: 0.1 for ergonomics and recoil, integer for price.
   return {
     ergo: Math.round(stats.ergonomics * 10) / 10,
-    ...(tedAxis ? { ted: Math.round(stats.true_ergo_delta * 10) / 10 } : {}),
+    ...(tedAxis ? { ted: Math.round(solvedTedOf(stats) * 10) / 10 } : {}),
+    ...(tedAxis && stats.loaded_ted !== undefined ? { loaded: true as const } : {}),
+    unrounded: { total_weight, true_ergo_delta, overswing_pct, ...(loaded_ted === undefined ? {} : { loaded_ted, loaded_round }) },
     recoil_pct: Math.round((recoilMultiplier - 1) * 1000) / 10,
     recoil_v: Math.round(stats.recoil_vertical * 10) / 10,
     recoil_h: Math.round(stats.recoil_horizontal * 10) / 10,

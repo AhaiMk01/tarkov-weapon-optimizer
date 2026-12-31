@@ -4,7 +4,7 @@ import type { Gun } from '../../src/api/client';
 import { groupWeapons, NO_FILTERS } from '../../src/components/common/weaponGroups';
 import type { WeaponFilters } from '../../src/components/common/weaponGroups';
 
-const gun = (name: string, caliber: string, fire_modes: Gun['fire_modes'], category: string): Gun => ({ id: name, name, caliber, fire_modes, category });
+const gun = (name: string, caliber: string, fire_modes: Gun['fire_modes'], category: string): Gun => ({ id: name, name, caliber, fire_modes, category, rounds: [] });
 
 const GUNS: Gun[] = [
   gun('SR-25', '762x51', ['single'], 'Marksman rifle'),

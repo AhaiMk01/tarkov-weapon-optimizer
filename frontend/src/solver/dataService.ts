@@ -5,8 +5,9 @@
  */
 
 import type {
-  GunsmithTaskRecord, ItemLookup, SlotInfo, GunStats, ModStats, OfferInfo, PresetComponent, PresetInfo,
+  GunsmithTaskRecord, ItemLookup, SlotInfo, GunStats, ModStats, OfferInfo, PresetComponent, PresetInfo, Round,
 } from './types.ts';
+import { CHAMBERS } from './chambers.ts';
 import { fetchGunsmithTasksFromJsonApi } from './gunsmithTasks.ts';
 import { FETCH_TIMEOUT_MS, fetchAllDataFromJsonApi } from './jsonApiAdapter.ts';
 import { barterIngredientCount, barterLotSize, presetComponentCount, SourceDataError } from './sourceErrors.ts';
@@ -30,8 +31,9 @@ const API_URL = 'https://api.tarkov.dev/graphql';
  *    as an empty required slot and a barter lot as one unit, so they must not be reused.
  *  - 18: barter ingredients carry `normalizedName`, which decides whether a barter needs a dogtag. Payloads cached at 17 lack it,
  *    so a dogtag with a translated name would read as an ordinary ingredient.
+ *  - 19: `properties.allowedAmmo` of guns and magazines holds `{ id, name, shortName, weight, properties: { caliber } }`; at 18 it held bare ids.
  */
-export const CACHE_VERSION = 18;
+export const CACHE_VERSION = 19;
 const CACHE_TTL_MS = 3600 * 1000; // 1 hour
 const DB_NAME = 'tarkov-optimizer-cache';
 const DB_VERSION = 1;
@@ -71,6 +73,8 @@ const BARTERS_FOR = `bartersFor {
         count
       }
     }`;
+
+const ALLOWED_AMMO = `allowedAmmo { id name shortName weight properties { ... on ItemPropertiesAmmo { caliber } } }`;
 
 /** Slots with each allowed item's `types`: ammunition (`ammo`) is outside the physical build domain. */
 const SLOTS = `slots {
@@ -130,6 +134,7 @@ query AllGuns($lang: LanguageCode, $gameMode: GameMode) {
     properties {
       ... on ItemPropertiesWeapon {
         caliber
+        ${ALLOWED_AMMO}
         effectiveDistance
         sightingRange
         fireRate
@@ -255,6 +260,7 @@ query AllMods($lang: LanguageCode, $gameMode: GameMode) {
         ergonomics
         recoilModifier
         capacity
+        ${ALLOWED_AMMO}
         ammoCheckModifier
         loadModifier
         malfunctionChance
@@ -566,6 +572,13 @@ export function extractAllPresets(gun: RawItem, includeUnpurchasable = false): P
   return presets;
 }
 
+function extractRounds(allowedAmmo: unknown): Round[] {
+  if (!Array.isArray(allowedAmmo)) return [];
+  return allowedAmmo.filter((r: RawItem) => typeof r?.weight === 'number' && r.weight > 0 && r.properties?.caliber).map((r: RawItem) => ({
+    id: r.id, name: r.name, short_name: r.shortName || r.name, weight: r.weight, caliber: r.properties.caliber,
+  }));
+}
+
 function extractGunStats(gun: RawItem): GunStats {
   const props = gun.properties ?? {};
   const buyFor = gun.buyFor ?? [];
@@ -642,6 +655,8 @@ function extractGunStats(gun: RawItem): GunStats {
     deviation_curve: props.deviationCurve ?? 0,
     recoil_angle: props.recoilAngle ?? 0,
     recoil_dispersion: props.recoilDispersion ?? 0,
+    rounds: extractRounds(props.allowedAmmo),
+    chambers: CHAMBERS[gun.id],
     offers,
     price: lowestPrice,
     price_source: priceSource,
@@ -733,7 +748,7 @@ function buildCategoryPath(bsgCategory: RawItem | undefined): string {
   return parts.reverse().join(' > ');
 }
 
-function extractModStats(mod: RawItem): ModStats {
+function extractModStats(mod: RawItem, slots: readonly SlotInfo[]): ModStats {
   const props = mod.properties ?? {};
   const zoom = extractZoomRange(props.zoomLevels);
   const ergo = mod.ergonomicsModifier ?? 0;
@@ -801,7 +816,9 @@ function extractModStats(mod: RawItem): ModStats {
     width: mod.width ?? 0,
     height: mod.height ?? 0,
     min_level_flea: mod.minLevelForFlea ?? 0,
-    capacity: props.capacity ?? 0,
+    // The source gives the capacity of one cylinder as 0. Each of its ammunition slots holds one round.
+    capacity: props.capacity || slots.filter(slot => slot.ammoItems?.length).length,
+    rounds: props.allowedAmmo ? extractRounds(props.allowedAmmo) : undefined,
     sighting_range: props.sightingRange ?? 0,
     zoom_min: zoom.min,
     zoom_max: zoom.max,
@@ -849,11 +866,12 @@ export function buildItemLookup(guns: RawItem[], mods: RawItem[]): ItemLookup {
   for (const mod of mods) {
     // Every mod stays, priced or not (ADR 0013 section 4A): a mod with no legal standalone offer is
     // capped by preset supply plus owned stock downstream, never dropped and never given a stand-in price.
+    const slots = extractSlots(mod);
     lookup[mod.id] = {
       type: 'mod',
       data: mod,
-      slots: extractSlots(mod),
-      stats: extractModStats(mod),
+      slots,
+      stats: extractModStats(mod, slots),
       conflicting_items: extractConflictingItems(mod),
       conflicting_slot_ids: mod.conflictingSlotIds ?? [],
     };

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Button, Drawer, Grid, Table, Typography, theme, type TableProps } from 'antd'
 import { ChevronIcon, CloseIcon, ExploreIcon, OptimizeIcon, SuccessIcon, SwapIcon } from '../icons'
 import { EmptyState } from '../common/EmptyState'
-import { BuildSummary } from '../common/BuildSummary'
+import { BuildSummary, type LoadProps } from '../common/BuildSummary'
 import { BuildView } from '../common/BuildView'
 import { PanelLabel } from '../common/PanelLabel'
 import { CollapsibleSection } from '../common/Section'
@@ -14,13 +14,14 @@ import { Stat } from '../common/Stat'
 import type { ManifestView } from '../common/manifestView'
 import type { RunAction } from '../common/RunButton'
 import type { ExplorePoint, ExploreResponse, OptimizeResponse } from '../../api/client'
+import { solvedTedOf } from '../../solver/loadedGun'
 import { paletteColorAt, seriesPalette } from '../../theme/seriesPalette'
 import { CoverageDetails, ExploreStatusCard } from './ExploreStatus'
 import { FrontierChart } from './FrontierChart'
 import { PinnedPoint } from './PinnedPoint'
 import { WeaponLegend, WeaponSwatch } from './WeaponLegend'
 import { ergoAxisOf } from './exploreAxis'
-import { pointAsBuild, samePoint } from './exploreBuild'
+import { pointAsBuild, samePoint, tedLabelKey } from './exploreBuild'
 import { hasNoBuildsUnderLimits, recoveryActionsOf } from './exploreLimits'
 import type { AxisLimit, RecoveryId, SharedRequest } from './exploreLimits'
 import { relaxationActionOf } from '../optimize/relaxation'
@@ -62,6 +63,7 @@ interface ExploreResultProps {
   action: RunAction
   weaponId?: string
   sharedRequest: SharedRequest
+  loadOf: (weaponId: string) => Pick<LoadProps, 'round'> | undefined
   axisLimit: AxisLimit | null
   onRecover: (id: RecoveryId) => void
   diagnosis: DiagnosisState | null
@@ -82,6 +84,7 @@ export function ExploreResult({
   action,
   weaponId,
   sharedRequest,
+  loadOf,
   axisLimit,
   onRecover,
   diagnosis,
@@ -102,8 +105,9 @@ export function ExploreResult({
   const exploreResult = useMemo(() => pointsOfRuns(runs), [runs])
   /** The points say which axis was swept: with TrueErgo they carry TED, whatever the form has been changed to since. */
   const tedAxis = exploreResult.some(p => p.ted !== undefined)
+  const tedLabel = t(tedLabelKey(exploreResult.some(p => p.loaded)))
   const xKey = xKeyOf(resultTradeoff, tedAxis)
-  const xLabel = resultTradeoff === 'ergo' ? t('sidebar.recoil_v') : tedAxis ? t('ui.chart_ted') : t('ui.chart_ergonomics')
+  const xLabel = resultTradeoff === 'ergo' ? t('sidebar.recoil_v') : tedAxis ? tedLabel : t('ui.chart_ergonomics')
   const ergoAxis = useMemo(
     () => (xKey === 'recoil_v' || exploreResult.length === 0 ? null : ergoAxisOf(exploreResult.map(p => p[xKey] ?? 0))),
     [exploreResult, xKey],
@@ -250,10 +254,10 @@ export function ExploreResult({
    *  the one thing the table held and never showed. */
   const pointColumns = useMemo(() => [
     ...(tedAxis ? [{
-      title: t('ui.chart_ted'),
+      title: tedLabel,
       dataIndex: 'ted',
       align: 'right' as const,
-      render: (v: number) => <Stat kind="ted" value={v} />,
+      render: (_: unknown, record: ExplorePoint) => <Stat kind="ted" value={solvedTedOf(record.unrounded)} />,
     }] : []),
     {
       title: t('sidebar.ergonomics'),
@@ -301,7 +305,7 @@ export function ExploreResult({
         <EftforgeButton weaponId={record.weapon_id || weaponId} placements={record.slot_pairs} />
       ),
     },
-  ], [t, weaponId, tedAxis])
+  ], [t, weaponId, tedAxis, tedLabel])
 
   if (!showsExploreResults(run)) {
     return (
@@ -312,9 +316,8 @@ export function ExploreResult({
     )
   }
 
-  const buildOf = (point: ExplorePoint) => pointAsBuild(point, sharedRequest.equip_ergo_modifier)
-  const openInOptimize = (point: ExplorePoint) => onOpenInOptimize(buildOf(point), point.weapon_id || weaponId || '')
-  const detailBuild = inspected && buildOf(inspected)
+  const openInOptimize = (point: ExplorePoint) => onOpenInOptimize(pointAsBuild(point), point.weapon_id || weaponId || '')
+  const detailBuild = inspected && pointAsBuild(inspected)
   const detailStats = detailBuild?.final_stats
   const openButton = inspected && (
     <Button type="primary" icon={<OptimizeIcon />} onClick={() => openInOptimize(inspected)}>{t('explore.open_in_optimize')}</Button>
@@ -339,6 +342,7 @@ export function ExploreResult({
     else if (plot) setPinned({ point, x, y, w: plot.offsetWidth, h: plot.offsetHeight })
   }
 
+  const load = inspected ? loadOf(inspected.weapon_id || weaponId || '') : undefined
   const inspection = inspected && detailBuild && (
     <>
       <PointStatusCard result={detailBuild} />
@@ -350,8 +354,9 @@ export function ExploreResult({
           recoilHorizontal={detailStats.recoil_horizontal}
           weight={detailStats.total_weight}
           price={detailStats.total_price}
-          trueErgoDelta={inspected.ted}
+          trueErgoDelta={inspected.ted === undefined && !load?.round ? undefined : detailStats.true_ergo_delta}
           overswingPct={detailStats.overswing_pct}
+          load={load && { ...load, parts: detailBuild.selected_items, stats: detailStats }}
         />
       )}
       <BuildView
@@ -385,6 +390,7 @@ export function ExploreResult({
           weaponProgress={weaponProgress}
           action={action}
         />
+        {run.leftOutNames && <div className="band"><Text type="warning" style={{ fontSize: 12 }}>{t('ammo.left_out', { weapons: run.leftOutNames.join(', ') })}</Text></div>}
         {recoveryActions.length > 0 && (
           <RecoveryCard hint={t('explore.recover_hint')} actions={recoveryActions} />
         )}

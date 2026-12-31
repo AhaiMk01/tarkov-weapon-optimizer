@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { HistoryIcon, OptimizeIcon } from '../icons'
 import { Tag } from 'antd'
 import { EmptyState } from '../common/EmptyState'
-import { BuildSummary } from '../common/BuildSummary'
+import { BuildSummary, type LoadProps } from '../common/BuildSummary'
 import { BuildView } from '../common/BuildView'
 import { FailureCard, ResultStatusCard } from '../common/ResultStatus'
 import type { RunAction } from '../common/RunButton'
@@ -26,6 +26,7 @@ interface OptimizeResultProps {
   onViewModeChange: (v: ManifestView) => void
   action: RunAction
   onCopy: () => void
+  load?: Pick<LoadProps, 'round'>
   weaponId?: string
   lockedIds?: string[]
   excludedIds?: string[]
@@ -34,7 +35,7 @@ interface OptimizeResultProps {
   showTed?: boolean
 }
 
-export function OptimizeResult({ run, stale, lastBuild, diagnosis, relaxationContext, onRelax, viewMode, onViewModeChange, action, onCopy, weaponId, lockedIds, excludedIds, onToggleLock, onToggleExclude, showTed }: OptimizeResultProps) {
+export function OptimizeResult({ run, stale, lastBuild, diagnosis, relaxationContext, onRelax, viewMode, onViewModeChange, action, onCopy, load, weaponId, lockedIds, excludedIds, onToggleLock, onToggleExclude, showTed }: OptimizeResultProps) {
   const { t } = useTranslation()
   const { failure } = run
   const result = run.result?.response
@@ -76,6 +77,7 @@ export function OptimizeResult({ run, stale, lastBuild, diagnosis, relaxationCon
               moa={stats.moa}
               trueErgoDelta={stats.true_ergo_delta}
               overswingPct={stats.overswing_pct}
+              load={load && { ...load, parts: build.selected_items, stats }}
             />
             <BuildView result={build} viewMode={viewMode} onViewModeChange={onViewModeChange} onCopy={onCopy} weaponId={weaponId} lockedIds={lockedIds} excludedIds={excludedIds} onToggleLock={onToggleLock} onToggleExclude={onToggleExclude} showTed={showTed} />
           </div>

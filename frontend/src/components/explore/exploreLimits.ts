@@ -55,7 +55,7 @@ export function overridingLimitOf(tradeoff: ExploreTradeoff, request: SharedRequ
   return shared === null ? null : labelOf(shared, request, t);
 }
 
-export type RecoveryId = InheritedLimitId | 'axis_limit' | 'flea_available' | 'barter_available';
+export type RecoveryId = InheritedLimitId | 'axis_limit' | 'loaded_round' | 'flea_available' | 'barter_available';
 
 export function recoveryActionsOf(request: SharedRequest, axis: AxisLimit | null, t: Translate): ExploreLimit<RecoveryId>[] {
   const remove = (limit: string): string => t('explore.remove_limit', { limit });
@@ -63,6 +63,7 @@ export function recoveryActionsOf(request: SharedRequest, axis: AxisLimit | null
   if (axis !== null && axis.value > 0 && overridingLimitOf(axis.tradeoff, request, t) === null) {
     actions.push({ id: 'axis_limit', label: remove(AXIS_LIMITS[axis.tradeoff].label(axis.value, t)) });
   }
+  if (request.loaded_round != null) actions.push({ id: 'loaded_round', label: t('relax.loaded_round', {}) });
   if (request.flea_available === false) actions.push({ id: 'flea_available', label: t('relax.flea_available', {}) });
   if (request.barter_available === false) actions.push({ id: 'barter_available', label: t('relax.barter_available', {}) });
   return actions;

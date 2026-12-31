@@ -1,12 +1,11 @@
 import type { ExplorePoint, OptimizeResponse } from '../../api/client';
-import { overswingPercent, trueErgoDelta } from '../../solver/trueErgo';
+import { solvedTedOf } from '../../solver/loadedGun';
 import { certificationOf } from '../../solver/types';
 import { statView, type StatKind } from '../common/statFormat';
 
 const MOA_UNKNOWN = 0;
 
-export function pointAsBuild(point: ExplorePoint, equipErgoModifier = 0): OptimizeResponse {
-  const weight = point.selected_items.reduce((sum, item) => sum + (item.weight ?? 0), point.selected_preset?.weight ?? 0);
+export function pointAsBuild(point: ExplorePoint): OptimizeResponse {
   return {
     status: point.status,
     precision_request: point.precision_request,
@@ -27,9 +26,7 @@ export function pointAsBuild(point: ExplorePoint, equipErgoModifier = 0): Optimi
       recoil_vertical: point.recoil_v,
       recoil_horizontal: point.recoil_h,
       total_price: point.price,
-      total_weight: weight,
-      true_ergo_delta: point.ted ?? trueErgoDelta(point.ergo, weight, equipErgoModifier),
-      overswing_pct: overswingPercent(point.ergo, weight, equipErgoModifier),
+      ...point.unrounded,
       moa: MOA_UNKNOWN,
     },
   };
@@ -52,9 +49,15 @@ export interface PointFigure {
   value: number;
 }
 
-export function pointFiguresOf(point: Pick<ExplorePoint, 'ted' | 'ergo' | 'recoil_v' | 'price'>, t: (key: string) => string): PointFigure[] {
+export const tedLabelKey = (loaded: boolean | undefined): string => (loaded ? 'ui.chart_ted_loaded' : 'ui.chart_ted');
+
+/** TED of a point on a TED curve, before the rounding of the plotted `ted`, which can turn a small negative TED into 0. */
+export const pointTedOf = ({ ted, unrounded }: Pick<ExplorePoint, 'ted' | 'unrounded'>): number | undefined => (ted === undefined ? undefined : solvedTedOf(unrounded));
+
+export function pointFiguresOf(point: Pick<ExplorePoint, 'ted' | 'unrounded' | 'loaded' | 'ergo' | 'recoil_v' | 'price'>, t: (key: string) => string): PointFigure[] {
+  const ted = pointTedOf(point);
   return [
-    ...(point.ted === undefined ? [] : [{ kind: 'ted' as const, label: t('ui.chart_ted'), value: point.ted }]),
+    ...(ted === undefined ? [] : [{ kind: 'ted' as const, label: t(tedLabelKey(point.loaded)), value: ted }]),
     { kind: 'ergo', label: t('ui.chart_ergonomics'), value: point.ergo },
     { kind: 'recoil', label: t('sidebar.recoil_v'), value: point.recoil_v },
     { kind: 'price', value: point.price },

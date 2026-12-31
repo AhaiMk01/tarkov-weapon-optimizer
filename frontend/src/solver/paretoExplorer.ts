@@ -26,6 +26,7 @@
 
 import type { SolveParams } from './types.ts';
 import { sweepsTed } from './exploreSweep.ts';
+import { solvedTedOf } from './loadedGun.ts';
 import type { ExploreAxis, ExploreRunRequest, SettledTarget, SweepSchedule, SweepTarget } from './exploreSweep.ts';
 import { TedFloorSweep } from './physical/tedSweep.ts';
 import { tedFloorOf } from './trueErgo.ts';
@@ -120,7 +121,7 @@ export function buildSweepSchedule(request: ExploreRunRequest): SweepSchedule {
     : ergoAxis ? { minErgonomics: value - STEP_SLACK }
       : { minErgonomics, maxRecoilV: value + STEP_SLACK });
   /** The swept-axis value a witness achieves. */
-  const axisValue = (s: NonNullable<ReturnType<typeof witnessStats>>): number => (tedAxis ? s.true_ergo_delta : ergoAxis ? s.ergonomics : s.recoil_vertical);
+  const axisValue = (s: NonNullable<ReturnType<typeof witnessStats>>): number => (tedAxis ? solvedTedOf(s) : ergoAxis ? s.ergonomics : s.recoil_vertical);
 
   const targets: SweepTarget[] = [
     { target_index: 0, target_value: tedAxis ? (tedFloorOf(base) ?? LEAST_TED) : ergoAxis ? Math.max(0, minErgonomics ?? 0) : 0, weights: low, overrides: { ...shared } },
@@ -150,8 +151,8 @@ export function buildSweepSchedule(request: ExploreRunRequest): SweepSchedule {
         let rangeMin: number;
         if (tedAxis) {
           // Whole-point targets from the bottom, and nothing above the best TED: a floor up there is empty.
-          rangeMin = Math.floor(lowStats.true_ergo_delta);
-          rangeMax = highStats === null ? 100 : highStats.true_ergo_delta;
+          rangeMin = Math.floor(solvedTedOf(lowStats));
+          rangeMax = highStats === null ? 100 : solvedTedOf(highStats);
           stepSize = Math.max(1, (rangeMax - rangeMin) / grid);
         } else if (ergoAxis) {
           rangeMin = Math.floor(lowStats.ergonomics);
