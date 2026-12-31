@@ -6,12 +6,13 @@ export type ModCardState = 'none' | 'included' | 'banned' | 'owned'
 
 const MARKS = { included: <CheckIcon />, banned: <CloseIcon />, owned: <BagIcon /> }
 
-export const ModCard = memo(function ModCard({ id, name, shortName, shortNameStyle, icon, iconSize, meta, state, cannotRequireReason, banLabel, onPick, onBan, ownedNote, unsoldNote, unsoldReason, ownLabel, onOwn }: {
+export const ModCard = memo(function ModCard({ id, name, shortName, shortNameStyle, icon, cutout, iconSize, meta, state, cannotRequireReason, banLabel, onPick, onBan, ownedNote, unsoldNote, unsoldReason, ownLabel, onOwn }: {
   id: string
   name: string
   shortName?: string
   shortNameStyle: CSSProperties
   icon?: string
+  cutout?: string
   iconSize: number
   meta: string
   state: ModCardState
@@ -34,7 +35,7 @@ export const ModCard = memo(function ModCard({ id, name, shortName, shortNameSty
         aria-disabled={cannotRequireReason ? true : undefined}
         onClick={cannotRequireReason ? undefined : () => onPick(id)}
       >
-        <PartIcon src={icon} size={iconSize} loading="lazy">
+        <PartIcon src={icon} cutout={cutout} size={iconSize} loading="lazy">
           {shortName && <span aria-hidden className="mod-card-short" style={shortNameStyle}>{shortName}</span>}
         </PartIcon>
         <span className="mod-card-name">{name}</span>

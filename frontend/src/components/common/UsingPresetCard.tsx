@@ -17,7 +17,7 @@ export function PresetTooltipContent({ preset }: { preset: Preset }) {
   if (!img) return null
   return (
     <RichTip heading={preset.name}>
-      <img className="media-stage" src={img} alt="" style={{ width: 272, height: 145, objectFit: 'contain', display: 'block' }} />
+      <img className="lit-picture" src={img} alt="" style={{ width: 272, height: 145, objectFit: 'contain', display: 'block' }} />
     </RichTip>
   )
 }

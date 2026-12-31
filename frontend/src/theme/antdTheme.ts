@@ -47,6 +47,8 @@ export function antdTheme(id: ThemeId): ThemeConfig {
   const { scheme, palette } = themes[id]
   const accent = palette.colorPrimary
   const onAccent = onColor(accent)
+  const light = scheme === 'light'
+  const control = light ? palette.colorBgElevated : palette.colorBgContainer
   return {
     algorithm: [scheme === 'dark' ? theme.darkAlgorithm : theme.defaultAlgorithm, keepAccents],
     token: {
@@ -63,10 +65,12 @@ export function antdTheme(id: ThemeId): ThemeConfig {
       screenLG: 1024,
     },
     components: {
-      Button: { primaryColor: onAccent, dangerColor: onColor(palette.colorError), borderRadiusLG: 6 },
+      Button: { defaultBg: control, primaryColor: onAccent, dangerColor: onColor(palette.colorError), borderRadiusLG: 6 },
       Checkbox: { colorWhite: onAccent },
-      InputNumber: { handleFontSize: 10 },
-      Segmented: { itemSelectedBg: accent, itemSelectedColor: onAccent },
+      Input: { colorBgContainer: control, hoverBg: control, activeBg: control },
+      InputNumber: { colorBgContainer: control, hoverBg: control, activeBg: control, handleFontSize: 10 },
+      Segmented: { trackBg: light ? palette.colorFillTertiary : palette.colorBgLayout, itemSelectedBg: accent, itemSelectedColor: onAccent },
+      Select: { selectorBg: control },
       Slider: {
         railBg: palette.colorFill,
         railHoverBg: palette.colorFill,
@@ -75,7 +79,7 @@ export function antdTheme(id: ThemeId): ThemeConfig {
         handleColor: accent,
         dotActiveBorderColor: accent,
       },
-      Table: { headerBorderRadius: 0 },
+      Table: { headerBorderRadius: 0, ...(light && { colorBgContainer: palette.colorBgLayout, headerBg: palette.colorBgContainer }) },
       Tag: { borderRadiusSM: 6 },
       Tooltip: {
         colorBgSpotlight: palette.colorBgElevated,

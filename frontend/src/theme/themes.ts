@@ -4,8 +4,9 @@ import { githubDarkPalette, oneDarkPalette, tokyoNightPalette } from './darkPale
 import { flexokiPaperPalette, nordSnowPalette } from './lightPalettes'
 
 /**
- * What a theme decides. Surfaces are tiers, each lighter than the one below: page (`colorBgLayout`), panel (`colorBgContainer`),
- * overlay (`colorBgElevated`). Rows and image wells inside a panel or an overlay use `colorFillQuaternary`, which works on both.
+ * What a theme decides. The surface tiers are the page (`colorBgLayout`), the panel (`colorBgContainer`) and the overlay (`colorBgElevated`),
+ * from dark to light; in a light theme the page, where the results are, is lighter than the panel. Cards and rows on any tier use
+ * `colorFillQuaternary`, which is lighter than the tier in every theme. The other fills are darker than the tier in a light theme.
  */
 export type Palette = Pick<GlobalToken,
   | 'colorPrimary' | 'colorSuccess' | 'colorWarning' | 'colorError' | 'colorInfo'
@@ -14,6 +15,7 @@ export type Palette = Pick<GlobalToken,
   | 'colorText' | 'colorTextSecondary' | 'colorTextTertiary' | 'colorTextQuaternary'
   | 'colorBorder' | 'colorBorderSecondary'
   | 'colorFill' | 'colorFillSecondary' | 'colorFillTertiary' | 'colorFillQuaternary'>
+  & Partial<Pick<GlobalToken, 'colorBgMask'>>
 
 export const themes = {
   dark_onedark: { scheme: 'dark', palette: oneDarkPalette },

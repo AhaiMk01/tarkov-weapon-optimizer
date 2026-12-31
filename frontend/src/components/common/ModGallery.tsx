@@ -341,6 +341,7 @@ export function ModGallery({
                     shortName={mod.short_name}
                     shortNameStyle={shortNameStyle}
                     icon={mod.icon}
+                    cutout={mod.cutout}
                     iconSize={iconSize}
                     meta={zoomLabel(mod)}
                     state={state}

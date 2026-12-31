@@ -400,6 +400,7 @@ export function createWorkerRuntime(deps: WorkerDeps): WorkerRuntime {
             name: gun.name,
             image,
             icon: defaultPreset.iconLink ?? gun.iconLink ?? image,
+            cutout: defaultPreset.baseImageLink ?? gun.baseImageLink ?? undefined,
             // tarkov.dev spells two classes "L M G" and "S A W", in every language.
             category: (gun.bsgCategory?.name ?? 'Unknown').replace(/\b(\w) (?=\w\b)/g, '$1'),
             caliber: (props.caliber ?? '').replace('Caliber', '').trim(),
@@ -430,6 +431,7 @@ export function createWorkerRuntime(deps: WorkerDeps): WorkerRuntime {
               handbook_categories: Array.isArray(st.handbook_categories) ? st.handbook_categories : [],
               category_child_ids: Array.isArray(st.category_child_ids) ? st.category_child_ids : [],
               icon: (itemData.iconLink ?? itemData.imageLink) as string | undefined,
+              cutout: (itemData.baseImageLink ?? undefined) as string | undefined,
               capacity: st.capacity ?? 0,
               zoom_min: st.zoom_min,
               zoom_max: st.zoom_max,

@@ -684,7 +684,7 @@ function extractBarterOffers(bartersFor: unknown[], offeredItemId?: string): Off
     if (!trader) continue;
     const level = typeof b.level === 'number' ? b.level : 1;
     const requiredItems = (b.requiredItems ?? []) as Array<{
-      item?: { id?: string; name?: string; normalizedName?: string; avg24hPrice?: number | null; basePrice?: number | null; iconLink?: string };
+      item?: { id?: string; name?: string; normalizedName?: string; avg24hPrice?: number | null; basePrice?: number | null; iconLink?: string; baseImageLink?: string };
       count?: unknown;
     }>;
     const ingredients: { count: number; unitPrice: number }[] = [];
@@ -698,7 +698,7 @@ function extractBarterOffers(bartersFor: unknown[], offeredItemId?: string): Off
       });
       const price = ri.item?.avg24hPrice ?? ri.item?.basePrice ?? 0;
       ingredients.push({ count, unitPrice: price });
-      reqs.push({ name: ri.item?.name ?? 'Unknown', count, unit_price: price, icon: ri.item?.iconLink || undefined });
+      reqs.push({ name: ri.item?.name ?? 'Unknown', count, unit_price: price, icon: ri.item?.iconLink || undefined, cutout: ri.item?.baseImageLink || undefined });
     }
     // The lot size is validated for every barter record, like its ingredient counts: an unusable record is a source error even
     // when the barter is then skipped for a non-positive total. It is never defaulted.

@@ -17,7 +17,7 @@ function WeaponStage({ base }: { base: PresetDetail }) {
     <div className="hero-weapon">
       {image && (
         <Tooltip placement="right" title={<PresetTooltipContent preset={base} />}>
-          <div className="hero-stage"><img src={image} alt="" /></div>
+          <div className="hero-stage"><img src={image} className="lit-picture" alt="" /></div>
         </Tooltip>
       )}
       <FocusTooltip title={base.name}>

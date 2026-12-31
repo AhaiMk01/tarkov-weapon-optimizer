@@ -5,6 +5,7 @@ import { BanIcon, ChevronIcon, LockIcon, NutIcon, UnlockIcon } from '../icons'
 import { ItemStats, ItemTooltip, TraderIcon } from '../ItemRow'
 import { CopyName } from './CopyName'
 import { PartIcon } from './PartIcon'
+import { usePicture } from './usePicture'
 import { PartPrice, Stat } from './Stat'
 import { PresetTooltipContent } from './UsingPresetCard'
 import { collectExpandableKeys, toggleCollapsed, type ManifestTreeNode, type ManifestTreeRoot } from './manifestTree'
@@ -93,7 +94,7 @@ function PartRow({ node, collapsedIds, onCollapsedChange, ...rules }: TreeProps 
     <div className="tree-row" data-branch={isBranch} data-open={isBranch && !collapsedIds.has(instanceId)}>
       {isBranch && <BranchToggle id={instanceId} name={item.name} collapsedIds={collapsedIds} onCollapsedChange={onCollapsedChange} />}
       <ItemTooltip item={item}>
-        <PartIcon src={item.icon} alt={item.name} size={isBranch ? 40 : 36} fallback={<NutIcon />} />
+        <PartIcon src={item.icon} cutout={item.cutout} alt={item.name} size={isBranch ? 40 : 36} fallback={<NutIcon />} />
       </ItemTooltip>
       <div className="tree-main">
         <div className="tree-name">
@@ -131,15 +132,16 @@ function WeaponRow({ tree, collapsedIds, onCollapsedChange }: CollapseProps & { 
   const { t } = useTranslation()
   const copy = useCopyText()
   const { base, children, descendantCount, instanceId } = tree
+  const picture = usePicture(base?.icon, base?.cutout)
   const name = base?.name ?? t('ui.naked_receiver')
   const branchIds = collectExpandableKeys(children)
   const isBranch = descendantCount > 0
   return (
     <div className="tree-row tree-weapon" data-open={isBranch && !collapsedIds.has(instanceId)}>
       {isBranch && <BranchToggle id={instanceId} name={name} collapsedIds={collapsedIds} onCollapsedChange={onCollapsedChange} />}
-      {base?.icon && (
+      {picture.src && base && (
         <Tooltip title={<PresetTooltipContent preset={base} />}>
-          <img className="tree-weapon-image media-stage" src={base.icon} alt="" />
+          <img {...picture} className={`tree-weapon-image ${picture.className ?? ''}`} alt="" />
         </Tooltip>
       )}
       <div className="tree-main">

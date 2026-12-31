@@ -10,12 +10,12 @@ import { pointFiguresOf } from './exploreBuild'
 
 const { Text } = Typography
 
-function PartRow({ icon, name, note, price }: { icon?: string; name: string; note?: string; price: ReactNode }) {
+function PartRow({ icon, cutout, name, note, price }: { icon?: string; cutout?: string; name: string; note?: string; price: ReactNode }) {
   const { token } = theme.useToken()
   return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, fontSize: 11, padding: '2px 0' }}>
       <span style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }} title={name}>
-        <PartIcon src={icon} size={22} fallback={<NutIcon style={{ fontSize: 11, color: token.colorTextQuaternary }} />} />
+        <PartIcon src={icon} cutout={cutout} size={22} fallback={<NutIcon style={{ fontSize: 11, color: token.colorTextQuaternary }} />} />
         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</span>
         {note !== undefined && <Text type="secondary" style={{ flexShrink: 0, fontSize: 11 }}>({note})</Text>}
       </span>
@@ -69,12 +69,13 @@ export function PinnedPoint({ point, floating, onClose, onViewBuild, onOpenInOpt
         {base && (
           <PartRow
             icon={base.icon}
+            cutout={base.cutout}
             name={base.name}
             note={t('ui.shopping_base')}
             price={base.acquisition.source === 'owned' ? t('ui.acq_owned') : <Stat kind="price" value={base.price} />}
           />
         )}
-        {point.selected_items.map(item => <PartRow key={item.instanceId} icon={item.icon} name={item.name} price={<PartPrice item={item} />} />)}
+        {point.selected_items.map(item => <PartRow key={item.instanceId} icon={item.icon} cutout={item.cutout} name={item.name} price={<PartPrice item={item} />} />)}
       </div>
 
       <div style={{ padding: 8, display: 'flex', flexWrap: 'wrap', gap: 8 }}>

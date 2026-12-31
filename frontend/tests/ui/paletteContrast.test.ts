@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { theme } from 'antd';
 import { antdTheme } from '../../src/theme/antdTheme';
+import { shortNameOverlayStyle } from '../../src/components/common/shortNameOverlay';
 import { contrastRatio, flatten } from '../../src/theme/contrast';
 import { spotlightAmber, themes, type ThemeId } from '../../src/theme/themes';
 import { seriesPalette } from '../../src/theme/seriesPalette';
@@ -51,7 +52,10 @@ for (const id of Object.keys(themes) as ThemeId[]) {
     }
     assertContrast('accent on colorPrimaryBg', token.colorPrimary, token.colorPrimaryBg, 4.5);
     assertContrast('barter badge', spotlightAmber, token.colorBgSpotlight, 4.5);
-    assertContrast('short name on a part icon', token.colorTextLightSolid, token.colorBgSpotlight, 4.5);
+    for (const onDark of [scheme === 'dark', true]) {
+      const label = shortNameOverlayStyle(token, false, onDark);
+      assertContrast(`label on a ${onDark ? 'dark' : 'light'} picture`, label.color as string, label.background as string, 4.5);
+    }
     assertContrast('tooltip', components.Tooltip?.colorTextLightSolid as string, components.Tooltip?.colorBgSpotlight as string, 4.5);
     for (const name of ['blue', 'green', 'gold', 'orange', 'red', 'cyan'] as const) assertContrast(`${name} tag`, token[`${name}-7`], token[`${name}-1`], 4.5);
   });
@@ -73,15 +77,23 @@ for (const id of Object.keys(themes) as ThemeId[]) {
     assertContrast('primary button, hover', Button?.primaryColor as string, token.colorPrimaryHover, 4.5);
     assertContrast('danger button', Button?.dangerColor as string, token.colorError, 4.5);
     assertContrast('selected toggle', Segmented?.itemSelectedColor as string, Segmented?.itemSelectedBg as string, 4.5);
-    assertContrast('unselected toggle', token.colorTextLabel, token.colorBgLayout, 4.5);
-    assertContrast('pill on track', Segmented?.itemSelectedBg as string, token.colorBgLayout, 3);
+    const track = flatten(Segmented?.trackBg as string, token.colorBgContainer);
+    assertContrast('unselected toggle', token.colorTextLabel, track, 4.5);
+    assertContrast('pill on track', Segmented?.itemSelectedBg as string, track, 3);
   });
 
-  test(`${id}: each surface tier is lighter than the one below, and the hairline shows on a panel`, () => {
+  test(`${id}: the surface tiers are in order, and the hairline shows on the page and on a panel`, () => {
     const luminance = (color: string) => contrastRatio(color, '#000000');
-    assert.ok(luminance(surfaces.page) < luminance(surfaces.panel), 'page < panel');
-    assert.ok(luminance(surfaces.panel) < luminance(surfaces.overlay), 'panel < overlay');
-    assertContrast('hairline', token.colorBorderSecondary, surfaces.panel, 1.2);
+    const tiers = scheme === 'light' ? ['panel', 'page', 'overlay'] as const : ['page', 'panel', 'overlay'] as const;
+    for (const i of [0, 1]) assert.ok(luminance(surfaces[tiers[i]]) < luminance(surfaces[tiers[i + 1]]), `${tiers[i]} < ${tiers[i + 1]}`);
+    for (const surface of ['page', 'panel'] as const) assertContrast(`hairline on the ${surface}`, token.colorBorderSecondary, surfaces[surface], 1.2);
+  });
+
+  test(`${id}: a card is lighter than the surface it lies on, and a selected card stands out from the others`, () => {
+    const luminance = (color: string) => contrastRatio(color, '#000000');
+    const cardOn = (surface: string) => flatten(token.colorFillQuaternary, surface);
+    for (const surface of ['page', 'panel', 'overlay'] as const) assert.ok(luminance(cardOn(surfaces[surface])) > luminance(surfaces[surface]), surface);
+    assertContrast('selected card', token.colorPrimaryBg, cardOn(surfaces.panel), 1.04);
   });
 
   test(`${id}: chart series reach 3:1 on the canvas and on a panel`, () => {

@@ -487,16 +487,17 @@ test('getInfo lists the fire modes of each weapon, fastest first, for every fire
 
 test('getInfo gives each weapon the square icon of its assembled default preset, then its own, then the wide picture', async () => {
   const guns = [
-    { id: 'preset', name: 'preset', iconLink: 'receiver-icon', properties: { defaultPreset: { iconLink: 'preset-icon', image512pxLink: 'preset-512' } } },
-    { id: 'own', name: 'own', iconLink: 'own-icon', image512pxLink: 'own-512', properties: {} },
+    { id: 'preset', name: 'preset', iconLink: 'receiver-icon', properties: { defaultPreset: { iconLink: 'preset-icon', image512pxLink: 'preset-512', baseImageLink: 'preset-cutout' } } },
+    { id: 'own', name: 'own', iconLink: 'own-icon', image512pxLink: 'own-512', baseImageLink: 'own-cutout', properties: {} },
     { id: 'wide', name: 'wide', image512pxLink: 'wide-512', properties: {} },
   ];
   const h = harness();
   h.setState({ ...makeState(1), guns });
   h.receive(simple('getInfo', 1));
   await h.idle();
-  const result = h.resultOf(1) as { guns: { name: string; icon: string }[] };
+  const result = h.resultOf(1) as { guns: { name: string; icon: string; cutout?: string }[] };
   assert.deepEqual(Object.fromEntries(result.guns.map(g => [g.name, g.icon])), { preset: 'preset-icon', own: 'own-icon', wide: 'wide-512' });
+  assert.deepEqual(result.guns.map(g => g.cutout), ['own-cutout', 'preset-cutout', undefined]);
 });
 
 test('getInfo closes up the spaced-out class names of tarkov.dev and leaves the others alone', async () => {
